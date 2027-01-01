@@ -2,6 +2,7 @@
 
 package ca.gureet.kitae.database
 
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import androidx.sqlite.execSQL
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -26,6 +27,32 @@ class LibraryTest : DatabaseFileTest() {
 
     /** The seed of a later version that brings [examplePress]. */
     private val laterSeed = Seed(seed.exercises + examplePress, seed.plans)
+
+    /** [examplePress] as an earlier version brought it: filed under Chest, with other instructions. */
+    private val earlierPress = Seed.Exercise(
+        key = "example-press",
+        name = "Example Press",
+        target = "Chest",
+        isIsometric = false,
+        usesWeight = true,
+        instructions = "Hold the handle.\nPress it.",
+    )
+
+    /** Corrects the database file's exercises as opening it does, from these former values. */
+    private fun correct(
+        targets: Map<String, List<String>> = mapOf("example-press" to listOf("Chest")),
+        instructions: Map<String, List<String>> = mapOf("example-press" to listOf("Hold the handle.\nPress it.")),
+    ) {
+        BundledSQLiteDriver().open(file.toString()).use { connection ->
+            ExerciseLibrary.correct(connection, laterSeed.exercises, targets, instructions)
+        }
+    }
+
+    /** The target and instructions of the exercise named [name]. */
+    private suspend fun KitaeDatabase.details(name: String): Pair<String, String?> =
+        rows("SELECT target, instructions FROM exercises WHERE name = '$name'") {
+            it.getText(0) to (if (it.isNull(1)) null else it.getText(1))
+        }.single()
 
     @Test
     fun aVersion8DatabaseIsBroughtUpToDate() = runBlocking {
@@ -150,6 +177,57 @@ class LibraryTest : DatabaseFileTest() {
             listOf("Behind-the-Back Bicep Curls"),
             again.texts("SELECT name FROM exercises WHERE libraryKey = 'behind-the-back-cable-curls'"),
         )
+        again.close()
+    }
+
+    @Test
+    fun correctedDetailsReachExercisesThatStillHaveTheFormerOnes() = runBlocking {
+        open(Seed(seed.exercises + earlierPress, seed.plans)).close()
+        correct()
+        val database = open(laterSeed)
+        assertEquals("Shoulders" to examplePress.instructions, database.details("Example Press"))
+        database.close()
+
+        // Correcting again changes nothing.
+        correct()
+        val again = open(laterSeed)
+        assertEquals("Shoulders" to examplePress.instructions, again.details("Example Press"))
+        assertEquals(seed.exercises.size + 1L, again.number("SELECT COUNT(*) FROM exercises"))
+        again.close()
+    }
+
+    @Test
+    fun detailsPeopleChangedStayTheirs() = runBlocking {
+        val database = open(Seed(seed.exercises + earlierPress, seed.plans))
+        // They gave it their own instructions, but left its muscle group as it was.
+        database.change("UPDATE exercises SET instructions = 'My own steps' WHERE libraryKey = 'example-press'")
+        database.close()
+        correct()
+        val again = open(laterSeed)
+        assertEquals("Shoulders" to "My own steps", again.details("Example Press"))
+        // Then they filed it under another group.
+        again.change("UPDATE exercises SET target = 'Triceps' WHERE libraryKey = 'example-press'")
+        again.close()
+        correct()
+        val third = open(laterSeed)
+        assertEquals("Triceps" to "My own steps", third.details("Example Press"))
+        third.close()
+    }
+
+    @Test
+    fun correctionsLeavePeoplesOwnAndOtherExercisesAlone() = runBlocking {
+        val database = open(Seed(seed.exercises + earlierPress, seed.plans))
+        database.change(
+            "INSERT INTO exercises (name, target, isIsometric, instructions) " +
+                "VALUES ('My Press', 'Chest', 0, 'Hold the handle.' || char(10) || 'Press it.')",
+        )
+        val bench = database.details("Bench Press")
+        database.close()
+        correct()
+        val again = open(laterSeed)
+        assertEquals("Chest" to "Hold the handle.\nPress it.", again.details("My Press"))
+        assertEquals(bench, again.details("Bench Press"))
+        assertEquals("Shoulders" to examplePress.instructions, again.details("Example Press"))
         again.close()
     }
 

@@ -36,7 +36,8 @@ internal object ExerciseLibrary {
     /**
      * Adds the library's exercises the database hasn't been given yet, with the next free ids.
      * An exercise people made with the same name becomes Kitae's (it gets the key, and so the
-     * animation) instead of being added twice.
+     * animation) instead of being added twice. Then gives Kitae's exercises their new names and
+     * corrected details ([rename], [correct]).
      */
     fun sync(connection: SQLiteConnection, library: List<Seed.Exercise>) {
         val given = connection.texts("SELECT `key` FROM `exercise_library`").toSet()
@@ -62,6 +63,7 @@ internal object ExerciseLibrary {
             connection.execute("INSERT OR IGNORE INTO `exercise_library` (`key`) VALUES (?)", exercise.key)
         }
         rename(connection, library)
+        correct(connection, library)
     }
 
     /**
@@ -86,6 +88,48 @@ internal object ExerciseLibrary {
                     exercise.key,
                     former,
                     exercise.name,
+                )
+            }
+        }
+    }
+
+    /**
+     * Kitae's exercises that were filed under another muscle group, by library key: the groups
+     * ([Exercise.target]) they had before. None yet.
+     */
+    val formerTargets: Map<String, List<String>> = emptyMap()
+
+    /** Kitae's exercises whose instructions were corrected, by library key: the ones they had before. None yet. */
+    val formerInstructions: Map<String, List<String>> = emptyMap()
+
+    /**
+     * Gives Kitae's exercises their corrected muscle group and instructions, as [rename] does
+     * their names: only where the exercise still has a former one, so what people changed
+     * themselves stays theirs. Whether an exercise uses weight or is held is never corrected
+     * this way, as that would change how the sets already done with it read.
+     */
+    internal fun correct(
+        connection: SQLiteConnection,
+        library: List<Seed.Exercise>,
+        targets: Map<String, List<String>> = formerTargets,
+        instructions: Map<String, List<String>> = formerInstructions,
+    ) {
+        for (exercise in library) {
+            for (former in targets[exercise.key].orEmpty()) {
+                connection.execute(
+                    "UPDATE `exercises` SET `target` = ? WHERE `libraryKey` = ? AND `target` = ?",
+                    exercise.target,
+                    exercise.key,
+                    former,
+                )
+            }
+            val steps = exercise.instructions ?: continue
+            for (former in instructions[exercise.key].orEmpty()) {
+                connection.execute(
+                    "UPDATE `exercises` SET `instructions` = ? WHERE `libraryKey` = ? AND `instructions` = ?",
+                    steps,
+                    exercise.key,
+                    former,
                 )
             }
         }
