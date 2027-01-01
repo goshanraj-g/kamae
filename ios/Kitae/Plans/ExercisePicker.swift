@@ -3,8 +3,8 @@
 
 import SwiftUI
 
-/// Picks an exercise to add to a day: one done lately, or search by name, narrow it down by
-/// muscle, or make a new one.
+/// Picks an exercise to add to a day: one done lately, or search for it, best matches first,
+/// narrow it down by muscle, or make a new one.
 struct ExercisePicker: View {
     let dayName: String
     /// The exercises the day has already. They're ticked and can't be added twice.
@@ -24,6 +24,7 @@ struct ExercisePicker: View {
     @State private var madeExercise: Exercise.ID?
 
     var body: some View {
+        let listing = self.listing
         NavigationStack {
             List {
                 if !recent.isEmpty {
@@ -35,13 +36,38 @@ struct ExercisePicker: View {
                         SectionCaption(".recent")
                     }
                 }
-                ForEach(groups) { group in
+                switch listing {
+                case .groups(let groups):
+                    ForEach(groups) { group in
+                        Section {
+                            ForEach(group.exercises) { exercise in
+                                row(exercise)
+                            }
+                        } header: {
+                            SectionCaption(".\(group.title.lowercased())")
+                        }
+                    }
+                case .matches(let found):
                     Section {
-                        ForEach(group.exercises) { exercise in
+                        ForEach(found) { exercise in
                             row(exercise)
                         }
                     } header: {
-                        SectionCaption(".\(group.title.lowercased())")
+                        SectionCaption(".matches")
+                    }
+                case .noMatches(let suggestions):
+                    if !suggestions.isEmpty {
+                        Section {
+                            ForEach(suggestions) { exercise in
+                                row(exercise)
+                            }
+                        } header: {
+                            SectionCaption(".did you mean")
+                        }
+                        Section {
+                            NoExerciseFound(search: search) { showsEditor = true }
+                                .listRowBackground(Color.clear)
+                        }
                     }
                 }
             }
@@ -50,7 +76,7 @@ struct ExercisePicker: View {
             .scrollContentBackground(.hidden)
             .background(Color.paper)
             .overlay {
-                if hasLoaded, groups.isEmpty, !search.trimmingCharacters(in: .whitespaces).isEmpty {
+                if hasLoaded, listing.findsNothing {
                     NoExerciseFound(search: search) { showsEditor = true }
                 }
             }
@@ -79,8 +105,10 @@ struct ExercisePicker: View {
         .task {
             do {
                 let loaded = try model.database.read { db in
-                    // Enough to fill the section after leaving out the day's own.
-                    (try Exercises.all(db), try Exercises.recentIDs(db, limit: Self.recentCount + added.count))
+                    // Enough to fill the section after leaving out the day's own, and for search to
+                    // put the ones done lately first.
+                    let limit = max(Self.recentCount + added.count, ExerciseFinder.recentCount)
+                    return (try Exercises.all(db), try Exercises.recentIDs(db, limit: limit))
                 }
                 exercises = loaded.0
                 recentIDs = loaded.1
@@ -91,8 +119,8 @@ struct ExercisePicker: View {
         }
     }
 
-    private var groups: [ExerciseGroup] {
-        exerciseGroups(exercises, muscle: muscle, search: search)
+    private var listing: ExerciseListing {
+        ExerciseListing(exercises, muscle: muscle, search: search, recentIDs: recentIDs, finder: model.database.exerciseFinder)
     }
 
     /// How many exercises done lately the picker offers first.

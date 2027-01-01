@@ -277,15 +277,79 @@ struct ExerciseTests {
         #expect(small.ticks.allSatisfy { $0 == $0.rounded() })
     }
 
-    @Test func groupsFollowTheSearchAndMuscle() throws {
+    @Test func groupsFollowTheMuscle() throws {
         let all = try database.read { db in try Exercises.all(db) }
-        let presses = exerciseGroups(all, muscle: nil, search: " press")
-        #expect(presses.allSatisfy { group in group.exercises.allSatisfy { $0.name.localizedCaseInsensitiveContains("press") } })
-        #expect(presses.first?.muscle == .chest)
-        let chest = exerciseGroups(all, muscle: .chest, search: "")
+        let groups = exerciseGroups(all, muscle: nil)
+        #expect(groups.first?.muscle == .chest)
+        #expect(groups.flatMap(\.exercises).count == all.count)
+        let chest = exerciseGroups(all, muscle: .chest)
         #expect(chest.map(\.muscle) == [.chest])
-        let other = exerciseGroups([Exercise(id: 1, name: "Rowing", target: "Cardio")], muscle: nil, search: "")
+        let other = exerciseGroups([Exercise(id: 1, name: "Rowing", target: "Cardio")], muscle: nil)
         #expect(other.map(\.title) == ["Other"])
+    }
+
+    /// The names of what a search finds, best first, through the shared module's search with
+    /// the starter exercises' other names, as the Exercises tab and the picker search.
+    private func found(_ search: String, muscle: MuscleGroup? = nil, recentIDs: [Int64] = []) throws -> [String] {
+        let all = try database.read { db in try Exercises.all(db) }
+        let listing = ExerciseListing(all, muscle: muscle, search: search, recentIDs: recentIDs, finder: database.exerciseFinder)
+        guard case .matches(let matches) = listing else { return [] }
+        return matches.map(\.name)
+    }
+
+    @Test func nothingSearchedForShowsSectionsByMuscle() throws {
+        let all = try database.read { db in try Exercises.all(db) }
+        for search in ["", "  "] {
+            let listing = ExerciseListing(all, muscle: .chest, search: search, finder: database.exerciseFinder)
+            guard case .groups(let groups) = listing else {
+                Issue.record("“\(search)” isn't a search")
+                continue
+            }
+            #expect(groups.map(\.muscle) == [.chest])
+        }
+    }
+
+    @Test func searchPutsTheBestMatchFirst() throws {
+        #expect(try found("bulgarian").first == "Bulgarian Split Squats")
+        #expect(try found("db bench").first == "Dumbbell Bench Press")
+        #expect(try found("skullcrusher").first == "Skull-Crushers")
+        #expect(try found("lat pulldown").first == "Lat Pull-down")
+        #expect(try found(" Bench Press ").first == "Bench Press")
+        // Short forms and other names from the starter exercises.
+        #expect(try found("rdl").first == "Romanian Deadlift")
+        #expect(try found("ohp").first == "Overhead Press")
+        #expect(try found("pec dec").first == "Pec Dec")
+    }
+
+    @Test func searchKeepsToTheChosenMuscle() throws {
+        let all = try database.read { db in try Exercises.all(db) }
+        let shoulders = Set(all.filter { $0.muscle == .shoulders }.map(\.name))
+        let presses = try found("press", muscle: .shoulders)
+        #expect(!presses.isEmpty)
+        #expect(presses.allSatisfy { shoulders.contains($0) })
+        #expect(try found("press").count > presses.count)
+    }
+
+    @Test func searchPutsExercisesDoneLatelyFirstAmongEqualMatches() {
+        let cable = Exercise(id: 1, name: "Cable Curls", target: "Biceps")
+        let hammer = Exercise(id: 2, name: "Hammer Curls", target: "Biceps")
+        let finder = ExerciseFinder.plain
+        #expect(finder.matches([hammer, cable], query: "curls").map(\.id) == [1, 2])
+        #expect(finder.matches([hammer, cable], query: "curls", recentIDs: [2]).map(\.id) == [2, 1])
+        #expect(finder.matches([hammer, cable], query: " ").isEmpty)
+    }
+
+    @Test func searchThatFindsNothingOffersCloseNamesOrNothing() throws {
+        let all = try database.read { db in try Exercises.all(db) }
+        let finder = database.exerciseFinder
+        #expect(finder.suggestions(all, query: "bench").isEmpty)
+        let listing = ExerciseListing(all, muscle: nil, search: "zqxjzqxj", finder: finder)
+        #expect(listing.findsNothing)
+        // Whatever it might have meant is one of the exercises searched.
+        if case .noMatches(let suggestions) = ExerciseListing(all, muscle: nil, search: "benchh pressx squatt", finder: finder) {
+            #expect(suggestions.count <= 3)
+            #expect(suggestions.allSatisfy { all.contains($0) })
+        }
     }
 
     @Test func heaviestSetsShowTheirWeightFirst() {

@@ -218,3 +218,56 @@ nonisolated enum Exercises {
         KitaeCore.Exercises.Companion.shared.savedReference(text: text)
     }
 }
+
+/// Finds exercises by what's typed: words in any order, the start of a word, short forms like
+/// "db" or "rdl", other names Kitae's exercises go by, and small typos. It's the shared
+/// module's `ExerciseSearch` (`ExerciseSearch.kt`), which Kitae for Android's search uses too,
+/// so both apps find the same exercises in the same order.
+nonisolated struct ExerciseFinder {
+    let core: KitaeCore.ExerciseSearch
+
+    /// Without other names for exercises, for previews and tests.
+    static var plain: ExerciseFinder {
+        ExerciseFinder(core: KitaeCore.ExerciseSearch.Companion.shared.none)
+    }
+
+    /// How many exercises done lately a search is given to put first among equally good matches.
+    static let recentCount = 20
+
+    /// The exercises of `exercises` that match `query`, best first, and none for a blank query.
+    /// Of matches as good as each other, the ones in `recentIDs` (done most recently, newest
+    /// first) come first.
+    func matches(_ exercises: [Exercise], query: String, recentIDs: [Int64] = []) -> [Exercise] {
+        let ids = core.rank(entries: exercises.map(\.searchEntry), query: query, recentIds: recentIDs.map(\.kotlin))
+        return Self.exercises(int64s(ids), of: exercises)
+    }
+
+    /// When nothing matches `query`: up to `limit` exercises with names close to it, closest
+    /// first, to ask whether it's one of them. None when something matches, or nothing is close.
+    func suggestions(_ exercises: [Exercise], query: String, limit: Int = 3) -> [Exercise] {
+        let ids = core.suggestions(entries: exercises.map(\.searchEntry), query: query, limit: Int32(clamping: limit))
+        return Self.exercises(int64s(ids), of: exercises)
+    }
+
+    /// The exercises with `ids`, in that order.
+    private static func exercises(_ ids: [Int64], of exercises: [Exercise]) -> [Exercise] {
+        let byID = Dictionary(exercises.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return ids.compactMap { byID[$0] }
+    }
+}
+
+nonisolated extension Exercise {
+    /// The exercise as search sees it. People's own exercises have no library key, so they're
+    /// found by their name alone.
+    var searchEntry: KitaeCore.SearchEntry {
+        KitaeCore.SearchEntry(id: id, name: name, libraryKey: libraryKey)
+    }
+}
+
+nonisolated extension KitaeDatabase {
+    /// The search for this database's exercises, with the other names Kitae's own exercises go
+    /// by in its starter exercises.
+    var exerciseFinder: ExerciseFinder {
+        ExerciseFinder(core: core.exerciseSearch)
+    }
+}

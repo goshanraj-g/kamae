@@ -19,13 +19,10 @@ nonisolated struct ExerciseGroup: Identifiable, Sendable {
     var id: String { title }
 }
 
-/// The exercises that match a search and a muscle, in sections by muscle.
-nonisolated func exerciseGroups(_ exercises: [Exercise], muscle: MuscleGroup?, search: String) -> [ExerciseGroup] {
-    let query = search.trimmingCharacters(in: .whitespaces)
-    let found = exercises.filter { exercise in
-        (muscle == nil || exercise.muscle == muscle)
-            && (query.isEmpty || exercise.name.localizedStandardContains(query))
-    }
+/// A muscle's exercises, or every one, in sections by muscle: what lists of exercises show while
+/// nothing is searched for.
+nonisolated func exerciseGroups(_ exercises: [Exercise], muscle: MuscleGroup?) -> [ExerciseGroup] {
+    let found = exercises.filter { muscle == nil || $0.muscle == muscle }
     var groups = muscleOrder.compactMap { group -> ExerciseGroup? in
         let items = found.filter { $0.muscle == group }
         return items.isEmpty ? nil : ExerciseGroup(muscle: group, exercises: items)
@@ -35,6 +32,38 @@ nonisolated func exerciseGroups(_ exercises: [Exercise], muscle: MuscleGroup?, s
         groups.append(ExerciseGroup(muscle: nil, exercises: others))
     }
     return groups
+}
+
+/// What a list of exercises shows for a search and a muscle chip. Kitae for Android's exercise
+/// lists show the same (`Pages.kt`).
+nonisolated enum ExerciseListing {
+    /// Nothing is searched for: the exercises in sections by muscle.
+    case groups([ExerciseGroup])
+    /// The exercises that match, best first, in one list.
+    case matches([Exercise])
+    /// Nothing matches. `suggestions` are exercises with names close to the search, if any are.
+    case noMatches(suggestions: [Exercise])
+
+    /// Sections by muscle while nothing is searched for. A search looks through the chosen
+    /// muscle's exercises, or every one, with `finder`; `recentIDs`, the exercises done most
+    /// recently, newest first, come first among equally good matches.
+    init(_ exercises: [Exercise], muscle: MuscleGroup?, search: String, recentIDs: [Int64] = [], finder: ExerciseFinder) {
+        let query = search.trimmingCharacters(in: .whitespaces)
+        guard !query.isEmpty else {
+            self = .groups(exerciseGroups(exercises, muscle: muscle))
+            return
+        }
+        let mine = exercises.filter { muscle == nil || $0.muscle == muscle }
+        let found = finder.matches(mine, query: query, recentIDs: recentIDs)
+        self = found.isEmpty ? .noMatches(suggestions: finder.suggestions(mine, query: query)) : .matches(found)
+    }
+
+    /// Nothing matches and nothing is close, so the list is empty but for the offer to make
+    /// an exercise.
+    var findsNothing: Bool {
+        guard case .noMatches(let suggestions) = self else { return false }
+        return suggestions.isEmpty
+    }
 }
 
 /// Chips to show every exercise, or one muscle's.
@@ -57,7 +86,8 @@ struct MuscleChips: View {
     }
 }
 
-/// Shown when a search finds no exercise: offers to make one with that name.
+/// Shown when a search finds no exercise: offers to make one with that name. Over the empty
+/// list when nothing is close to the search, or below the exercises it might have meant.
 struct NoExerciseFound: View {
     let search: String
     let onMake: () -> Void

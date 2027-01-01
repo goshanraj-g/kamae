@@ -4,12 +4,15 @@
 import SwiftUI
 
 /// The third tab: every exercise by muscle, with the heaviest set of the last time it was
-/// done, and new exercises of your own.
+/// done, a search that puts the best matches first, and new exercises of your own.
 struct ExercisesView: View {
     @Environment(AppModel.self) private var model
     @State private var exercises: [Exercise] = []
     /// Each exercise's newest workout that had a set of it done.
     @State private var lastSessions: [Exercise.ID: ExerciseSession] = [:]
+    /// The exercises done most recently, newest first, which search puts first among equally
+    /// good matches.
+    @State private var recentIDs: [Exercise.ID] = []
     @State private var hasLoaded = false
     @State private var search = ""
     @State private var muscle: MuscleGroup?
@@ -19,15 +22,41 @@ struct ExercisesView: View {
     @State private var madeExercise: Exercise.ID?
 
     var body: some View {
+        let listing = self.listing
         NavigationStack(path: $path) {
             List {
-                ForEach(groups) { group in
+                switch listing {
+                case .groups(let groups):
+                    ForEach(groups) { group in
+                        Section {
+                            ForEach(group.exercises) { exercise in
+                                row(exercise)
+                            }
+                        } header: {
+                            SectionCaption(".\(group.title.lowercased())")
+                        }
+                    }
+                case .matches(let found):
                     Section {
-                        ForEach(group.exercises) { exercise in
+                        ForEach(found) { exercise in
                             row(exercise)
                         }
                     } header: {
-                        SectionCaption(".\(group.title.lowercased())")
+                        SectionCaption(".matches")
+                    }
+                case .noMatches(let suggestions):
+                    if !suggestions.isEmpty {
+                        Section {
+                            ForEach(suggestions) { exercise in
+                                row(exercise)
+                            }
+                        } header: {
+                            SectionCaption(".did you mean")
+                        }
+                        Section {
+                            NoExerciseFound(search: search) { showsEditor = true }
+                                .listRowBackground(Color.clear)
+                        }
                     }
                 }
             }
@@ -36,7 +65,7 @@ struct ExercisesView: View {
             .scrollContentBackground(.hidden)
             .background(Color.paper)
             .overlay {
-                if hasLoaded, groups.isEmpty, !search.trimmingCharacters(in: .whitespaces).isEmpty {
+                if hasLoaded, listing.findsNothing {
                     NoExerciseFound(search: search) { showsEditor = true }
                 }
             }
@@ -68,8 +97,8 @@ struct ExercisesView: View {
         }
     }
 
-    private var groups: [ExerciseGroup] {
-        exerciseGroups(exercises, muscle: muscle, search: search)
+    private var listing: ExerciseListing {
+        ExerciseListing(exercises, muscle: muscle, search: search, recentIDs: recentIDs, finder: model.database.exerciseFinder)
     }
 
     private func row(_ exercise: Exercise) -> some View {
@@ -93,10 +122,11 @@ struct ExercisesView: View {
     private func load() {
         do {
             let loaded = try model.database.read { db in
-                (try Exercises.all(db), try Exercises.lastSessions(db))
+                (try Exercises.all(db), try Exercises.lastSessions(db), try Exercises.recentIDs(db, limit: ExerciseFinder.recentCount))
             }
             exercises = loaded.0
             lastSessions = loaded.1
+            recentIDs = loaded.2
         } catch {
             model.problem = "Couldn't read the exercises. \(error.localizedDescription)"
         }
