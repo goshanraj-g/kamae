@@ -2,6 +2,7 @@
 
 package ca.gureet.kitae.exercises
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -40,7 +41,8 @@ import androidx.compose.ui.unit.sp
 import ca.gureet.kitae.R
 import ca.gureet.kitae.app.ExerciseGroup
 import ca.gureet.kitae.app.ExerciseList
-import ca.gureet.kitae.app.exerciseGroups
+import ca.gureet.kitae.app.ExerciseResults
+import ca.gureet.kitae.app.exerciseResults
 import ca.gureet.kitae.database.Exercise
 import ca.gureet.kitae.database.ExerciseDraft
 import ca.gureet.kitae.database.MuscleGroup
@@ -60,7 +62,8 @@ import ca.gureet.kitae.ui.weightFirst
 /**
  * The third tab (the iPhone's `ExercisesView`): every exercise by muscle, with the heaviest set of
  * the last time it was done, a search that always shows, muscle chips, and + for an exercise of
- * your own. A search that finds nothing offers to make one with that name.
+ * your own. A search lists its matches best first; one that finds nothing offers names close to it,
+ * if any, and to make one with that name.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -77,7 +80,7 @@ fun ExercisesScreen(
     var muscle by rememberSaveable { mutableStateOf<MuscleGroup?>(null) }
     var editing by remember { mutableStateOf<ExerciseDraft?>(null) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
-    val groups = list?.let { exerciseGroups(it.exercises, muscle, search) }.orEmpty()
+    val results = remember(list, muscle, search) { list?.let { exerciseResults(it, muscle, search) } ?: ExerciseResults() }
     val newDraft = { ExerciseDraft(name = search.trim(), muscle = startingMuscle(muscle)) }
     Column(modifier.fillMaxSize()) {
         BigTitleBar(stringResource(R.string.exercises_title), scrollBehavior) {
@@ -86,23 +89,25 @@ fun ExercisesScreen(
         SearchField(search, { search = it }, (list?.exercises?.size ?: 0).let { pluralStringResource(R.plurals.search_exercises, it, it) }, Modifier.padding(horizontal = 16.dp))
         MuscleChips(muscle, { muscle = it }, Modifier.padding(top = 12.dp))
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (list != null && groups.isEmpty() && search.isNotBlank()) {
+            if (list != null && results.isEmpty && search.isNotBlank()) {
                 NoExerciseFound(search, onMake = { editing = newDraft() }, Modifier.align(Alignment.Center).padding(bottom = 64.dp))
+            }
+            val row = @Composable { exercise: Exercise, index: Int, count: Int ->
+                val best = list?.lastSessions?.get(exercise.id)?.best(exercise.usesWeight, exercise.isAssisted)
+                val text = best?.let { weightFirst(formatter, it.reps, exercise.weight(it.weightKg), exercise.isIsometric) }
+                ExerciseRow(exercise.name, index, count, onClick = { onOpen(exercise.id) }) {
+                    if (text != null) {
+                        val label = stringResource(R.string.last_time, text)
+                        Text(text, Modifier.semantics { contentDescription = label }, color = kitaeColors.inkSoft, style = KitaeType.sectionCaption, maxLines = 1)
+                    }
+                }
             }
             LazyColumn(
                 Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 24.dp),
             ) {
-                exerciseSections(groups) { exercise, index, count ->
-                    val best = list?.lastSessions?.get(exercise.id)?.best(exercise.usesWeight, exercise.isAssisted)
-                    val text = best?.let { weightFirst(formatter, it.reps, exercise.weight(it.weightKg), exercise.isIsometric) }
-                    ExerciseRow(exercise.name, index, count, onClick = { onOpen(exercise.id) }) {
-                        if (text != null) {
-                            val label = stringResource(R.string.last_time, text)
-                            Text(text, Modifier.semantics { contentDescription = label }, color = kitaeColors.inkSoft, style = KitaeType.sectionCaption, maxLines = 1)
-                        }
-                    }
-                }
+                exerciseSections(results.groups, row = row)
+                searchResults(results, search, onMake = { editing = newDraft() }, row = row)
             }
         }
     }
@@ -137,6 +142,36 @@ fun LazyListScope.exerciseSections(
             row(exercise, index, group.exercises.size)
         }
     }
+}
+
+/**
+ * A search's results, shared with the picker (the iPhone's twin is in `ExerciseGroups.swift`): its
+ * matches, best first, in one card under ".matches"; or, when it found none, the exercises whose
+ * names are close to it under ".did you mean", over the offer to make one called [search].
+ */
+fun LazyListScope.searchResults(
+    results: ExerciseResults,
+    search: String,
+    onMake: () -> Unit,
+    row: @Composable (Exercise, Int, Int) -> Unit,
+) {
+    exerciseCard(R.string.caption_matches, "matches", results.matches, row)
+    if (results.suggestions.isNotEmpty()) {
+        exerciseCard(R.string.caption_did_you_mean, "did you mean", results.suggestions, row)
+        item(key = "make") { NoExerciseFound(search, onMake, Modifier.padding(top = 40.dp)) }
+    }
+}
+
+/** [exercises] in one card under [caption], at the top of the list; nothing when there are none. */
+private fun LazyListScope.exerciseCard(
+    @StringRes caption: Int,
+    key: String,
+    exercises: List<Exercise>,
+    row: @Composable (Exercise, Int, Int) -> Unit,
+) {
+    if (exercises.isEmpty()) return
+    item(key = key) { SectionHeader(stringResource(caption)) }
+    itemsIndexed(exercises, key = { _, exercise -> "$key ${exercise.id}" }) { index, exercise -> row(exercise, index, exercises.size) }
 }
 
 /** A section's caption over its card, Space Mono 13, as the canvas has it. */

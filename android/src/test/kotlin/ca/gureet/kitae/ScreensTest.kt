@@ -335,6 +335,30 @@ class ScreensTest {
         capture("exercises")
     }
 
+    /** Types [text] into the search over the sample exercises. */
+    private fun searchFor(text: String) {
+        compose.onNodeWithContentDescription("Search ${Samples.exerciseList.exercises.size} exercises").performTextReplacement(text)
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun searchingExercises() {
+        show(Samples.today, navigator = on(Tab.Exercises))
+        searchFor("db bench")
+        capture("exercises-search")
+        compose.onNodeWithText(".matches").assertExists()
+        compose.onNodeWithText("Dumbbell Bench Press").assertExists()
+        compose.onAllNodesWithText(".chest").assertCountEquals(0)
+    }
+
+    @Test
+    fun aSearchThatFindsNothingOffersToMakeIt() {
+        show(Samples.today, navigator = on(Tab.Exercises))
+        searchFor("zzqx")
+        compose.onNodeWithText("No “zzqx”").assertExists()
+        compose.onAllNodesWithText(".matches").assertCountEquals(0)
+    }
+
     @Test
     fun exercisePage() {
         show(Samples.today, navigator = on(Tab.Exercises, Route.ExercisePage(101)))
@@ -404,6 +428,18 @@ class ScreensTest {
     fun picker() {
         show(Samples.today, navigator = on(Tab.Today, Route.PlanEditor(1, 1), Route.Picker(1, 1)))
         capture("picker")
+        compose.onNodeWithText("Lat Pull-down").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("addExerciseToDay 1 122"), actions.calls)
+    }
+
+    @Test
+    fun pickingASearchsBestMatch() {
+        show(Samples.today, navigator = on(Tab.Today, Route.PlanEditor(1, 1), Route.Picker(1, 1)))
+        searchFor("lat pulldown")
+        capture("picker-search")
+        compose.onNodeWithText(".matches").assertExists()
+        compose.onAllNodesWithText(".recent").assertCountEquals(0)
         compose.onNodeWithText("Lat Pull-down").performClick()
         compose.waitForIdle()
         assertEquals(listOf("addExerciseToDay 1 122"), actions.calls)
