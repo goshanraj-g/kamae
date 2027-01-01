@@ -2079,6 +2079,94 @@
    "isIsometric": true,
    "usesWeight": false,
    "instructions": "Lie on your side with your top foot or knee on a bench and your bottom leg underneath it.\nProp yourself up on your forearm, elbow under your shoulder.\nLift your hips until your body is straight, holding yourself up with your top leg, and lift your bottom leg to meet the bench.\nHold without letting your hips drop, then repeat on the other side. Rest your knee on the bench to make it easier."
+  },
+  {
+   "key": "cable-behind-the-back-lateral-raises",
+   "name": "Behind-the-Back Cable Lateral Raises",
+   "target": "Shoulders",
+   "isIsometric": false,
+   "usesWeight": true,
+   "instructions": "Stand side-on to a low cable and hold the handle with the hand furthest from the machine, the cable running behind your back.\nStart with your hand just behind your hip and a slight bend in your elbow.\nRaise your arm out to the side up to shoulder height, then lower slowly against the pull of the cable.\nKeep your torso still and don't shrug, then repeat on the other side."
+  },
+  {
+   "key": "cable-y-raises",
+   "name": "Cable Y-Raises",
+   "target": "Shoulders",
+   "isIsometric": false,
+   "usesWeight": true,
+   "instructions": "Set both pulleys low and stand in the middle, holding the left cable in your right hand and the right cable in your left, the cables crossed in front of your hips.\nWith your thumbs up and a slight bend in your elbows, raise your arms up and out into a Y.\nLift until your arms are in line with your body above your head, pulling your shoulder blades down.\nLower slowly back to the crossed position. Use light weights: the movement matters more than the load."
+  },
+  {
+   "key": "cable-cross-body-tricep-extensions",
+   "name": "Cross-Body Cable Tricep Extensions",
+   "target": "Triceps",
+   "isIsometric": false,
+   "usesWeight": true,
+   "instructions": "Set both pulleys high and stand in the middle, holding the left cable in your right hand and the right cable in your left.\nRaise your elbows out to the sides at about shoulder height, your hands crossed in front of your chest.\nStraighten your arms out to the sides, moving only at the elbows, until they're in line with your shoulders.\nLet your hands come back slowly until they cross again. You can also do it one arm at a time."
+  },
+  {
+   "key": "cable-v-bar-pushdowns",
+   "name": "V-Bar Tricep Pushdowns",
+   "target": "Triceps",
+   "isIsometric": false,
+   "usesWeight": true,
+   "instructions": "Attach a V-bar to a high pulley and stand facing it, holding it with your palms facing each other.\nTuck your elbows into your sides with your forearms about level with the floor.\nPush the bar down until your arms are straight, moving only at the elbows.\nLet it rise slowly back up without your elbows drifting forward."
+  },
+  {
+   "key": "cable-preacher-curls",
+   "name": "Cable Preacher Curls",
+   "target": "Biceps",
+   "isIsometric": false,
+   "usesWeight": true,
+   "instructions": "Set a preacher bench in front of a low cable with a straight or EZ bar attached.\nSit with the backs of your upper arms on the pad and hold the bar with an underhand grip, arms almost straight.\nCurl the bar up towards your shoulders, keeping your upper arms on the pad.\nLower it slowly until your arms are almost straight. The cable keeps pulling near the top, where a free weight gets light."
+  },
+  {
+   "key": "chest-supported-t-bar-rows",
+   "name": "Chest-Supported T-Bar Rows",
+   "target": "UpperBack",
+   "isIsometric": false,
+   "usesWeight": true,
+   "instructions": "Stand on the machine's platform and lie face down on its chest pad, then hold the handles with straight arms.\nPull the handles up towards your chest, driving your elbows back and squeezing your shoulder blades together.\nLower them slowly until your arms are straight.\nKeep your chest on the pad and don't jerk the weight up with your legs."
+  },
+  {
+   "key": "machine-iso-lateral-rows",
+   "name": "Iso-Lateral Machine Rows",
+   "target": "UpperBack",
+   "isIsometric": false,
+   "usesWeight": true,
+   "instructions": "Sit at the plate-loaded row machine with your chest against the pad, the seat set so the handles are at chest height.\nHold a handle in each hand with straight arms and your shoulders relaxed.\nPull the handles towards you, driving your elbows back and squeezing your shoulder blades together.\nLet them go back slowly until your arms are straight. Each side moves on its own, so you can also row one arm at a time."
+  },
+  {
+   "key": "machine-horizontal-leg-press",
+   "name": "Horizontal Leg Press",
+   "target": "Quads",
+   "isIsometric": false,
+   "usesWeight": true,
+   "instructions": "Sit in the machine with your back flat against the pad and your feet shoulder-width apart on the platform in front of you.\nHold the handles and let your knees bend towards your chest, as deep as you can without your lower back lifting off the pad.\nPush through your feet to straighten your legs, stopping just short of locking your knees.\nKeep your hips on the seat and come back slowly each time."
+  },
+  {
+   "key": "smith-machine-romanian-deadlift",
+   "name": "Smith Machine Romanian Deadlift",
+   "target": "Hamstrings",
+   "isIsometric": false,
+   "usesWeight": true,
+   "instructions": "Stand in a Smith machine with the bar in front of your thighs and your feet hip-width apart, so the bar is over the middle of your feet.\nGrab the bar just outside your legs, unhook it and stand tall with your knees slightly bent.\nPush your hips back and lower the bar along your legs, keeping your back flat, until you feel a strong stretch in your hamstrings.\nDrive your hips forward to stand back up, squeezing your glutes."
+  },
+  {
+   "key": "machine-reverse-hack-squats",
+   "name": "Reverse Hack Squats",
+   "target": "Quads",
+   "isIsometric": false,
+   "usesWeight": true,
+   "instructions": "Stand in the hack squat machine facing the pad, with your chest against it, your shoulders under the pads and your feet shoulder-width apart.\nRelease the safeties and push your hips back as you bend your knees, lowering yourself until your thighs are about level with the platform.\nPush through your feet to stand back up, squeezing your glutes, stopping just short of locking out.\nKeep your chest against the pad throughout."
+  },
+  {
+   "key": "cable-external-rotations",
+   "name": "Cable External Rotations",
+   "target": "Shoulders",
+   "isIsometric": false,
+   "usesWeight": true,
+   "instructions": "Set a single handle at about elbow height and stand side-on to the cable, holding it in the hand furthest from the machine.\nKeep your upper arm against your side with your elbow bent to a right angle, your forearm across the front of your body.\nTurn your forearm out, away from your body, as far as you comfortably can, keeping your elbow at your side.\nReturn slowly, then repeat on the other side. Use light weights: the small muscles it works tire quickly."
   }
  ],
  "plans": [
