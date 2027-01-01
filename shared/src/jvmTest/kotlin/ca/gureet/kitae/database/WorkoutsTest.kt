@@ -592,5 +592,29 @@ class WorkoutsTest : DatabaseFileTest() {
         // Unticking a done set starts none either.
         assertNull(end.restAfterTicking(all.first().id, defaultRestSeconds = 90))
     }
-}
 
+    @Test
+    fun aSkippedExerciseIsLeftForFinish() = runBlocking {
+        val id = workouts.start(pushA.day.id, TODAY, NOW)
+        val exercises = workouts.exercises(id, pushA.day.id)
+        val last = exercises.last()
+        // Everything done but the last exercise, which is skipped, and one set before it.
+        val before = exercises[exercises.size - 2].sets.last()
+        for (set in exercises.dropLast(1).flatMap { it.sets }) if (set != before) workouts.setDone(set.id, true)
+        val progress = WorkoutProgress(workouts.exercises(id, pushA.day.id), skipped = setOf(last.exercise.id))
+
+        // Nothing waits for it: the set before is next and the last to do, so it starts no rest.
+        assertEquals(before.id, progress.nextSet?.set?.id)
+        assertNull(progress.restAfterTicking(before.id, defaultRestSeconds = 90))
+        // Its sets are still there, not done, for Finish to keep as skipped.
+        assertEquals(last.sets.size + 1, progress.notDoneCount)
+        // Not skipped, it would be waited for.
+        assertNotNull(WorkoutProgress(workouts.exercises(id, pushA.day.id)).restAfterTicking(before.id, defaultRestSeconds = 90))
+        workouts.setDone(before.id, true)
+        assertNull(WorkoutProgress(workouts.exercises(id, pushA.day.id), skipped = setOf(last.exercise.id)).nextSet)
+
+        workouts.finish(id, FinishMode.KeepSkipped, addNewSets = false, now = NOW)
+        assertEquals(pushA.exercises.last().sets, plannedSets(pushA).last().sets)
+        assertEquals(last.sets.size, sets(id).count { !it.isDone })
+    }
+}
