@@ -142,14 +142,15 @@ final class Workout: Identifiable {
         }
     }
 
-    /// Adds an exercise to this workout only, with a set like the last time it was done.
+    /// Adds an exercise to this workout only, with the sets of the last time it was done, or
+    /// three new ones when it never was (`Workouts.addExercise`).
     func addExercise(_ exerciseID: Exercise.ID) {
         let sessionID = id
         let dayID = dayID
         let defaultWeightKg = defaultWeightKg
         save { db in
-            try Sessions.addSetLikeLast(db, sessionID: sessionID, exerciseID: exerciseID, dayID: dayID,
-                                        defaultWeightKg: defaultWeightKg)
+            try Sessions.addExercise(db, sessionID: sessionID, exerciseID: exerciseID, dayID: dayID,
+                                     defaultWeightKg: defaultWeightKg)
         }
     }
 

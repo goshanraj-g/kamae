@@ -298,8 +298,8 @@ fun KamaeRoot(
                     inWorkout,
                     settings.defaultRestSeconds,
                     onPick = { exerciseId ->
-                        // Its first set, like the last time it was done.
-                        actions.addSet(exerciseId)
+                        // With the sets of the last time it was done.
+                        actions.addExercise(exerciseId)
                         nav.back()
                     },
                     onBack = nav.back,

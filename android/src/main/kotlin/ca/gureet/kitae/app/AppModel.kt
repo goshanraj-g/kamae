@@ -400,6 +400,16 @@ class AppModel(
         reloadWorkout()
     }
 
+    /**
+     * Adds an exercise to the workout with the sets of the last time it was done, or three new
+     * ones when it never was, as Add exercise does (the iPhone's `Workout.addExercise`).
+     */
+    override fun addExercise(exerciseId: Long) = launch {
+        val workout = state.workout ?: return@launch
+        database.workouts().addExercise(workout.id, exerciseId, workout.dayId, settings.value.unit.defaultWeightKg)
+        reloadWorkout()
+    }
+
     override fun deleteSet(setId: Long) = launch {
         database.workouts().deleteSet(setId)
         reloadWorkout()

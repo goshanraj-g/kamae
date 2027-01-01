@@ -317,14 +317,15 @@ struct AppModelTests {
         #expect(workout.exercises.isEmpty)
 
         let exercise = try #require(try fresh.database.read { db in try Exercises.all(db) }.first)
+        // Never done, it starts with three sets, and + adds a fourth.
         workout.addExercise(exercise.id)
-        workout.addExercise(exercise.id)
+        workout.addSet(to: exercise.id)
         #expect(workout.exercises.map(\.id) == [exercise.id])
-        #expect(workout.setCount == 2)
+        #expect(workout.setCount == 4)
         workout.toggleDone(try #require(workout.exercises.first?.sets.first?.id))
-        // With no day, there's nothing to add the new sets to, so Finish only asks about the other set.
+        // With no day, there's nothing to add the new sets to, so Finish only asks about the others.
         #expect(workout.addedDoneCount == 0)
-        #expect(FinishQuestion.first(for: workout, startingAnotherDay: false) == .unfinished(1))
+        #expect(FinishQuestion.first(for: workout, startingAnotherDay: false) == .unfinished(3))
 
         fresh.finishWorkout(.discard, addNewSets: false)
         #expect(fresh.workout == nil)
@@ -340,7 +341,9 @@ struct AppModelTests {
 
         let exercise = try #require(model.selectedDay?.exercises.first?.exercise)
         workout.addExercise(exercise.id)
-        workout.toggleDone(try #require(workout.exercises.first?.sets.first?.id))
+        for set in workout.exercises.flatMap(\.sets) {
+            workout.toggleDone(set.id)
+        }
         #expect(workout.notDoneCount == 0)
         // Every set is done, but more could be added, so Finish makes sure.
         #expect(FinishQuestion.first(for: workout, startingAnotherDay: false) == .confirm)
@@ -374,7 +377,8 @@ struct AppModelTests {
 
         workout.removeExercise(ids[0])
         #expect(workout.exercises.map(\.id) == [ids[1]])
-        #expect(workout.setCount == 1)
+        // Never done, the one left has three sets.
+        #expect(workout.setCount == 3)
     }
 
     @Test func aDaysExercisesStayInItsWorkout() throws {

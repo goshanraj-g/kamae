@@ -109,7 +109,7 @@ class ScreensTest {
         compose.waitForIdle()
         capture("workout-picker")
         compose.onAllNodesWithText("Pec Dec")[0].performClick()
-        assertEquals(listOf("addSet 102"), actions.calls)
+        assertEquals(listOf("addExercise 102"), actions.calls)
     }
 
     @Test

@@ -316,6 +316,7 @@ class RecordedActions : AppActions {
     override fun toggleDone(setId: Long) { calls += "toggleDone $setId" }
     override fun updateSet(setId: Long, draft: SetDraft) { calls += "updateSet $setId $draft" }
     override fun addSet(exerciseId: Long) { calls += "addSet $exerciseId" }
+    override fun addExercise(exerciseId: Long) { calls += "addExercise $exerciseId" }
     override fun deleteSet(setId: Long) { calls += "deleteSet $setId" }
     override fun removeExercise(exerciseId: Long) { calls += "removeExercise $exerciseId" }
     override fun pauseRest() { calls += "pauseRest" }

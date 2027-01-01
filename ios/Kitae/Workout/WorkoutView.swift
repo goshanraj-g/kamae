@@ -212,7 +212,7 @@ struct WorkoutView: View {
     private var emptyHint: some View {
         VStack(alignment: .leading, spacing: 6) {
             Caption(".empty workout")
-            Text("Add exercises as you go. Each starts with a set like the last time you did it.")
+            Text("Add exercises as you go. Each starts with the sets from the last time you did it.")
                 .font(.subheadline)
                 .foregroundStyle(.inkSoft)
         }

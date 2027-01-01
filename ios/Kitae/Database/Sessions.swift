@@ -118,6 +118,16 @@ nonisolated enum Sessions {
                                    defaultWeightKg: defaultWeightKg)
     }
 
+    /// Adds an exercise to the workout with the sets done the last time it was trained, not done
+    /// yet, as the plan editor starts it (`suggestedSets`). Never done, it gets three like the day's
+    /// planned sets of it, or of 12 reps of `defaultWeightKg`. Returns the new sets' ids.
+    @discardableResult
+    static func addExercise(_ db: Database, sessionID: Int64, exerciseID: Int64, dayID: Int64?,
+                            defaultWeightKg: Double) throws -> [Int64] {
+        int64s(try db.core.addWorkoutExercise(workoutId: sessionID, exerciseId: exerciseID, dayId: dayID?.kotlin,
+                                              defaultWeightKg: defaultWeightKg))
+    }
+
     static func deleteSet(_ db: Database, setID: Int64) throws {
         try db.core.deleteSet(setId: setID)
     }

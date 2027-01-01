@@ -99,6 +99,9 @@ interface WorkoutActions {
     fun toggleDone(setId: Long)
     fun updateSet(setId: Long, draft: SetDraft)
     fun addSet(exerciseId: Long)
+
+    /** Adds an exercise to the workout with the sets of the last time it was done. */
+    fun addExercise(exerciseId: Long)
     fun deleteSet(setId: Long)
 
     /** Takes an exercise added during the workout out of it, with its sets. */

@@ -299,7 +299,7 @@
     <string name="add_exercise">Add exercise</string>
     <string name="add_to_this_workout">this workout</string>
     <string name="caption_empty_workout">.empty workout</string>
-    <string name="empty_workout_text">Add exercises as you go. Each starts with a set like the last time you did it.</string>
+    <string name="empty_workout_text">Add exercises as you go. Each starts with the sets from the last time you did it.</string>
     <string name="add_a_day">Add a day</string>
     <string name="remove">Remove</string>
     <string name="remove_from_day">Remove from %s</string>
