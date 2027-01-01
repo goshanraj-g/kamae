@@ -212,10 +212,10 @@ class ExerciseMotionTest {
     @Test
     fun theAnimationsShadeTheMapsMuscles() {
         val muscles = ExerciseMuscles.decode(File(System.getProperty("kitae.muscles")).readText())
-        // Bench press: the chest most, with the front delts and triceps helping.
+        // Bench press: the chest and front delts most, with the triceps helping.
         val bench = motion("barbell-bench-press").muscles(muscles)
-        assertEquals(setOf(Muscle.Chest), bench.primary)
-        assertEquals(setOf(Muscle.FrontDelts, Muscle.Triceps), bench.secondary)
+        assertEquals(setOf(Muscle.Chest, Muscle.FrontDelts), bench.primary)
+        assertEquals(setOf(Muscle.Triceps), bench.secondary)
         assertEquals(FigureMuscles.Shade.Primary, bench[Muscle.Chest])
         assertEquals(FigureMuscles.Shade.Secondary, bench[Muscle.Triceps])
         assertNull(bench[Muscle.Quads])

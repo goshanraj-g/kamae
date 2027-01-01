@@ -38,9 +38,9 @@ struct ExerciseMusclesTests {
     }
 
     @Test func theAnimationsShadeTheMapsMuscles() throws {
-        // Bench press: the chest most, with the front delts and triceps helping.
+        // Bench press: the chest and front delts most, with the triceps helping.
         let bench = try #require(ExerciseMotions.byKey["barbell-bench-press"]).muscles
-        #expect(bench.primary == [.chest] && bench.secondary == [.frontDelts, .triceps])
+        #expect(bench.primary == [.chest, .frontDelts] && bench.secondary == [.triceps])
         #expect(bench[.chest] == .primary && bench[.triceps] == .secondary && bench[.quads] == nil)
         // The traps show the upper back, and the glutes the abductors.
         let rows = try #require(ExerciseMotions.byKey["barbell-bent-over-rows"]).muscles
@@ -85,7 +85,7 @@ struct ExerciseMusclesTests {
         let curls = Exercise(id: 1, name: "Curls", target: "Biceps", libraryKey: "dumbbell-curls")
         let volume = MuscleVolume([ExerciseSetCount(exercise: bench, sets: 6), ExerciseSetCount(exercise: curls, sets: 2)])
         #expect(volume.totalSets == 8)
-        #expect(volume.sets[.chest] == 6 && volume.sets[.frontDelts] == 3 && volume.sets[.triceps] == 3)
+        #expect(volume.sets[.chest] == 6 && volume.sets[.frontDelts] == 6 && volume.sets[.triceps] == 3)
         #expect(volume.sets[.biceps] == 2 && volume.sets[.forearms] == 1)
         // Half the top muscle's sets or more is "most".
         #expect(volume.shading == MuscleWork(primary: [.chest, .frontDelts, .triceps], secondary: [.biceps, .forearms]))

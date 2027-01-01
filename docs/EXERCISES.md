@@ -16,33 +16,33 @@ Groups: [Chest](#chest), [Back](#back), [Lats](#lats), [Shoulders](#shoulders), 
 
 | Exercise | Key | Works most | Helps | Equipment | Sources |
 |---|---|---|---|---|---|
-| Bench Press | `barbell-bench-press` | chest | front delts, triceps | Barbell | [StrengthLog](https://www.strengthlog.com/bench-press/) |
+| Bench Press | `barbell-bench-press` | chest, front delts | triceps | Barbell | [StrengthLog](https://www.strengthlog.com/bench-press/) |
 | Cable Chest Press | `cable-chest-press` | chest | front delts, triceps | Cable | [StrengthLog](https://www.strengthlog.com/cable-chest-press/), [Fitness Volt](https://fitnessvolt.com/24570/standing-cable-chest-press/) |
 | Cable Crossovers | `cable-crossovers` | chest | front delts | Cable | [StrengthLog](https://www.strengthlog.com/standing-cable-chest-fly/) |
 | Chest Dips | `chest-dips` | chest | triceps, front delts | Body weight | [StrengthLog: bar dip](https://www.strengthlog.com/bar-dip/), [StrengthLog: lower chest exercises](https://www.strengthlog.com/lower-chest-exercises/) |
 | Chest Fly | `dumbbell-flyes` | chest | front delts | Dumbbell | [StrengthLog](https://www.strengthlog.com/dumbbell-chest-fly/) |
 | Decline Bench Press | `barbell-decline-bench-press` | chest | triceps, front delts | Barbell | [StrengthLog](https://www.strengthlog.com/decline-bench-press/) |
-| Decline Dumbbell Press | `decline-dumbbell-press` | chest | triceps, front delts | Dumbbell | [StrengthLog](https://www.strengthlog.com/dumbbell-decline-chest-press/) |
-| Decline Push-ups | `decline-push-ups` | chest | front delts, triceps, abs | Body weight | [StrengthLog: push up](https://www.strengthlog.com/push-up/), [StrengthLog: upper chest exercises](https://www.strengthlog.com/upper-chest-exercises/) |
-| Dumbbell Bench Press | `dumbbell-bench-press` | chest | front delts, triceps | Dumbbell | [StrengthLog](https://www.strengthlog.com/dumbbell-chest-press/) |
-| Floor Press | `barbell-floor-press` | chest, triceps | front delts | Barbell | [StrengthLog](https://www.strengthlog.com/floor-press/) |
-| Incline Bench | `barbell-incline-bench-press` | chest | front delts, triceps | Barbell | [StrengthLog](https://www.strengthlog.com/incline-bench-press/), [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC7579505) |
+| Decline Dumbbell Press | `decline-dumbbell-press` | chest, front delts | triceps | Dumbbell | [StrengthLog](https://www.strengthlog.com/dumbbell-decline-chest-press/) |
+| Decline Push-ups | `decline-push-ups` | chest, front delts | triceps, abs | Body weight | [StrengthLog: push up](https://www.strengthlog.com/push-up/), [StrengthLog: upper chest exercises](https://www.strengthlog.com/upper-chest-exercises/) |
+| Dumbbell Bench Press | `dumbbell-bench-press` | chest, front delts | triceps | Dumbbell | [StrengthLog](https://www.strengthlog.com/dumbbell-chest-press/) |
+| Floor Press | `barbell-floor-press` | chest, front delts | triceps | Barbell | [StrengthLog](https://www.strengthlog.com/floor-press/) |
+| Incline Bench | `barbell-incline-bench-press` | chest, front delts | triceps | Barbell | [StrengthLog](https://www.strengthlog.com/incline-bench-press/), [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC7579505) |
 | Incline Dumbbell Flyes | `incline-dumbbell-flyes` | chest | front delts | Dumbbell | [StrengthLog: dumbbell chest fly](https://www.strengthlog.com/dumbbell-chest-fly/), [StrengthLog: upper chest exercises](https://www.strengthlog.com/upper-chest-exercises/) |
-| Incline Dumbbell Press | `incline-dumbbell-press` | chest | front delts, triceps | Dumbbell | [StrengthLog](https://www.strengthlog.com/dumbbell-incline-press/), [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC7579505) |
-| Incline Machine Press | `incline-machine-press` | chest | front delts, triceps | Machine | [Life Fitness](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-incline-press), [StrengthLog](https://www.strengthlog.com/upper-chest-exercises/) |
-| Incline Push-ups | `incline-push-ups` | chest | front delts, triceps | Body weight | [StrengthLog: incline push up](https://www.strengthlog.com/incline-push-up/), [StrengthLog: lower chest exercises](https://www.strengthlog.com/lower-chest-exercises/) |
+| Incline Dumbbell Press | `incline-dumbbell-press` | chest, front delts | triceps | Dumbbell | [StrengthLog](https://www.strengthlog.com/dumbbell-incline-press/), [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC7579505) |
+| Incline Machine Press | `incline-machine-press` | chest, front delts | triceps | Machine | [Life Fitness](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-incline-press), [StrengthLog: upper chest exercises](https://www.strengthlog.com/upper-chest-exercises/), [StrengthLog: incline bench press](https://www.strengthlog.com/incline-bench-press/) |
+| Incline Push-ups | `incline-push-ups` | chest, front delts | triceps, abs | Body weight | [StrengthLog: incline push up](https://www.strengthlog.com/incline-push-up/), [StrengthLog: lower chest exercises](https://www.strengthlog.com/lower-chest-exercises/) |
 | Low-to-High Cable Flyes | `low-to-high-cable-flyes` | chest | front delts | Cable | [StrengthLog](https://www.strengthlog.com/standing-cable-chest-fly/) |
-| Machine Chest Press | `machine-chest-press` | chest | front delts, triceps | Machine | [StrengthLog](https://www.strengthlog.com/machine-chest-press/) |
+| Machine Chest Press | `machine-chest-press` | chest, front delts | triceps | Machine | [StrengthLog](https://www.strengthlog.com/machine-chest-press/) |
 | Pec Dec | `pec-deck` | chest | front delts | Machine | [StrengthLog](https://www.strengthlog.com/machine-chest-fly/) |
-| Plate-Loaded Chest Press | `plate-loaded-chest-press` | chest | front delts, triceps | Plate-loaded machine | [Life Fitness](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-bench-press), [StrengthLog](https://www.strengthlog.com/machine-chest-press/) |
+| Plate-Loaded Chest Press | `plate-loaded-chest-press` | chest, front delts | triceps | Plate-loaded machine | [Life Fitness](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-bench-press), [StrengthLog](https://www.strengthlog.com/machine-chest-press/) |
 | Plate-Loaded Decline Press | `plate-loaded-decline-press` | chest | triceps, front delts | Plate-loaded machine | [Life Fitness](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-decline-chest-press), [StrengthLog](https://www.strengthlog.com/decline-bench-press/) |
-| Plate-Loaded Incline Press | `plate-loaded-incline-press` | chest | front delts, triceps | Plate-loaded machine | [Life Fitness](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-incline-press), [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC7579505) |
-| Push-ups | `push-ups` | chest | front delts, triceps, abs | Body weight | [StrengthLog](https://www.strengthlog.com/push-up/) |
-| Smith Machine Bench Press | `smith-machine-bench-press` | chest | front delts, triceps | Smith machine | [StrengthLog](https://www.strengthlog.com/smith-machine-bench-press/) |
+| Plate-Loaded Incline Press | `plate-loaded-incline-press` | chest, front delts | triceps | Plate-loaded machine | [Life Fitness](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-incline-press), [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC7579505), [StrengthLog](https://www.strengthlog.com/incline-bench-press/) |
+| Push-ups | `push-ups` | chest, front delts | triceps, abs | Body weight | [StrengthLog](https://www.strengthlog.com/push-up/) |
+| Smith Machine Bench Press | `smith-machine-bench-press` | chest, front delts | triceps | Smith machine | [StrengthLog](https://www.strengthlog.com/smith-machine-bench-press/) |
 | Smith Machine Decline Press | `smith-machine-decline-press` | chest | triceps, front delts | Smith machine | [StrengthLog: decline bench press](https://www.strengthlog.com/decline-bench-press/), [StrengthLog: smith machine bench press](https://www.strengthlog.com/smith-machine-bench-press/), [bodybuilding.com](https://www.bodybuilding.com/exercises/decline-smith-press) |
-| Smith Machine Incline Press | `smith-machine-incline-press` | chest | front delts, triceps | Smith machine | [StrengthLog](https://www.strengthlog.com/smith-machine-incline-bench-press/), [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC7579505) |
+| Smith Machine Incline Press | `smith-machine-incline-press` | chest, front delts | triceps | Smith machine | [StrengthLog](https://www.strengthlog.com/smith-machine-incline-bench-press/), [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC7579505) |
 | Svend Press | `plate-svend-press` | chest | front delts |  | [BarBend](https://barbend.com/svend-press/) |
-| Weighted Push-ups | `weighted-push-ups` | chest | front delts, triceps, abs | Added weight | [StrengthLog](https://www.strengthlog.com/push-up/) |
+| Weighted Push-ups | `weighted-push-ups` | chest, front delts | triceps, abs | Added weight | [StrengthLog](https://www.strengthlog.com/push-up/) |
 
 ## Back
 
@@ -63,7 +63,7 @@ Groups: [Chest](#chest), [Back](#back), [Lats](#lats), [Shoulders](#shoulders), 
 | Seal Rows | `barbell-seal-rows` | upper back, lats | rear delts, biceps | Barbell | [StrengthLog: seal row](https://www.strengthlog.com/seal-row/), [StrengthLog: back exercises](https://strengthlog.com/back-exercises) |
 | Seated Cable Rows | `seated-cable-rows` | lats, upper back | rear delts, biceps | Cable | [StrengthLog: cable close grip seated row](https://www.strengthlog.com/cable-close-grip-seated-row/), [StrengthLog: back exercises](https://strengthlog.com/back-exercises) |
 | Single-Arm Cable Rows | `single-arm-cable-rows` | lats, upper back | rear delts, biceps | Cable | [StrengthLog: cable close grip seated row](https://www.strengthlog.com/cable-close-grip-seated-row/), [StrengthLog: dumbbell row](https://www.strengthlog.com/dumbbell-row/) |
-| Single-Arm Dumbbell Rows | `single-arm-dumbbell-rows` | lats | upper back, rear delts, biceps | Dumbbell | [StrengthLog: dumbbell row](https://www.strengthlog.com/dumbbell-row/), [StrengthLog: back exercises](https://strengthlog.com/back-exercises) |
+| Single-Arm Dumbbell Rows | `single-arm-dumbbell-rows` | lats, upper back | rear delts, biceps | Dumbbell | [StrengthLog: dumbbell row](https://www.strengthlog.com/dumbbell-row/), [StrengthLog: back exercises](https://strengthlog.com/back-exercises) |
 | Smith Machine Rows | `smith-machine-bent-over-rows` | upper back, lats | rear delts, biceps, lower back | Smith machine | [repfitness.com](https://repfitness.com/blogs/training/smith-machine-row), [StrengthLog](https://www.strengthlog.com/barbell-row/) |
 | T-Bar Rows | `t-bar-rows` | upper back, lats | rear delts, traps, biceps, lower back | T-bar | [StrengthLog: t bar row](https://www.strengthlog.com/t-bar-row/), [StrengthLog: back exercises](https://strengthlog.com/back-exercises) |
 
@@ -76,7 +76,7 @@ Groups: [Chest](#chest), [Back](#back), [Lats](#lats), [Shoulders](#shoulders), 
 | Assisted Pull-ups | `assisted-pull-ups` | lats | biceps, upper back, rear delts | Machine | [StrengthLog: pull up](https://www.strengthlog.com/pull-up/), [StrengthLog: back exercises](https://strengthlog.com/back-exercises) |
 | Chin-ups | `chin-ups` | lats, biceps | upper back, forearms | Body weight | [StrengthLog](https://www.strengthlog.com/chin-up/), [NASM](https://www.nasm.org/resource-center/blog/training/the-biomechanics-of-the-lat-pulldown-muscles-grip-and-form) |
 | Close-Grip Lat Pull-down | `close-grip-lat-pulldowns` | lats | biceps, upper back | Cable | [NASM](https://www.nasm.org/resource-center/blog/training/the-biomechanics-of-the-lat-pulldown-muscles-grip-and-form), [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC12452428/) |
-| Dumbbell Pullovers | `dumbbell-pullovers` | lats, chest | triceps | Dumbbell | [StrengthLog: dumbbell pullover](https://www.strengthlog.com/dumbbell-pullover/), [StrengthLog: back exercises](https://strengthlog.com/back-exercises) |
+| Dumbbell Pullovers | `dumbbell-pullovers` | chest | lats, triceps | Dumbbell | [StrengthLog: dumbbell pullover](https://www.strengthlog.com/dumbbell-pullover/), [StrengthLog: back exercises](https://strengthlog.com/back-exercises) |
 | Lat Prayers | `lat-prayers` | lats | rear delts, triceps | Cable | [us.humankinetics.com](https://us.humankinetics.com/blogs/excerpt/lat-prayer-exercise), [mennohenselmans.com](https://mennohenselmans.com/lat-prayers/) |
 | Lat Pull-down | `lat-pulldowns` | lats | biceps, upper back, rear delts | Cable | [NASM](https://www.nasm.org/resource-center/blog/training/the-biomechanics-of-the-lat-pulldown-muscles-grip-and-form), [StrengthLog](https://www.strengthlog.com/lat-pulldown-with-pronated-grip/), [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC12452428/) |
 | Machine Lat Pull-down | `machine-lat-pulldowns` | lats | biceps, upper back, rear delts | Machine | [Life Fitness](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-front-lat-pulldown), [NASM](https://www.nasm.org/resource-center/blog/training/the-biomechanics-of-the-lat-pulldown-muscles-grip-and-form) |
@@ -106,7 +106,7 @@ Groups: [Chest](#chest), [Back](#back), [Lats](#lats), [Shoulders](#shoulders), 
 | Cable Upright Rows | `cable-upright-rows` | side delts, traps | front delts, biceps | Cable | [StrengthLog](https://www.strengthlog.com/barbell-upright-row/), [digitalcommons.memphis.edu](https://digitalcommons.memphis.edu/facpubs/9848) |
 | Cable Y-Raises | `cable-y-raises` | side delts, front delts, traps | upper back, rear delts | Cable | [healthline.com](https://www.healthline.com/health/fitness-exercise/lower-trap-exercises) |
 | Dumbbell Upright Rows | `dumbbell-upright-rows` | side delts, traps | front delts, biceps | Dumbbell | [StrengthLog](https://www.strengthlog.com/barbell-upright-row/), [digitalcommons.memphis.edu](https://digitalcommons.memphis.edu/facpubs/9848) |
-| Face Pulls | `face-pulls` | rear delts | upper back, traps | Cable | [StrengthLog](https://www.strengthlog.com/face-pull/) |
+| Face Pulls | `face-pulls` | rear delts | upper back, traps, side delts | Cable | [StrengthLog](https://www.strengthlog.com/face-pull/) |
 | Front Raises | `dumbbell-front-raises` | front delts | side delts, chest | Dumbbell | [StrengthLog](https://www.strengthlog.com/dumbbell-front-raise/) |
 | Landmine Press | `landmine-press` | front delts | chest, triceps | Landmine | [StrengthLog: landmine press](https://www.strengthlog.com/landmine-press/), [StrengthLog: one arm landmine press](https://www.strengthlog.com/one-arm-landmine-press/) |
 | Lateral Raises | `dumbbell-lateral-raises` | side delts | front delts, traps | Dumbbell | [StrengthLog](https://www.strengthlog.com/dumbbell-lateral-raise/) |
@@ -190,7 +190,7 @@ Groups: [Chest](#chest), [Back](#back), [Lats](#lats), [Shoulders](#shoulders), 
 | Reverse Curls | `barbell-reverse-curls` | forearms | biceps | Barbell | [StrengthLog: forearm exercises](https://www.strengthlog.com/forearm-exercises/), [StrengthLog: how to build big biceps](https://www.strengthlog.com/how-to-build-big-biceps/) |
 | Reverse Wrist Curls | `dumbbell-reverse-wrist-curls` | forearms |  | Dumbbell | [StrengthLog: dumbbell wrist extension](https://www.strengthlog.com/dumbbell-wrist-extension/), [StrengthLog: forearm exercises](https://www.strengthlog.com/forearm-exercises/) |
 | Wrist Curls | `dumbbell-wrist-curls` | forearms |  | Dumbbell | [StrengthLog: dumbbell wrist curl](https://www.strengthlog.com/dumbbell-wrist-curl/), [StrengthLog: forearm exercises](https://www.strengthlog.com/forearm-exercises/) |
-| Wrist Roller | `wrist-roller` | forearms | front delts |  | [StrengthLog](https://www.strengthlog.com/wrist-roller/), [Fitness Volt](https://fitnessvolt.com/wrist-roller-exercise/) |
+| Wrist Roller | `wrist-roller` | forearms |  |  | [StrengthLog](https://www.strengthlog.com/wrist-roller/), [Fitness Volt](https://fitnessvolt.com/wrist-roller-exercise/) |
 
 ## Traps
 
@@ -212,8 +212,8 @@ Groups: [Chest](#chest), [Back](#back), [Lats](#lats), [Shoulders](#shoulders), 
 | Exercise | Key | Works most | Helps | Equipment | Sources |
 |---|---|---|---|---|---|
 | Back Extensions | `back-extensions` | lower back, glutes | hamstrings | Body weight | [StrengthLog](https://www.strengthlog.com/back-extension/), [ExRx](https://exrx.net/WeightExercises/ErectorSpinae/Wt45Hyperextension) |
-| Machine Back Extensions | `machine-back-extensions` | lower back | glutes | Machine | [ExRx](https://exrx.net/WeightExercises/ErectorSpinae/LVBackExtensionN) |
-| Rack Pulls | `barbell-rack-pulls` | lower back, glutes | traps, upper back, hamstrings, forearms | Barbell | [StrengthLog](https://www.strengthlog.com/rack-pull/), [weighttraining.guide](https://weighttraining.guide/exercises/barbell-rack-pull) |
+| Machine Back Extensions | `machine-back-extensions` | lower back |  | Machine | [ExRx](https://exrx.net/WeightExercises/ErectorSpinae/LVBackExtensionN) |
+| Rack Pulls | `barbell-rack-pulls` | lower back, glutes | traps, hamstrings, adductors, forearms | Barbell | [StrengthLog](https://www.strengthlog.com/rack-pull/), [weighttraining.guide](https://weighttraining.guide/exercises/barbell-rack-pull) |
 | Weighted Back Extensions | `weighted-back-extensions` | lower back, glutes | hamstrings | Added weight | [ExRx](https://exrx.net/WeightExercises/ErectorSpinae/Wt45Hyperextension), [StrengthLog](https://www.strengthlog.com/back-extension/) |
 
 ## Core
@@ -222,12 +222,12 @@ Groups: [Chest](#chest), [Back](#back), [Lats](#lats), [Shoulders](#shoulders), 
 
 | Exercise | Key | Works most | Helps | Equipment | Sources |
 |---|---|---|---|---|---|
-| Ab Wheel Rollouts | `ab-wheel-rollouts` | abs | obliques, lats, front delts | Body weight | [StrengthLog: kneeling ab wheel roll out](https://www.strengthlog.com/kneeling-ab-wheel-roll-out/), [StrengthLog: ab exercises](https://www.strengthlog.com/ab-exercises/) |
+| Ab Wheel Rollouts | `ab-wheel-rollouts` | abs | obliques, lats | Body weight | [StrengthLog: kneeling ab wheel roll out](https://www.strengthlog.com/kneeling-ab-wheel-roll-out/), [StrengthLog: ab exercises](https://www.strengthlog.com/ab-exercises/) |
 | Bicycle Crunches | `bicycle-crunches` | abs, obliques |  | Body weight | [StrengthLog](https://www.strengthlog.com/bicycle-crunch/), [ACE](https://www.acefitness.org/getfit/studies/BestWorstAbExercises.pdf) |
 | Bird Dogs | `bird-dogs` | glutes, lower back | abs, obliques | Body weight | [ACE](https://www.acefitness.org/resources/everyone/exercise-library/14/bird-dog/), [PubMed](https://www.pubmed.gov/18560185/) |
 | Cable Crunches | `cable-crunches` | abs | obliques | Cable | [StrengthLog: cable crunch](https://www.strengthlog.com/cable-crunch/), [StrengthLog: ab exercises](https://www.strengthlog.com/ab-exercises/) |
 | Cable Side Bends | `cable-side-bends` | obliques | abs, lower back | Cable | [Fitness Volt](https://fitnessvolt.com/cable-side-bend/), [StrengthLog](https://www.strengthlog.com/dumbbell-side-bend/) |
-| Cable Woodchoppers | `cable-woodchoppers` | obliques | abs, front delts | Cable | [StrengthLog](https://www.strengthlog.com/cable-machine-wood-chop-high-to-low/) |
+| Cable Woodchoppers | `cable-woodchoppers` | obliques | abs | Cable | [StrengthLog](https://www.strengthlog.com/cable-machine-wood-chop-high-to-low/) |
 | Captain's Chair Knee Raises | `captains-chair-knee-raises` | abs | obliques | Body weight | [StrengthLog](https://www.strengthlog.com/captains-chair-knee-raise/), [ACE](https://www.acefitness.org/getfit/studies/BestWorstAbExercises.pdf) |
 | Crunches | `crunches` | abs | obliques | Body weight | [StrengthLog](https://www.strengthlog.com/crunch/) |
 | Dead Bugs | `dead-bugs` | abs | obliques | Body weight | [StrengthLog](https://www.strengthlog.com/dead-bugs/) |
@@ -238,14 +238,14 @@ Groups: [Chest](#chest), [Back](#back), [Lats](#lats), [Shoulders](#shoulders), 
 | Hanging Leg Raises | `hanging-leg-raises` | abs | obliques, quads, forearms | Body weight | [StrengthLog: hanging leg raise](https://www.strengthlog.com/hanging-leg-raise/), [StrengthLog: ab exercises](https://www.strengthlog.com/ab-exercises/) |
 | Hollow Body Hold | `hollow-body-hold` | abs | obliques, quads | Body weight | [StrengthLog](https://www.strengthlog.com/hollow-hold/) |
 | Horizontal Cable Woodchoppers | `cable-horizontal-woodchoppers` | obliques | abs | Cable | [StrengthLog](https://www.strengthlog.com/horizontal-wood-chop-with-cable/) |
-| L-Sit | `l-sit` | abs | quads, triceps | Body weight | [StrengthLog](https://www.strengthlog.com/l-sit/) |
+| L-Sit | `l-sit` | abs | quads, triceps, chest, front delts | Body weight | [StrengthLog](https://www.strengthlog.com/l-sit/) |
 | Landmine Rotations | `landmine-rotations` | obliques, abs | front delts | Landmine | [StrengthLog](https://www.strengthlog.com/landmine-rotation/) |
 | Leg Raises | `lying-leg-raises` | abs | obliques, quads | Body weight | [StrengthLog: lying leg raise](https://www.strengthlog.com/lying-leg-raise/), [StrengthLog: ab exercises](https://www.strengthlog.com/ab-exercises/) |
 | Machine Crunches | `machine-crunches` | abs | obliques | Machine | [StrengthLog](https://www.strengthlog.com/machine-crunch/) |
 | Machine Torso Rotations | `machine-torso-rotations` | obliques | abs | Machine | [motra.com](https://motra.com/exercises/machineTorsoRotation) |
-| Mountain Climbers | `mountain-climbers` | abs | front delts, quads, obliques | Body weight | [StrengthLog](https://www.strengthlog.com/mountain-climbers/) |
+| Mountain Climbers | `mountain-climbers` | abs | obliques, quads | Body weight | [StrengthLog](https://www.strengthlog.com/mountain-climbers/) |
 | Pallof Press | `cable-pallof-press` | obliques, abs |  | Cable | [StrengthLog](https://www.strengthlog.com/pallof-press/) |
-| Plank | `plank` | abs | obliques, front delts | Body weight | [StrengthLog](https://www.strengthlog.com/plank/) |
+| Plank | `plank` | abs | obliques | Body weight | [StrengthLog](https://www.strengthlog.com/plank/) |
 | Reverse Crunches | `reverse-crunches` | abs | obliques | Body weight | [BarBend](https://barbend.com/reverse-crunch/), [ACE](https://www.acefitness.org/getfit/studies/BestWorstAbExercises.pdf) |
 | Roman Chair Side Bends | `roman-chair-side-bends` | obliques | abs, lower back | Body weight | [workoutlabs.com](https://workoutlabs.com/exercise-guide/roman-chair-hyperextension-bench-side-bends/), [Fitness Volt](https://fitnessvolt.com/cable-side-bend/) |
 | Russian Twists | `russian-twists` | obliques | abs |  | [StrengthLog](https://www.strengthlog.com/core-twist/) |
@@ -257,7 +257,7 @@ Groups: [Chest](#chest), [Back](#back), [Lats](#lats), [Shoulders](#shoulders), 
 | Weighted Crunches | `weighted-crunches` | abs | obliques | Added weight | [StrengthLog](https://www.strengthlog.com/crunch/) |
 | Weighted Decline Sit-ups | `weighted-decline-sit-ups` | abs | obliques | Added weight | [StrengthLog](https://www.strengthlog.com/sit-up/) |
 | Weighted Hanging Leg Raises | `weighted-hanging-leg-raises` | abs | obliques, quads, forearms | Added weight | [StrengthLog](https://www.strengthlog.com/hanging-leg-raise/) |
-| Weighted Plank | `weighted-plank` | abs | obliques, front delts | Added weight | [StrengthLog: weighted plank](https://www.strengthlog.com/weighted-plank/), [StrengthLog: plank](https://www.strengthlog.com/plank/) |
+| Weighted Plank | `weighted-plank` | abs | obliques | Added weight | [StrengthLog: weighted plank](https://www.strengthlog.com/weighted-plank/), [StrengthLog: plank](https://www.strengthlog.com/plank/) |
 | Weighted Sit-ups | `weighted-sit-ups` | abs | obliques | Added weight | [StrengthLog](https://www.strengthlog.com/sit-up/) |
 
 ## Quads
@@ -272,8 +272,8 @@ Groups: [Chest](#chest), [Back](#back), [Lats](#lats), [Shoulders](#shoulders), 
 | Box Squats | `barbell-box-squats` | quads, glutes, adductors | lower back | Barbell | [StrengthLog](https://www.strengthlog.com/box-squat/) |
 | Bulgarian Split Squats | `dumbbell-bulgarian-split-squats` | quads, glutes | adductors | Dumbbell | [StrengthLog](https://www.strengthlog.com/bulgarian-split-squat/) |
 | Dumbbell Squats | `dumbbell-squats` | quads, glutes | adductors, forearms | Dumbbell | [StrengthLog](https://www.strengthlog.com/dumbbell-squat/) |
-| Front Squats | `barbell-front-squats` | quads | glutes, adductors, abs, lower back | Barbell | [StrengthLog](https://www.strengthlog.com/front-squat/) |
-| Goblet Squats | `goblet-squats` | quads, glutes | adductors, abs |  | [StrengthLog](https://www.strengthlog.com/goblet-squat/) |
+| Front Squats | `barbell-front-squats` | quads | glutes, adductors, lower back | Barbell | [StrengthLog](https://www.strengthlog.com/front-squat/) |
+| Goblet Squats | `goblet-squats` | quads, glutes | adductors, lower back |  | [StrengthLog](https://www.strengthlog.com/goblet-squat/) |
 | Hack Squats | `hack-squats` | quads | glutes, adductors | Machine | [StrengthLog](https://www.strengthlog.com/hack-squat-machine/) |
 | Horizontal Leg Press | `machine-horizontal-leg-press` | quads | glutes, adductors | Machine | [StrengthLog](https://www.strengthlog.com/leg-press/), [NASM](https://www.nasm.org/resource-center/exercise-library/leg-press) |
 | Leg Extensions | `leg-extensions` | quads |  | Machine | [StrengthLog: leg extension](https://www.strengthlog.com/leg-extension/), [StrengthLog: squat vs leg extension](https://www.strengthlog.com/squat-vs-leg-extension/) |
@@ -324,7 +324,7 @@ Groups: [Chest](#chest), [Back](#back), [Lats](#lats), [Shoulders](#shoulders), 
 | Cable Kickbacks | `cable-glute-kickbacks` | glutes | hamstrings, adductors | Cable | [StrengthLog](https://www.strengthlog.com/cable-glute-kickback/) |
 | Cable Pull-throughs | `cable-pull-throughs` | glutes | hamstrings, lower back, adductors | Cable | [StrengthLog](https://www.strengthlog.com/cable-pull-through/) |
 | Curtsy Lunges | `dumbbell-curtsy-lunges` | glutes, quads, adductors | abductors, hamstrings | Dumbbell | [StrengthLog](https://www.strengthlog.com/curtsy-lunge/) |
-| Deadlift | `barbell-deadlift` | glutes, hamstrings, lower back | quads, adductors, traps, lats, forearms | Barbell | [StrengthLog](https://www.strengthlog.com/deadlift/) |
+| Deadlift | `barbell-deadlift` | glutes, lower back | hamstrings, quads, adductors, traps, forearms | Barbell | [StrengthLog](https://www.strengthlog.com/deadlift/) |
 | Glute Bridges | `glute-bridges` | glutes | hamstrings, quads | Body weight | [StrengthLog](https://www.strengthlog.com/glute-bridge/) |
 | Hip Thrusts | `barbell-hip-thrusts` | glutes | hamstrings, adductors, quads | Barbell | [StrengthLog](https://www.strengthlog.com/hip-thrust/) |
 | Kettlebell Swings | `kettlebell-swings` | glutes, hamstrings | lower back, adductors, abs, forearms | Kettlebell | [StrengthLog](https://www.strengthlog.com/kettlebell-swing/) |
@@ -334,7 +334,7 @@ Groups: [Chest](#chest), [Back](#back), [Lats](#lats), [Shoulders](#shoulders), 
 | Reverse Hyperextensions | `machine-reverse-hyperextensions` | glutes, hamstrings | lower back | Machine | [ExRx](https://exrx.net/WeightExercises/GluteusMaximus/LVReverseHyperextension), [StrengthLog](https://www.strengthlog.com/reverse-hyperextension) |
 | Single-Leg Hip Thrusts | `single-leg-hip-thrusts` | glutes | hamstrings, abductors | Body weight | [StrengthLog](https://www.strengthlog.com/one-legged-hip-thrust/) |
 | Smith Machine Hip Thrusts | `smith-machine-hip-thrusts` | glutes | hamstrings, adductors, quads | Smith machine | [StrengthLog](https://www.strengthlog.com/smith-machine-hip-thrust/) |
-| Sumo Deadlift | `barbell-sumo-deadlift` | glutes, adductors | quads, hamstrings, lower back, traps, forearms | Barbell | [StrengthLog](https://www.strengthlog.com/sumo-deadlift/) |
+| Sumo Deadlift | `barbell-sumo-deadlift` | glutes, adductors, lower back | quads, hamstrings, traps, forearms | Barbell | [StrengthLog](https://www.strengthlog.com/sumo-deadlift/) |
 
 ## Adductors
 
