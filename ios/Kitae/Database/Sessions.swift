@@ -78,6 +78,13 @@ nonisolated enum Sessions {
         try db.core.workoutProgress(workoutId: sessionID, dayId: dayID?.kotlin)
     }
 
+    /// The done sets to mark "New best", from the workout's `exercises` as its screen has them:
+    /// the ones Finish will list for their exercise's heaviest set (least help on an assisted
+    /// machine) or estimated one-rep max (`NewBest.bestSetIds`).
+    static func bestSetIDs(_ db: Database, sessionID: Int64, exercises: [KitaeCore.WorkoutExercise]) throws -> Set<Int64> {
+        Set(int64s(try db.core.workoutBestSetIds(workoutId: sessionID, exercises: exercises)))
+    }
+
     /// A workout's done sets, for its energy.
     static func doneSets(_ db: Database, sessionID: Int64) throws -> [DoneSet] {
         try db.core.workoutDoneSets(workoutId: sessionID).map { DoneSet($0) }

@@ -87,6 +87,8 @@ struct WorkoutView: View {
             .environment(model)
         }
         .sensoryFeedback(.success, trigger: workout.doneCount) { old, new in new > old }
+        // A light tap on top when the set ticked is a new best, marked on its row.
+        .sensoryFeedback(.impact(weight: .light), trigger: workout.bestsReached)
         .sensoryFeedback(.warning, trigger: workout.restsFinished)
         .task { await openDebugScreen() }
     }
@@ -187,6 +189,7 @@ struct WorkoutView: View {
                     label: labels[index],
                     isIsometric: exercise.exercise.isIsometric,
                     usesWeight: exercise.exercise.usesWeight,
+                    isBest: workout.bestSetIDs.contains(set.id),
                     formatter: model.weightFormatter,
                     focus: $focus,
                     onReps: { reps in workout.update(set.id) { $0.reps = reps } },

@@ -48,6 +48,14 @@ final class Workout: Identifiable {
     /// tell a new rest apart and the screen can tap the phone.
     private(set) var restsStarted = 0
     private(set) var restsFinished = 0
+    /// The done sets that hold a new best so far, marked on their rows, as Finish will list
+    /// them: each exercise's heaviest set, or least help, or estimated one-rep max.
+    private(set) var bestSetIDs: Set<WorkoutSet.ID> = []
+    /// Goes up each time ticking a set makes it a new best, so the screen can tap the phone.
+    private(set) var bestsReached = 0
+    /// The done sets the marks were worked out from, so typing in a set not done yet doesn't
+    /// read every exercise's history again.
+    @ObservationIgnored private var bestsFrom: [WorkoutSet]?
     var defaultRestSeconds: Int
     var defaultWeightKg: Double
     /// Called after every change, so the Lock Screen and alerts can follow.
@@ -85,6 +93,7 @@ final class Workout: Identifiable {
             rest = saved
             scheduleRestEnd()
         }
+        readBests()
     }
 
     var setCount: Int { Int(progress.setCount) }
@@ -122,7 +131,11 @@ final class Workout: Identifiable {
     func toggleDone(_ id: WorkoutSet.ID) {
         guard let set = set(id) else { return }
         let seconds = progress.restAfterTicking(setId: id, defaultRestSeconds: Int32(clamping: defaultRestSeconds))
+        let wasBest = bestSetIDs.contains(id)
         save { db in try Sessions.setDone(db, setID: id, isDone: !set.isDone) }
+        if !set.isDone, !wasBest, bestSetIDs.contains(id) {
+            bestsReached += 1
+        }
         if let seconds {
             startRest(seconds: seconds.intValue)
         }
@@ -176,11 +189,28 @@ final class Workout: Identifiable {
             try database.write(change)
             progress = try database.read { db in try Sessions.progress(db, sessionID: sessionID, dayID: dayID) }
             exercises = progress.exercises.map { WorkoutExercise($0) }
+            readBests()
         } catch {
             Self.log.error("Couldn't save the workout: \(error.localizedDescription, privacy: .public)")
             assertionFailure("Couldn't save the workout: \(error)")
         }
         onChange?()
+    }
+
+    /// Works out which done sets hold a new best, when the done sets have changed.
+    private func readBests() {
+        let done = exercises.flatMap { $0.sets.filter(\.isDone) }
+        guard done != bestsFrom else { return }
+        bestsFrom = done
+        let sessionID = id
+        let exercises = progress.exercises
+        do {
+            bestSetIDs = try database.read { db in try Sessions.bestSetIDs(db, sessionID: sessionID, exercises: exercises) }
+        } catch {
+            // The marks are only a nicety: without them the workout goes on as before.
+            Self.log.error("Couldn't read the new bests: \(error.localizedDescription, privacy: .public)")
+            bestSetIDs = []
+        }
     }
 
     // MARK: Rest timer

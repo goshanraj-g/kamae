@@ -11,12 +11,15 @@ enum SetField: Hashable {
 
 /// One set in the workout: its label, reps and weight you can type into, and the done button.
 /// A held exercise counts seconds instead of reps, and one that doesn't use weight has no
-/// weight to type.
+/// weight to type. A done set that's a new best says so, small, over its weight (Kitae for
+/// Android's `SetRow`).
 struct SetRow: View {
     let set: WorkoutSet
     let label: String
     let isIsometric: Bool
     let usesWeight: Bool
+    /// Done, and one of its exercise's new bests so far (`Workout.bestSetIDs`).
+    var isBest = false
     let formatter: WeightFormatter
     var focus: FocusState<SetField?>.Binding
     let onReps: (Int) -> Void
@@ -44,7 +47,8 @@ struct SetRow: View {
             field(isIsometric ? ".seconds" : ".reps", text: $repsText, keyboard: .numberPad, value: .reps(set.id))
                 .frame(width: usesWeight ? 100 : nil)
             if usesWeight {
-                field(".weight", text: $weightText, unit: formatter.unit.symbol, keyboard: .decimalPad, value: .weight(set.id))
+                field(".weight", text: $weightText, unit: formatter.unit.symbol, keyboard: .decimalPad, value: .weight(set.id),
+                      badge: isBest && set.isDone ? "new best" : nil)
             }
 
             Button(action: onToggleDone) {
@@ -55,7 +59,7 @@ struct SetRow: View {
                     .foregroundStyle(set.isDone ? Color.onOlive : Color.inkSoft)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(set.isDone ? "Set \(label) done" : "Mark set \(label) done")
+            .accessibilityLabel(set.isDone ? (isBest ? "Set \(label) done, a new best" : "Set \(label) done") : "Mark set \(label) done")
             .accessibilityAddTraits(set.isDone ? .isSelected : [])
         }
         .frame(minHeight: 60)
@@ -83,12 +87,27 @@ struct SetRow: View {
         }
     }
 
-    private func field(_ caption: String, text: Binding<String>, unit: String? = nil, keyboard: UIKeyboardType, value: SetField) -> some View {
+    /// A field to type in, under its caption, with `badge` at the caption's end.
+    private func field(_ caption: String, text: Binding<String>, unit: String? = nil, keyboard: UIKeyboardType, value: SetField,
+                       badge: String? = nil) -> some View {
         let isFocused = focus.wrappedValue == value
         return VStack(alignment: .leading, spacing: 0) {
-            Text(caption)
-                .font(.kitaeMono(10, relativeTo: .caption2))
-                .foregroundStyle(set.isDone ? Color.onOliveSoft : Color.inkSoft)
+            HStack(spacing: 4) {
+                Text(caption)
+                    .foregroundStyle(set.isDone ? Color.onOliveSoft : Color.inkSoft)
+                if let badge {
+                    Spacer(minLength: 4)
+                    // The set is done, so it sits on olive-soft, like the set's own numbers.
+                    Label(badge, systemImage: "star.fill")
+                        .labelStyle(BadgeLabelStyle())
+                        .fontWeight(.bold)
+                        .foregroundStyle(.onOliveSoft)
+                        .lineLimit(1)
+                        .transition(.opacity)
+                }
+            }
+            .font(.kitaeMono(10, relativeTo: .caption2))
+            .animation(.easeOut(duration: 0.2), value: badge)
             HStack(alignment: .firstTextBaseline, spacing: 4) {
                 TextField("0", text: text)
                     .font(.kitaeMono(17, relativeTo: .body))
@@ -114,5 +133,16 @@ struct SetRow: View {
         .contentShape(.rect)
         .onTapGesture { focus.wrappedValue = value }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// A small star before a few words, as the set's "new best" shows.
+private struct BadgeLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 3) {
+            configuration.icon
+                .imageScale(.small)
+            configuration.title
+        }
     }
 }

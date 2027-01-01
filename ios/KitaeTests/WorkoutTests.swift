@@ -434,6 +434,33 @@ struct AppModelTests {
         #expect(workout.addedDoneCount == 1)
     }
 
+    @Test func tickingANewBestMarksItsSet() throws {
+        let day = try #require(model.selectedDay)
+        model.startWorkout(day)
+        let first = try #require(model.workout)
+        let done = try #require(first.exercises.first?.sets.first)
+        first.toggleDone(done.id)
+        // The first time there's nothing to beat.
+        #expect(first.bestSetIDs.isEmpty)
+        model.finishWorkout(.keepSkipped, addNewSets: false, showsSummary: false)
+
+        model.startWorkout(day)
+        let second = try #require(model.workout)
+        let sets = try #require(second.exercises.first?.sets)
+        second.update(sets[0].id) { $0.weightKg = done.weightKg + 2.5 }
+        second.update(sets[1].id) { $0.weightKg = done.weightKg - 2.5 }
+        // Not until it's ticked.
+        #expect(second.bestSetIDs.isEmpty)
+        second.toggleDone(sets[0].id)
+        second.toggleDone(sets[1].id)
+        #expect(second.bestSetIDs == [sets[0].id])
+        #expect(second.bestsReached == 1)
+        // Unticking it takes the mark away, with no tap.
+        second.toggleDone(sets[0].id)
+        #expect(second.bestSetIDs.isEmpty)
+        #expect(second.bestsReached == 1)
+    }
+
     @Test func theLastSetDoesntStartARest() throws {
         let day = try #require(model.selectedDay)
         model.startWorkout(day)
