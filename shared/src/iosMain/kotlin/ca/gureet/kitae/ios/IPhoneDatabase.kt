@@ -17,6 +17,7 @@ import ca.gureet.kitae.database.DayExerciseWithSets
 import ca.gureet.kitae.database.DoneSet
 import ca.gureet.kitae.database.Exercise
 import ca.gureet.kitae.database.ExerciseDraft
+import ca.gureet.kitae.database.ExerciseSearch
 import ca.gureet.kitae.database.ExerciseSession
 import ca.gureet.kitae.database.ExerciseSetCount
 import ca.gureet.kitae.database.FinishMode
@@ -58,6 +59,9 @@ import kotlinx.serialization.json.jsonPrimitive
  */
 class IPhoneDatabase(private val path: String, seed: String) {
     private val seed = Seed.decode(seed)
+
+    /** Search for the exercise picker, which finds Kitae's exercises by their other names too. */
+    val exerciseSearch: ExerciseSearch = this.seed.exerciseSearch()
 
     @Volatile
     private var database: KitaeDatabase = build()
