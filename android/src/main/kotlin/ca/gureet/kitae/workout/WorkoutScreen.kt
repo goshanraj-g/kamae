@@ -79,6 +79,7 @@ import ca.gureet.kitae.database.FinishMode
 import ca.gureet.kitae.database.SetDraft
 import ca.gureet.kitae.database.SetType
 import ca.gureet.kitae.database.WorkoutExercise
+import ca.gureet.kitae.database.WorkoutSet
 import ca.gureet.kitae.database.setLabels
 import ca.gureet.kitae.exercises.ExerciseNoteSheet
 import ca.gureet.kitae.exercises.NoteRow
@@ -296,14 +297,16 @@ fun WorkoutScreen(
             })
         } else {
             KeyboardBar(
-                workout,
+                workout.exercises,
                 focused!!,
                 formatter,
-                actions,
-                snackbars,
-                changedWeight,
-                onWeightChanged = { changedWeight = it },
+                actions::updateSet,
                 onDone = { focusManager.clearFocus() },
+                snackbars = snackbars,
+                changedWeight = changedWeight,
+                onWeightChanged = { changedWeight = it },
+                remainingLike = workout.progress::remainingLike,
+                onAllRemaining = actions::copyWeightToRemaining,
             )
         }
     }
@@ -603,31 +606,36 @@ private fun FinishButton(onClick: () -> Unit, modifier: Modifier, showsText: Boo
 }
 
 /**
- * Above the keyboard: −5, −2.5, +2.5 and +5 for a weight, −1 and +1 for reps, and Done. Once a
- * weight is changed ([changedWeight]), All remaining above them gives it to the exercise's sets
- * still to do of its type, as the iPhone's keyboard bar does.
+ * Above the keyboard: −5, −2.5, +2.5 and +5 for a weight, −1 and +1 for reps, and Done (the
+ * iPhone's `SetKeyboardBar`). For the workout, and for a past one being fixed ([exercises] are its
+ * sets, [onChange] saves one). In the workout, once a weight is changed ([changedWeight]), All
+ * remaining above them gives it to the sets [remainingLike] lists, its exercise's sets still to
+ * do of its type, and [snackbars] show over it. A past workout's sets are all done, so it offers
+ * none.
  */
 @Composable
-private fun BoxScope.KeyboardBar(
-    workout: WorkoutState,
+internal fun BoxScope.KeyboardBar(
+    exercises: List<WorkoutExercise>,
     focused: FieldKey,
     formatter: WeightFormatter,
-    actions: WorkoutActions,
-    snackbars: SnackbarHostState,
-    changedWeight: Long?,
-    onWeightChanged: (Long) -> Unit,
+    onChange: (Long, SetDraft) -> Unit,
     onDone: () -> Unit,
+    snackbars: SnackbarHostState? = null,
+    changedWeight: Long? = null,
+    onWeightChanged: (Long) -> Unit = {},
+    remainingLike: (Long) -> List<WorkoutSet> = { emptyList() },
+    onAllRemaining: (Long) -> Unit = {},
 ) {
     val colors = kitaeColors
-    val set = workout.exercises.flatMap { it.sets }.firstOrNull { it.id == focused.setId }
+    val set = exercises.flatMap { it.sets }.firstOrNull { it.id == focused.setId }
     val offersAllRemaining = set != null && focused.isWeight && changedWeight == set.id &&
-        workout.progress.remainingLike(set.id).any { it.weightKg != set.weightKg }
+        remainingLike(set.id).any { it.weightKg != set.weightKg }
     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().imePadding()) {
-        WorkoutSnackbars(snackbars, Modifier.padding(horizontal = 16.dp))
+        if (snackbars != null) WorkoutSnackbars(snackbars, Modifier.padding(horizontal = 16.dp))
         if (offersAllRemaining && set != null) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End) {
                 Surface(
-                    onClick = { actions.copyWeightToRemaining(set.id) },
+                    onClick = { onAllRemaining(set.id) },
                     shape = CircleShape,
                     color = colors.field,
                     contentColor = colors.olive,
@@ -652,12 +660,12 @@ private fun BoxScope.KeyboardBar(
                         StepButton(formatter.step(step)) {
                             onWeightChanged(set.id)
                             val shown = maxOf(formatter.unit.fromKilograms(set.weightKg) + step, 0.0)
-                            actions.updateSet(set.id, set.draft(weightKg = formatter.unit.toKilograms(shown)))
+                            onChange(set.id, set.draft(weightKg = formatter.unit.toKilograms(shown)))
                         }
                     }
                 } else {
                     for (step in listOf(-1, 1)) {
-                        StepButton(if (step < 0) "−1" else "+1") { actions.updateSet(set.id, set.draft(reps = maxOf(set.reps + step, 0))) }
+                        StepButton(if (step < 0) "−1" else "+1") { onChange(set.id, set.draft(reps = maxOf(set.reps + step, 0))) }
                     }
                 }
             }

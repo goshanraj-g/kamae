@@ -467,6 +467,28 @@ final class AppModel {
         reload()
     }
 
+    /// A finished workout to fix from its page, or nil if there's none with this id. The workout
+    /// in progress is changed from its own screen instead. It has no rest timer, so the one going
+    /// isn't touched.
+    func pastWorkoutEditor(for id: Int64) -> PastWorkoutEditor? {
+        guard id != workout?.id else { return nil }
+        do {
+            return try PastWorkoutEditor(id: id, database: database, defaultWeightKg: weightFormatter.unit.defaultWeightKg)
+        } catch {
+            report(error, "Couldn't open the workout")
+            return nil
+        }
+    }
+
+    /// A past workout was fixed, and maybe its day's plan too: History, records, You and Today read
+    /// everything again. The workout in progress keeps its rest, and reads its sets again in case
+    /// its day changed. The summary of a workout just finished isn't open while this happens, so
+    /// its new bests stay as they were shown.
+    func pastWorkoutEdited() {
+        reload()
+        workout?.reload()
+    }
+
     private func close() {
         isWorkoutPresented = false
         workout = nil

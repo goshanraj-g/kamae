@@ -212,6 +212,14 @@
     <string name="no_sets_saved">No sets were saved for this workout.</string>
     <string name="workout_deleted">This workout was deleted</string>
     <string name="shows_exercise">Show the exercise\'s page</string>
+    <!-- Fixing a past workout (the iPhone's PastWorkoutEditView) -->
+    <string name="edit_workout_sets">Fix this workout\'s sets</string>
+    <string name="caption_editing">.editing</string>
+    <string name="caption_no_sets">.no sets</string>
+    <string name="no_sets_left_text">Done removes this workout, as it has no sets left.</string>
+    <string name="update_day_question">Update %s too?</string>
+    <string name="update_day_text">This is your latest %s, so next time can start from these sets. Only this workout leaves the plan as it is.</string>
+    <string name="update_day">Update %s</string>
 
     <!-- Exercises -->
     <string name="exercises_title">Exercises</string>

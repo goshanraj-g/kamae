@@ -76,11 +76,32 @@ abstract class Plans {
         settleSwaps(workoutId, joinDay = addNewSets)
         copyDoneSets(workoutId)
         for (dayExerciseId in dayExercisesDone(workoutId)) groupWarmups(dayExerciseId)
-        if (!addNewSets) return
+        if (addNewSets) addToDay(workoutId, addedSetsDone(workoutId))
+    }
+
+    /**
+     * Copies a finished workout's corrected sets back into its day, as [applyWorkout] does at
+     * Finish: what's done now goes into the planned sets it came from, and of the done sets that
+     * came from none, only [addedSetIds] (the ones added while editing) join the day. Sets added
+     * during the workout that Finish kept to "Only this workout" stay out of it. Planned sets
+     * whose sets were deleted or unticked stay as they are. Callers check first that the workout
+     * is the latest of its day (`Workouts.applyEdits`).
+     */
+    @Transaction
+    internal open suspend fun applyEditedWorkout(workoutId: Long, addedSetIds: List<Long>) {
+        copyDoneSets(workoutId)
+        for (dayExerciseId in dayExercisesDone(workoutId)) groupWarmups(dayExerciseId)
+        val added = addedSetIds.toSet()
+        addToDay(workoutId, addedSetsDone(workoutId).filter { it.id in added })
+    }
+
+    /** Adds done [sets] that came from no planned set to the workout's day, and links them to it. */
+    private suspend fun addToDay(workoutId: Long, sets: List<WorkoutSet>) {
+        if (sets.isEmpty()) return
         val dayId = dayOfWorkout(workoutId) ?: return
-        for ((exerciseId, sets) in addedSetsDone(workoutId).groupBy { it.exerciseId }) {
+        for ((exerciseId, ofExercise) in sets.groupBy { it.exerciseId }) {
             val dayExerciseId = dayExerciseFor(dayId, exerciseId)
-            for (set in sets) {
+            for (set in ofExercise) {
                 val plannedSetId = insertPlannedSetAtEnd(dayExerciseId, set.reps, set.weightKg, set.type, set.restSeconds)
                 linkToPlannedSet(set.id, plannedSetId)
             }

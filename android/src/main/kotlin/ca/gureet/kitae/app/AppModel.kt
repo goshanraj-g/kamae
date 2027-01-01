@@ -31,6 +31,7 @@ import ca.gureet.kitae.database.WorkoutExercise
 import ca.gureet.kitae.database.WorkoutSet
 import ca.gureet.kitae.database.WorkoutSummary
 import ca.gureet.kitae.database.historyMonths
+import ca.gureet.kitae.history.EditEnding
 import ca.gureet.kitae.model.AppSettings
 import ca.gureet.kitae.model.BodyLog
 import ca.gureet.kitae.model.BodyProfile
@@ -657,6 +658,55 @@ class AppModel(
         if (id == state.workout?.id) return@launch
         database.workouts().discard(id)
         reload()
+    }
+
+    // Fixing a past workout (the iPhone's `PastWorkoutEditor`). None of it starts a rest, and the
+    // workout in progress keeps its own: reload() carries it over.
+
+    override fun updatePastSet(setId: Long, draft: SetDraft) = launch {
+        database.workouts().update(setId, draft)
+        pagesChanged()
+    }
+
+    override fun setPastSetDone(setId: Long, isDone: Boolean) = launch {
+        database.workouts().setDone(setId, isDone)
+        pagesChanged()
+    }
+
+    override suspend fun addPastSet(workoutId: Long, exerciseId: Long, dayId: Long?): Long =
+        database.workouts().addDoneSetLikeLast(workoutId, exerciseId, dayId, settings.value.unit.defaultWeightKg).also { pagesChanged() }
+
+    override fun deletePastSet(setId: Long) = launch {
+        database.workouts().deleteSet(setId)
+        pagesChanged()
+    }
+
+    /**
+     * A workout left with no sets is removed. One that was changed and is the latest of its day
+     * offers its sets to the day; an older one never does, as they'd undo what came after it.
+     */
+    override suspend fun endEditing(workoutId: Long, hasChanges: Boolean): EditEnding {
+        val workouts = database.workouts()
+        val ending = when {
+            !workouts.endEditing(workoutId) -> EditEnding.Deleted
+            hasChanges && workouts.isLatestOfDay(workoutId) -> EditEnding.OffersPlan
+            else -> EditEnding.Done
+        }
+        reload()
+        return ending
+    }
+
+    override fun updatePlanFrom(workoutId: Long, addedSetIds: List<Long>) = launch {
+        database.workouts().applyEdits(workoutId, addedSetIds)
+        reload()
+    }
+
+    /**
+     * The pages read what's saved again, as a past workout's sets change: its page, History,
+     * records and You. Today and the plans wait for editing to end.
+     */
+    private fun pagesChanged() {
+        state = state.copy(revision = state.revision + 1)
     }
 
     override suspend fun saveExercise(draft: ExerciseDraft, id: Long?): Long {

@@ -191,4 +191,35 @@ nonisolated enum Sessions {
     static func discard(_ db: Database, sessionID: Int64) throws {
         try db.core.discardWorkout(workoutId: sessionID)
     }
+
+    // MARK: Editing a finished workout
+
+    /// Adds a done set to a finished workout, like the exercise's last one in it, and returns
+    /// its id. A set added to a past workout is one that was done.
+    @discardableResult
+    static func addDoneSetLikeLast(_ db: Database, sessionID: Int64, exerciseID: Int64, dayID: Int64?,
+                                   defaultWeightKg: Double) throws -> Int64 {
+        try db.core.addDoneSetLikeLast(workoutId: sessionID, exerciseId: exerciseID, dayId: dayID?.kotlin,
+                                       defaultWeightKg: defaultWeightKg)
+    }
+
+    /// Whether a finished workout is the latest of its day: no later workout of it has a set
+    /// done. Only then can its corrections go back into the day's plan.
+    static func isLatestOfDay(_ db: Database, sessionID: Int64) throws -> Bool {
+        try db.core.isLatestOfDay(workoutId: sessionID)
+    }
+
+    /// Takes a finished workout's corrections into its day, as Finish does, with `addedSetIDs`,
+    /// the sets added while editing, joining it. Changes nothing and returns false unless it's
+    /// the latest workout of its day.
+    @discardableResult
+    static func applyEdits(_ db: Database, sessionID: Int64, addedSetIDs: [Int64]) throws -> Bool {
+        try db.core.applyWorkoutEdits(workoutId: sessionID, addedSetIds: addedSetIDs.map(\.kotlin))
+    }
+
+    /// Ends editing a finished workout: one left with no sets is removed. Returns whether it's
+    /// still there.
+    static func endEditing(_ db: Database, sessionID: Int64) throws -> Bool {
+        try db.core.endEditingWorkout(workoutId: sessionID)
+    }
 }

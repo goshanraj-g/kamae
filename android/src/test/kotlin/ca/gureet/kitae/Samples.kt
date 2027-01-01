@@ -40,6 +40,7 @@ import ca.gureet.kitae.database.WorkoutExercise
 import ca.gureet.kitae.database.WorkoutSet
 import ca.gureet.kitae.database.WorkoutSummary
 import ca.gureet.kitae.database.historyMonths
+import ca.gureet.kitae.history.EditEnding
 import ca.gureet.kitae.model.AppSettings
 import ca.gureet.kitae.model.BodyEntry
 import ca.gureet.kitae.model.BodyLog
@@ -355,6 +356,13 @@ class RecordedActions : AppActions {
         calls += "finishAndStart $mode ${day?.day?.name ?: "empty"}"
     }
     override fun deleteWorkout(id: Long) { calls += "deleteWorkout $id" }
+    override fun updatePastSet(setId: Long, draft: SetDraft) { calls += "updatePastSet $setId $draft" }
+    override fun setPastSetDone(setId: Long, isDone: Boolean) { calls += "setPastSetDone $setId $isDone" }
+    override suspend fun addPastSet(workoutId: Long, exerciseId: Long, dayId: Long?): Long = 888L.also { calls += "addPastSet $workoutId $exerciseId $dayId" }
+    override fun deletePastSet(setId: Long) { calls += "deletePastSet $setId" }
+    override suspend fun endEditing(workoutId: Long, hasChanges: Boolean): EditEnding =
+        (if (hasChanges) EditEnding.OffersPlan else EditEnding.Done).also { calls += "endEditing $workoutId $hasChanges" }
+    override fun updatePlanFrom(workoutId: Long, addedSetIds: List<Long>) { calls += "updatePlanFrom $workoutId $addedSetIds" }
     override suspend fun saveExercise(draft: ExerciseDraft, id: Long?): Long = 999L.also { calls += "saveExercise ${draft.name} $id" }
     override fun deleteExercise(id: Long) { calls += "deleteExercise $id" }
     override suspend fun createPlan(name: String): Long = 9L.also { calls += "createPlan $name" }

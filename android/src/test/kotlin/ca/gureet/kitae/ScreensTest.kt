@@ -408,6 +408,26 @@ class ScreensTest {
     }
 
     @Test
+    fun pastWorkoutCanBeFixed() {
+        show(Samples.today, navigator = on(Tab.History, Route.PastWorkout(6)))
+        compose.onNodeWithText("Edit").performClick()
+        compose.waitForIdle()
+        capture("past-workout-edit")
+        compose.onAllNodesWithContentDescription("Mark set 01 not done")[0].performClick()
+        compose.onNodeWithText("Done").performClick()
+        compose.waitForIdle()
+        // Samples answer as the latest workout of its day would, so Done asks about the plan.
+        capture("past-workout-update-day")
+        compose.onNodeWithText("Update Pull A").performClick()
+        compose.waitForIdle()
+        assertEquals(3, actions.calls.size)
+        assertTrue(actions.calls[0].startsWith("setPastSetDone ") && actions.calls[0].endsWith(" false"))
+        assertEquals(listOf("endEditing 6 true", "updatePlanFrom 6 []"), actions.calls.drop(1))
+        // Editing has ended: the page is as it was.
+        compose.onNodeWithText("Edit").assertExists()
+    }
+
+    @Test
     fun exercises() {
         show(Samples.today, navigator = on(Tab.Exercises))
         capture("exercises")
