@@ -202,7 +202,10 @@ class LibraryTest : DatabaseFileTest() {
 
     @Test
     fun correctedDetailsReachExercisesThatStillHaveTheFormerOnes() = runBlocking {
-        open(Seed(seed.exercises + earlierPress, seed.plans)).close()
+        // Room opens lazily, so read from it once to have the earlier version make the file.
+        val earlier = open(Seed(seed.exercises + earlierPress, seed.plans))
+        assertEquals("Chest" to earlierPress.instructions, earlier.details("Example Press"))
+        earlier.close()
         correct()
         val database = open(laterSeed)
         assertEquals("Shoulders" to examplePress.instructions, database.details("Example Press"))
