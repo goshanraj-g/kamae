@@ -50,6 +50,24 @@ data class SetDraft(
 )
 
 /**
+ * Sets of these [types], in order, with an exercise's values from [lastTime], as an exercise
+ * swapped in during a workout starts (`Workouts.replaceExercise`). Each takes the set of its type
+ * at the same place last time, else the last one of its type, else the last working set, then
+ * keeps the type it's asked for. With nothing from last time, each is [fallback].
+ */
+fun setsLike(types: List<SetType>, lastTime: List<SetDraft>, fallback: SetDraft): List<SetDraft> {
+    val working = lastTime.filter { it.type != SetType.Warmup }.ifEmpty { lastTime }
+    val counts = mutableMapOf<SetType, Int>()
+    return types.map { type ->
+        val place = counts[type] ?: 0
+        counts[type] = place + 1
+        val same = lastTime.filter { it.type == type }
+        val like = if (same.isNotEmpty()) same[minOf(place, same.lastIndex)] else working.lastOrNull() ?: fallback
+        like.copy(type = type)
+    }
+}
+
+/**
  * New places that put the warm-ups in front of the other sets, keeping each group's order, as
  * the iPhone's `warmupsFirstSlots` does: each of [items] (in their current order) that moves,
  * with the place it moves to.
