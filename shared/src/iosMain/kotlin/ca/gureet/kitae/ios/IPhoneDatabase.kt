@@ -248,6 +248,10 @@ class IPhoneDatabase(private val path: String, seed: String) {
     @Throws(Exception::class)
     fun restoreSet(set: WorkoutSet): Boolean = blocking { database.workouts().restoreSet(set) }
 
+    /** Gives a set's weight to the rest of its exercise's undone sets of its type; how many changed. */
+    @Throws(Exception::class)
+    fun copyWeightToRemaining(setId: Long): Int = blocking { database.workouts().copyWeightToRemaining(setId) }
+
     /** Takes an exercise that isn't one of the day's out of the workout, with its sets. */
     @Throws(Exception::class)
     fun removeWorkoutExercise(workoutId: Long, exerciseId: Long) =

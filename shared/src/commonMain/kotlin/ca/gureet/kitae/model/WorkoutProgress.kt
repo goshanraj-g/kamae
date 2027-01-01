@@ -5,6 +5,7 @@ package ca.gureet.kitae.model
 import ca.gureet.kitae.database.Exercise
 import ca.gureet.kitae.database.WorkoutExercise
 import ca.gureet.kitae.database.WorkoutSet
+import ca.gureet.kitae.database.remainingOfType
 
 /**
  * A workout's sets as its screen counts them, and the rest that ticking one off starts, as the
@@ -56,6 +57,15 @@ class WorkoutProgress(val exercises: List<WorkoutExercise>, val hasDay: Boolean 
     fun untickingEndsRest(setId: Long, restStartedBy: Long?): Boolean {
         if (restStartedBy == null || restStartedBy != setId) return false
         return exercises.any { exercise -> exercise.sets.any { it.id == setId && it.isDone } }
+    }
+
+    /**
+     * The sets that "All remaining" gives the set [setId]'s weight to: those after it of its
+     * exercise that aren't done and are of its type. None for a warm-up.
+     */
+    fun remainingLike(setId: Long): List<WorkoutSet> {
+        val sets = exercises.firstOrNull { exercise -> exercise.sets.any { it.id == setId } }?.sets ?: return emptyList()
+        return remainingOfType(sets, sets.indexOfFirst { it.id == setId }, { it.setType }, { it.isDone })
     }
 
     /** A set to do next, with its exercise. */

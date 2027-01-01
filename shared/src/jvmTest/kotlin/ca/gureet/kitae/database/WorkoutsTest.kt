@@ -440,6 +440,31 @@ class WorkoutsTest : DatabaseFileTest() {
     }
 
     @Test
+    fun allRemainingGivesTheWeightToTheUndoneSetsAfterIt() = runBlocking {
+        val id = workouts.start(pushA.day.id, TODAY, TODAY * 86_400_000)
+        val exerciseId = workouts.exercises(id, pushA.day.id).first().exercise.id
+        val warmup = workouts.addSet(id, exerciseId, SetDraft(reps = 15, weightKg = 10.0, type = SetType.Warmup))
+        val drop = workouts.addSet(id, exerciseId, SetDraft(reps = 10, weightKg = 12.5, type = SetType.Drop))
+        val (_, first, second, third) = workouts.exercises(id, pushA.day.id).first().sets
+        workouts.setDone(second.id, true)
+        workouts.update(first.id, SetDraft(first.reps, 30.0, first.setType, first.restSeconds))
+        val others = workouts.exercises(id, pushA.day.id).drop(1)
+
+        val progress = WorkoutProgress(workouts.exercises(id, pushA.day.id))
+        assertEquals(listOf(third.id), progress.remainingLike(first.id).map { it.id })
+        assertEquals(emptyList(), progress.remainingLike(warmup).map { it.id })
+        assertEquals(1, workouts.copyWeightToRemaining(first.id))
+
+        // Done sets, warm-ups and other types keep theirs, and so do the other exercises.
+        val weights = workouts.exercises(id, pushA.day.id).first().sets.associate { it.id to it.weightKg }
+        assertEquals(mapOf(warmup to 10.0, first.id to 30.0, second.id to second.weightKg, third.id to 30.0, drop to 12.5), weights)
+        assertEquals(others, workouts.exercises(id, pushA.day.id).drop(1))
+        // Nothing left to change, and a warm-up changes none.
+        assertEquals(0, workouts.copyWeightToRemaining(first.id))
+        assertEquals(0, workouts.copyWeightToRemaining(warmup))
+    }
+
+    @Test
     fun untickingTheSetThatStartedTheRestEndsIt() = runBlocking {
         val id = workouts.start(pushA.day.id, TODAY, TODAY * 86_400_000)
         val (first, second) = workouts.exercises(id, pushA.day.id).first().sets

@@ -25,6 +25,28 @@ class SetsTest {
     }
 
     @Test
+    fun allRemainingReachesTheUndoneSetsOfTheSameTypeAfterIt() {
+        data class Row(val name: String, val type: SetType, val isDone: Boolean = false)
+        val sets = listOf(
+            Row("w1", SetType.Warmup),
+            Row("s1", SetType.Standard, isDone = true),
+            Row("s2", SetType.Standard),
+            Row("s3", SetType.Standard, isDone = true),
+            Row("d1", SetType.Drop),
+            Row("s4", SetType.Standard),
+        )
+        val remaining = { index: Int -> remainingOfType(sets, index, { it.type }, { it.isDone }).map { it.name } }
+        // From a done set too, but never to done sets, other types, or sets before it.
+        assertEquals(listOf("s2", "s4"), remaining(1))
+        assertEquals(listOf("s4"), remaining(2))
+        assertEquals(emptyList(), remaining(4))
+        assertEquals(emptyList(), remaining(5))
+        // A warm-up's weight carries to none.
+        assertEquals(emptyList(), remaining(0))
+        assertEquals(emptyList(), remaining(-1))
+    }
+
+    @Test
     fun unknownTypesReadAsStandard() {
         assertEquals(SetType.RestPause, SetType.fromStored("RestPause"))
         assertEquals(SetType.Standard, SetType.fromStored("Cluster"))

@@ -220,6 +220,21 @@ abstract class Workouts(private val database: KitaeDatabase) {
     }
 
     /**
+     * Gives the set [setId]'s weight to the sets after it of its exercise that aren't done and are
+     * of its type, as "All remaining" does (`WorkoutProgress.remainingLike` lists them), and
+     * returns how many changed. Done sets and warm-ups keep theirs.
+     */
+    @Transaction
+    open suspend fun copyWeightToRemaining(setId: Long): Int {
+        val set = setRow(setId) ?: return 0
+        val sets = setsOfExercise(set.workoutId, set.exerciseId)
+        val changing = remainingOfType(sets, sets.indexOfFirst { it.id == setId }, { it.setType }, { it.isDone })
+            .filter { it.weightKg != set.weightKg }
+        for (other in changing) setWeight(other.id, set.weightKg)
+        return changing.size
+    }
+
+    /**
      * Takes an exercise out of a workout with all its sets, as an empty workout's ⋯ does. One of
      * the workout's day's would still be listed, without sets, so the apps offer it only for others.
      */
@@ -370,6 +385,9 @@ abstract class Workouts(private val database: KitaeDatabase) {
 
     @Query("SELECT EXISTS (SELECT 1 FROM `routine_sets` WHERE `id` = :plannedSetId)")
     protected abstract suspend fun plannedSetExists(plannedSetId: Long): Boolean
+
+    @Query("UPDATE `sets` SET `weight` = :weightKg WHERE `id` = :setId")
+    protected abstract suspend fun setWeight(setId: Long, weightKg: Double)
 
     @Query(
         """
