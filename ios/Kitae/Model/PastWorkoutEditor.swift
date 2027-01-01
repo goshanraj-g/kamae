@@ -8,8 +8,9 @@ import os
 /// A finished workout being fixed from its page: its sets' reps, weight and type, which are
 /// done, and sets added or deleted. Every change is saved straight away and the sets are read
 /// back, as the workout in progress does (`Workout`), but nothing starts a rest. Records, stats
-/// and You read the database, so they follow once `onChange` has told the app. Kitae for
-/// Android's `PastWorkoutScreen` makes the same changes through its `AppModel`.
+/// and You read the database, so they follow once editing ends and the app reads it again
+/// (`AppModel.pastWorkoutEdited`). Kitae for Android's `PastWorkoutScreen` makes the same
+/// changes through its `AppModel`.
 @Observable
 final class PastWorkoutEditor: Identifiable, SetEditing {
     let id: Int64
@@ -17,14 +18,14 @@ final class PastWorkoutEditor: Identifiable, SetEditing {
     let dayID: Int64?
     /// The day's name, or the weekday for a workout without one.
     let title: String
+    /// The day it was done, in days since 1970.
+    let date: Int
     private(set) var exercises: [WorkoutExercise]
     /// Whether anything was changed, so leaving can offer to update the day.
     private(set) var hasChanges = false
     /// The sets added while editing, which can join the day's plan.
     private(set) var addedSetIDs: [Int64] = []
     let defaultWeightKg: Double
-    /// Called after every change, so History, records and You read the database again.
-    @ObservationIgnored var onChange: (() -> Void)?
 
     private let database: KitaeDatabase
 
@@ -37,6 +38,7 @@ final class PastWorkoutEditor: Identifiable, SetEditing {
         self.id = id
         dayID = summary.dayID
         title = summary.title
+        date = summary.date
         exercises = try database.read { db in try Sessions.exercises(db, sessionID: id, dayID: nil) }
         self.database = database
         self.defaultWeightKg = defaultWeightKg
@@ -98,10 +100,7 @@ final class PastWorkoutEditor: Identifiable, SetEditing {
                 let isLatest = try Sessions.isLatestOfDay(db, sessionID: sessionID)
                 return (true, isLatest)
             }
-            if !isThere {
-                onChange?()
-                return .deleted
-            }
+            if !isThere { return .deleted }
             return hasChanges && isLatest && dayID != nil ? .offersPlan(dayName: title) : .done
         } catch {
             Self.log.error("Couldn't finish editing the workout: \(error.localizedDescription, privacy: .public)")
@@ -121,7 +120,6 @@ final class PastWorkoutEditor: Identifiable, SetEditing {
             Self.log.error("Couldn't update the plan: \(error.localizedDescription, privacy: .public)")
             assertionFailure("Couldn't update the plan: \(error)")
         }
-        onChange?()
     }
 
     /// Saves a change, then reads the sets back.
@@ -135,6 +133,5 @@ final class PastWorkoutEditor: Identifiable, SetEditing {
             Self.log.error("Couldn't save the workout: \(error.localizedDescription, privacy: .public)")
             assertionFailure("Couldn't save the workout: \(error)")
         }
-        onChange?()
     }
 }
