@@ -71,7 +71,7 @@
     <string name="more_options">More options</string>
     <string name="more_for">More for %1$s</string>
     <!-- What an exercise was the last time it was done: its day, like "Dec 24", and its sets, like "3 × 8 · 80.0 kg". -->
-    <string name="last_time">Last · %1$s · %2$s</string>
+    <string name="last_time_line">Last · %1$s · %2$s</string>
     <string name="last_time_spoken">Last time %1$s: %2$s</string>
     <string name="discard_workout">Discard workout</string>
     <string name="discard_workout_question">Discard workout?</string>

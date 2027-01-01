@@ -698,7 +698,7 @@ private fun LastTimeLine(lastTime: ExerciseSession, exercise: Exercise, formatte
     val sets = formatter.setsSummary(lastTime.sets, exercise.isIsometric, exercise.usesWeight)
     val spoken = stringResource(R.string.last_time_spoken, date, sets)
     Text(
-        stringResource(R.string.last_time, date, sets),
+        stringResource(R.string.last_time_line, date, sets),
         Modifier.semantics { contentDescription = spoken },
         color = kitaeColors.inkSoft,
         style = KitaeType.sectionCaption,
