@@ -472,6 +472,11 @@ class AppModel(
         if (workout.deleted?.number == number) state = state.copy(workout = workout.copy(deleted = null))
     }
 
+    /** Gives a set's weight to its exercise's undone sets of its type after it, as All remaining does. */
+    override fun copyWeightToRemaining(setId: Long) = launch {
+        saveWorkout { database.workouts().copyWeightToRemaining(setId) }
+    }
+
     /** Takes an exercise added during the workout out of it, with its sets, as its ⋮ does. */
     override fun removeExercise(exerciseId: Long) = launch {
         val workout = state.workout ?: return@launch

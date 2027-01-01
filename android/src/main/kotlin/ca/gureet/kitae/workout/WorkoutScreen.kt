@@ -113,6 +113,9 @@ interface WorkoutActions {
     /** Stops offering Undo for the deletion [number] once its seconds are up. */
     fun forgetDeleted(number: Int)
 
+    /** Gives a set's weight to its exercise's undone sets of its type after it, as All remaining does. */
+    fun copyWeightToRemaining(setId: Long)
+
     /** Takes an exercise added during the workout out of it, with its sets. */
     fun removeExercise(exerciseId: Long)
     fun pauseRest()
@@ -178,6 +181,8 @@ fun WorkoutScreen(
     LaunchedEffect(list.isScrollInProgress) { if (list.isScrollInProgress) focusManager.clearFocus() }
     val finishedBefore = remember { restsFinished }
     LaunchedEffect(restsFinished) { if (restsFinished > finishedBefore) haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
+    // The set whose weight was changed last, which the keyboard bar offers to give to the remaining sets.
+    var changedWeight by remember { mutableStateOf<Long?>(null) }
 
     // Undo for 5 seconds after a set is deleted, and word of a change that couldn't be saved, as the
     // iPhone's notices above its bottom bar.
@@ -239,6 +244,7 @@ fun WorkoutScreen(
                         onOptions = { optionsFor = it },
                         onOpen = { onOpen(Route.ExercisePage(exercise.exercise.id)) },
                         actions,
+                        onWeightChanged = { changedWeight = it },
                         Modifier.widthIn(max = 600.dp),
                         work = library?.muscles?.work(exercise.exercise),
                         note = notes[exercise.exercise.id],
@@ -265,7 +271,16 @@ fun WorkoutScreen(
                 if (question == null) actions.finish(FinishMode.KeepSkipped, false)
             })
         } else {
-            KeyboardBar(workout, focused!!, formatter, actions, snackbars, onDone = { focusManager.clearFocus() })
+            KeyboardBar(
+                workout,
+                focused!!,
+                formatter,
+                actions,
+                snackbars,
+                changedWeight,
+                onWeightChanged = { changedWeight = it },
+                onDone = { focusManager.clearFocus() },
+            )
         }
     }
 
@@ -391,6 +406,7 @@ private fun ExerciseSection(
     onOptions: (Long) -> Unit,
     onOpen: () -> Unit,
     actions: WorkoutActions,
+    onWeightChanged: (Long) -> Unit,
     modifier: Modifier = Modifier,
     work: MuscleWork? = null,
     note: String? = null,
@@ -469,7 +485,10 @@ private fun ExerciseSection(
                         focused,
                         onFocus,
                         onOptions = { onOptions(set.id) },
-                        onChange = { actions.updateSet(set.id, it) },
+                        onChange = {
+                            if (it.weightKg != set.weightKg) onWeightChanged(set.id)
+                            actions.updateSet(set.id, it)
+                        },
                         onToggleDone = { actions.toggleDone(set.id) },
                     )
                 }
@@ -522,7 +541,11 @@ private fun FinishButton(onClick: () -> Unit, modifier: Modifier, showsText: Boo
     }
 }
 
-/** Above the keyboard: −5, −2.5, +2.5 and +5 for a weight, −1 and +1 for reps, and Done. */
+/**
+ * Above the keyboard: −5, −2.5, +2.5 and +5 for a weight, −1 and +1 for reps, and Done. Once a
+ * weight is changed ([changedWeight]), All remaining above them gives it to the exercise's sets
+ * still to do of its type, as the iPhone's keyboard bar does.
+ */
 @Composable
 private fun BoxScope.KeyboardBar(
     workout: WorkoutState,
@@ -530,12 +553,32 @@ private fun BoxScope.KeyboardBar(
     formatter: WeightFormatter,
     actions: WorkoutActions,
     snackbars: SnackbarHostState,
+    changedWeight: Long?,
+    onWeightChanged: (Long) -> Unit,
     onDone: () -> Unit,
 ) {
     val colors = kitaeColors
     val set = workout.exercises.flatMap { it.sets }.firstOrNull { it.id == focused.setId }
+    val offersAllRemaining = set != null && focused.isWeight && changedWeight == set.id &&
+        workout.progress.remainingLike(set.id).any { it.weightKg != set.weightKg }
     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().imePadding()) {
         WorkoutSnackbars(snackbars, Modifier.padding(horizontal = 16.dp))
+        if (offersAllRemaining && set != null) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = Arrangement.End) {
+                Surface(
+                    onClick = { actions.copyWeightToRemaining(set.id) },
+                    shape = CircleShape,
+                    color = colors.field,
+                    contentColor = colors.olive,
+                ) {
+                    Text(
+                        stringResource(R.string.all_remaining),
+                        Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        }
         Hairline(start = 0.dp)
         Row(
             Modifier.fillMaxWidth().height(56.dp).background(colors.card).padding(horizontal = 12.dp),
@@ -546,6 +589,7 @@ private fun BoxScope.KeyboardBar(
                 if (focused.isWeight) {
                     for (step in listOf(-5.0, -2.5, 2.5, 5.0)) {
                         StepButton(formatter.step(step)) {
+                            onWeightChanged(set.id)
                             val shown = maxOf(formatter.unit.fromKilograms(set.weightKg) + step, 0.0)
                             actions.updateSet(set.id, set.draft(weightKg = formatter.unit.toKilograms(shown)))
                         }
