@@ -213,10 +213,13 @@ class IPhoneDatabase(private val path: String, seed: String) {
     fun workoutExercises(workoutId: Long, dayId: Long?): List<WorkoutExercise> =
         blocking { database.workouts().exercises(workoutId, dayId) }
 
-    /** The workout's sets as its screen counts them. [dayId] is its day's, null if that was deleted. */
+    /**
+     * The workout's sets as its screen counts them. [dayId] is its day's, null if that was deleted,
+     * and [skipped] the exercises skipped in it.
+     */
     @Throws(Exception::class)
-    fun workoutProgress(workoutId: Long, dayId: Long?): WorkoutProgress =
-        blocking { WorkoutProgress(database.workouts().exercises(workoutId, dayId), hasDay = dayId != null) }
+    fun workoutProgress(workoutId: Long, dayId: Long?, skipped: List<Long>): WorkoutProgress =
+        blocking { WorkoutProgress(database.workouts().exercises(workoutId, dayId), hasDay = dayId != null, skipped = skipped.toSet()) }
 
     /** The workout's done sets, for its energy. */
     @Throws(Exception::class)
@@ -239,6 +242,16 @@ class IPhoneDatabase(private val path: String, seed: String) {
     @Throws(Exception::class)
     fun addSetLikeLast(workoutId: Long, exerciseId: Long, dayId: Long?, defaultWeightKg: Double): Long =
         blocking { database.workouts().addSetLikeLast(workoutId, exerciseId, dayId, defaultWeightKg) }
+
+    /** Adds an exercise to the workout with the sets done the last time it was trained. */
+    @Throws(Exception::class)
+    fun addWorkoutExercise(workoutId: Long, exerciseId: Long, dayId: Long?, defaultWeightKg: Double): List<Long> =
+        blocking { database.workouts().addExercise(workoutId, exerciseId, dayId, defaultWeightKg) }
+
+    /** Swaps an exercise for another in the workout only, the new one taking the sets left to do. */
+    @Throws(Exception::class)
+    fun replaceWorkoutExercise(workoutId: Long, exerciseId: Long, replacementId: Long, dayId: Long?, defaultWeightKg: Double) =
+        blocking { database.workouts().replaceExercise(workoutId, exerciseId, replacementId, dayId, defaultWeightKg) }
 
     @Throws(Exception::class)
     fun deleteSet(setId: Long) = blocking { database.workouts().deleteSet(setId) }

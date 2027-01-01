@@ -23,8 +23,11 @@ nonisolated struct WorkoutExercise: Identifiable, Hashable, Sendable {
     var exercise: Exercise
     var sets: [WorkoutSet]
     /// One of the workout's day's, listed even without sets, rather than added during the
-    /// workout. Only the others can be taken out of it.
+    /// workout. Only the others can be taken out of it; the day's can be skipped.
     var isInDay = false
+    /// The day's exercise this one was swapped in for, until Finish settles whether the swap
+    /// joins the day (`Workouts.replaceExercise`).
+    var replaces: Int64?
 }
 
 /// A workout in progress: the day's sets, which are done, and the rest timer.
@@ -46,6 +49,9 @@ final class Workout: Identifiable {
     private(set) var lastTimes: [Int64: ExerciseSession] = [:]
     /// The exercises `lastTimes` has been read for, done before or not.
     @ObservationIgnored private var lastTimesRead: Set<Int64> = []
+    /// The day's exercises skipped with their ⋯. Their sets stay not done for Finish to keep as
+    /// skipped, but nothing waits for them. Kept while Kamae runs, not in the database.
+    private(set) var skipped: Set<Exercise.ID> = []
     /// The shared module's count of the same sets (`WorkoutProgress.kt`), read with them.
     @ObservationIgnored private var progress: KitaeCore.WorkoutProgress
     private(set) var rest = RestTimer()
@@ -96,8 +102,12 @@ final class Workout: Identifiable {
     var setCount: Int { Int(progress.setCount) }
     var doneCount: Int { Int(progress.doneCount) }
     var notDoneCount: Int { Int(progress.notDoneCount) }
-    /// Sets added during the workout and done, which Finish offers to add to the day.
+    /// Sets added during the workout and done, which Finish offers to add to the day. Those of
+    /// an exercise swapped in count too.
     var addedDoneCount: Int { Int(progress.addedDoneCount) }
+    /// Whether an exercise swapped in for one of the day's has a set done, so Finish says what
+    /// adding it to the day does.
+    var hasDoneSwaps: Bool { progress.hasDoneSwaps }
 
     func set(_ id: WorkoutSet.ID) -> WorkoutSet? {
         for exercise in exercises {
@@ -127,6 +137,9 @@ final class Workout: Identifiable {
     /// Ticks a set off, or unticks it. Ticking starts the rest timer, unless it was the last set.
     func toggleDone(_ id: WorkoutSet.ID) {
         guard let set = set(id) else { return }
+        if let exercise = exercise(containing: id) {
+            skipped.remove(exercise.id)
+        }
         let seconds = progress.restAfterTicking(setId: id, defaultRestSeconds: Int32(clamping: defaultRestSeconds))
         save { db in try Sessions.setDone(db, setID: id, isDone: !set.isDone) }
         if let seconds {
@@ -139,6 +152,7 @@ final class Workout: Identifiable {
     /// the exercise was done, or 12 reps of the default weight.
     func addSet(to exerciseID: WorkoutExercise.ID) {
         guard exercises.contains(where: { $0.id == exerciseID }) else { return }
+        skipped.remove(exerciseID)
         let sessionID = id
         let dayID = dayID
         let defaultWeightKg = defaultWeightKg
@@ -148,15 +162,40 @@ final class Workout: Identifiable {
         }
     }
 
-    /// Adds an exercise to this workout only, with a set like the last time it was done.
+    /// Adds an exercise to this workout only, with the sets of the last time it was done, or
+    /// three new ones when it never was (`Workouts.addExercise`).
     func addExercise(_ exerciseID: Exercise.ID) {
         let sessionID = id
         let dayID = dayID
         let defaultWeightKg = defaultWeightKg
         save { db in
-            try Sessions.addSetLikeLast(db, sessionID: sessionID, exerciseID: exerciseID, dayID: dayID,
-                                        defaultWeightKg: defaultWeightKg)
+            try Sessions.addExercise(db, sessionID: sessionID, exerciseID: exerciseID, dayID: dayID,
+                                     defaultWeightKg: defaultWeightKg)
         }
+    }
+
+    /// Swaps an exercise for another in this workout only (`Workouts.replaceExercise`). The new
+    /// one takes the sets left to do, with their types, and its own values from last time.
+    func replace(_ exerciseID: Exercise.ID, with replacementID: Exercise.ID) {
+        let sessionID = id
+        let dayID = dayID
+        let defaultWeightKg = defaultWeightKg
+        skipped.remove(exerciseID)
+        save { db in
+            try Sessions.replaceExercise(db, sessionID: sessionID, exerciseID: exerciseID, with: replacementID,
+                                         dayID: dayID, defaultWeightKg: defaultWeightKg)
+        }
+    }
+
+    /// Skips one of the day's exercises for this workout, or brings it back. Its sets stay not
+    /// done, so Finish keeps them as skipped and the plan stays the same.
+    func setSkipped(_ exerciseID: Exercise.ID, _ isSkipped: Bool) {
+        if isSkipped {
+            skipped.insert(exerciseID)
+        } else {
+            skipped.remove(exerciseID)
+        }
+        save { _ in }
     }
 
     func deleteSet(_ id: WorkoutSet.ID) {
@@ -178,9 +217,12 @@ final class Workout: Identifiable {
     private func save(_ change: (Database) throws -> Void) {
         let sessionID = id
         let dayID = dayID
+        let skipped = skipped
         do {
             try database.write(change)
-            progress = try database.read { db in try Sessions.progress(db, sessionID: sessionID, dayID: dayID) }
+            progress = try database.read { db in
+                try Sessions.progress(db, sessionID: sessionID, dayID: dayID, skipped: skipped)
+            }
             exercises = progress.exercises.map { WorkoutExercise($0) }
         } catch {
             Self.log.error("Couldn't save the workout: \(error.localizedDescription, privacy: .public)")

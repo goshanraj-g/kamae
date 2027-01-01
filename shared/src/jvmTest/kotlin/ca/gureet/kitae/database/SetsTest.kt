@@ -36,4 +36,27 @@ class SetsTest {
         assertEquals(listOf("W1", "W2", "01", "02", "F1", "D1", "R1"), setLabels(types))
         assertEquals("10", setLabels(List(10) { SetType.Standard }).last())
     }
+
+    @Test
+    fun aSwappedInExerciseKeepsTheTypesAndTakesItsOwnValues() {
+        val lastTime = listOf(
+            SetDraft(reps = 10, weightKg = 20.0, type = SetType.Warmup),
+            SetDraft(reps = 8, weightKg = 60.0),
+            SetDraft(reps = 7, weightKg = 62.5),
+        )
+        val fallback = SetDraft(reps = 12, weightKg = 20.0)
+        val types = listOf(SetType.Warmup, SetType.Standard, SetType.Standard, SetType.Standard, SetType.Failure)
+        val sets = setsLike(types, lastTime, fallback)
+        assertEquals(types, sets.map { it.type })
+        assertEquals(listOf(20.0, 60.0, 62.5, 62.5, 62.5), sets.map { it.weightKg })
+        assertEquals(listOf(10, 8, 7, 7, 7), sets.map { it.reps })
+    }
+
+    @Test
+    fun aSwappedInExerciseWithoutWarmupsWarmsUpWithItsWorkingSet() {
+        val lastTime = listOf(SetDraft(reps = 8, weightKg = 60.0, restSeconds = 90))
+        val sets = setsLike(listOf(SetType.Warmup, SetType.Standard), lastTime, SetDraft(reps = 12, weightKg = 20.0))
+        assertEquals(listOf(SetDraft(8, 60.0, SetType.Warmup, 90), SetDraft(8, 60.0, SetType.Standard, 90)), sets)
+        assertEquals(List(2) { SetDraft(12, 20.0) }, setsLike(List(2) { SetType.Standard }, emptyList(), SetDraft(12, 20.0)))
+    }
 }

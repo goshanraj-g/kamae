@@ -356,14 +356,15 @@ struct AppModelTests {
         #expect(workout.exercises.isEmpty)
 
         let exercise = try #require(try fresh.database.read { db in try Exercises.all(db) }.first)
+        // Never done, it starts with three sets, and + adds a fourth.
         workout.addExercise(exercise.id)
-        workout.addExercise(exercise.id)
+        workout.addSet(to: exercise.id)
         #expect(workout.exercises.map(\.id) == [exercise.id])
-        #expect(workout.setCount == 2)
+        #expect(workout.setCount == 4)
         workout.toggleDone(try #require(workout.exercises.first?.sets.first?.id))
-        // With no day, there's nothing to add the new sets to, so Finish only asks about the other set.
+        // With no day, there's nothing to add the new sets to, so Finish only asks about the others.
         #expect(workout.addedDoneCount == 0)
-        #expect(FinishQuestion.first(for: workout, startingAnotherDay: false) == .unfinished(1))
+        #expect(FinishQuestion.first(for: workout, startingAnotherDay: false) == .unfinished(3))
 
         fresh.finishWorkout(.discard, addNewSets: false)
         #expect(fresh.workout == nil)
@@ -379,7 +380,9 @@ struct AppModelTests {
 
         let exercise = try #require(model.selectedDay?.exercises.first?.exercise)
         workout.addExercise(exercise.id)
-        workout.toggleDone(try #require(workout.exercises.first?.sets.first?.id))
+        for set in workout.exercises.flatMap(\.sets) {
+            workout.toggleDone(set.id)
+        }
         #expect(workout.notDoneCount == 0)
         // Every set is done, but more could be added, so Finish makes sure.
         #expect(FinishQuestion.first(for: workout, startingAnotherDay: false) == .confirm)
@@ -413,7 +416,71 @@ struct AppModelTests {
 
         workout.removeExercise(ids[0])
         #expect(workout.exercises.map(\.id) == [ids[1]])
-        #expect(workout.setCount == 1)
+        // Never done, the one left has three sets.
+        #expect(workout.setCount == 3)
+    }
+
+    @Test func aReplacedExerciseStaysOutOfThePlanForThisWorkoutOnly() throws {
+        let day = try #require(model.selectedDay)
+        let bench = try #require(day.exercises.first?.exercise)
+        let pullA = try #require(model.currentPlan?.days[1])
+        let other = try #require(pullA.exercises.map(\.exercise).first { pulled in !day.exercises.contains { $0.exercise.id == pulled.id } })
+        model.startWorkout(day)
+        let workout = try #require(model.workout)
+        workout.replace(bench.id, with: other.id)
+
+        // It takes the bench's place and its three sets.
+        let swapped = try #require(workout.exercises.first)
+        #expect(swapped.id == other.id)
+        #expect(swapped.replaces == bench.id)
+        #expect(swapped.isInDay == false)
+        #expect(swapped.sets.count == 3)
+        #expect(workout.setCount == 15)
+        workout.toggleDone(try #require(swapped.sets.first?.id))
+        #expect(workout.addedDoneCount == 1)
+        #expect(workout.hasDoneSwaps)
+
+        model.finishWorkout(.keepSkipped, addNewSets: false)
+        #expect(model.currentPlan?.days[0].exercises.first?.exercise.id == bench.id)
+        #expect(model.currentPlan?.days[0].setCount == day.setCount)
+    }
+
+    @Test func aReplacedExerciseAddedToTheDayTakesItsPlace() throws {
+        let day = try #require(model.selectedDay)
+        let bench = try #require(day.exercises.first?.exercise)
+        let pullA = try #require(model.currentPlan?.days[1])
+        let other = try #require(pullA.exercises.map(\.exercise).first { pulled in !day.exercises.contains { $0.exercise.id == pulled.id } })
+        model.startWorkout(day)
+        let workout = try #require(model.workout)
+        workout.replace(bench.id, with: other.id)
+        workout.toggleDone(try #require(workout.exercises.first?.sets.first?.id))
+        #expect(FinishQuestion.first(for: workout, startingAnotherDay: false) == .unfinished(14))
+
+        model.finishWorkout(.keepSkipped, addNewSets: true)
+        let pushA = try #require(model.currentPlan?.days[0])
+        #expect(pushA.exercises.map(\.exercise.id) == [other.id] + day.exercises.dropFirst().map(\.exercise.id))
+        #expect(pushA.exercises.first?.sets.count == 1)
+    }
+
+    @Test func aSkippedExerciseWaitsForFinish() throws {
+        let day = try #require(model.selectedDay)
+        model.startWorkout(day)
+        let workout = try #require(model.workout)
+        let last = try #require(workout.exercises.last)
+        workout.setSkipped(last.id, true)
+        #expect(workout.skipped == [last.id])
+        for set in workout.exercises.dropLast().flatMap(\.sets) {
+            workout.toggleDone(set.id)
+        }
+        // Nothing is next, but its sets are still there for Finish to keep as skipped.
+        #expect(workout.nextSet == nil)
+        #expect(workout.notDoneCount == last.sets.count)
+        #expect(FinishQuestion.first(for: workout, startingAnotherDay: false) == .unfinished(last.sets.count))
+
+        // Adding a set to it brings it back.
+        workout.addSet(to: last.id)
+        #expect(workout.skipped.isEmpty)
+        #expect(workout.nextSet?.exercise.id == last.id)
     }
 
     @Test func aWorkoutKnowsWhatEachExerciseWasLastTime() throws {

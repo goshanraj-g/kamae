@@ -110,26 +110,32 @@ abstract class Workouts(private val database: KitaeDatabase) {
     /**
      * A workout's exercises and sets. While it's going on, the exercises of its day ([dayId])
      * come first in the plan's order, even ones without sets, then any others in the order
-     * they were added.
+     * they were added. An exercise swapped in for one of the day's ([replaceExercise]) comes
+     * right after it, or in its place when the day's has no sets left in the workout.
      */
     @Transaction
     open suspend fun exercises(workoutId: Long, dayId: Long?): List<WorkoutExercise> {
-        val exercises = LinkedHashMap<Long, Exercise>()
-        val ofDay = HashSet<Long>()
-        if (dayId != null) {
-            for (exercise in exercisesOfDay(dayId)) {
-                exercises.getOrPut(exercise.id) { exercise }
-                ofDay += exercise.id
+        val withSets = exercisesOfWorkout(workoutId).associateBy { it.id }
+        val sets = LinkedHashMap<Long, MutableList<WorkoutSet>>()
+        for (set in setsOfWorkout(workoutId)) {
+            if (set.exerciseId in withSets) sets.getOrPut(set.exerciseId) { mutableListOf() }.add(set)
+        }
+        val listed = LinkedHashMap<Long, WorkoutExercise>()
+        fun list(exercise: Exercise, isInDay: Boolean, replaces: Long?) {
+            if (exercise.id !in listed) {
+                listed[exercise.id] = WorkoutExercise(exercise, sets[exercise.id].orEmpty(), isInDay, replaces)
             }
         }
-        val withSets = exercisesOfWorkout(workoutId).associateBy { it.id }
-        val sets = HashMap<Long, MutableList<WorkoutSet>>()
-        for (set in setsOfWorkout(workoutId)) {
-            val exercise = withSets[set.exerciseId] ?: continue
-            exercises.getOrPut(exercise.id) { exercise }
-            sets.getOrPut(exercise.id) { mutableListOf() }.add(set)
+        if (dayId != null) {
+            val swaps = standIns(workoutId).groupBy({ it.replacedId }, { it.exerciseId })
+            for (exercise in exercisesOfDay(dayId)) {
+                val standIns = swaps[exercise.id].orEmpty()
+                if (standIns.isEmpty() || exercise.id in sets) list(exercise, isInDay = true, replaces = null)
+                for (id in standIns) withSets[id]?.let { list(it, isInDay = false, replaces = exercise.id) }
+            }
         }
-        return exercises.values.map { WorkoutExercise(it, sets[it.id].orEmpty(), isInDay = it.id in ofDay) }
+        for (id in sets.keys) withSets[id]?.let { list(it, isInDay = false, replaces = null) }
+        return listed.values.toList()
     }
 
     /**
@@ -186,16 +192,80 @@ abstract class Workouts(private val database: KitaeDatabase) {
         val last = setsOfExercise(workoutId, exerciseId).lastOrNull()?.let {
             SetDraft(it.reps, it.weightKg, SetType.fromStored(it.type), it.restSeconds)
         }
-        val set = last ?: lastKnownSet(exerciseId, dayId) ?: SetDraft(reps = 12, weightKg = defaultWeightKg)
+        val set = last ?: newSetOf(exerciseId, dayId, defaultWeightKg)
         return addSet(workoutId, exerciseId, if (set.type == SetType.Warmup) set.copy(type = SetType.Standard) else set)
+    }
+
+    /** A new set of an exercise with nothing to copy: like [lastKnownSet], or 12 reps of [defaultWeightKg]. */
+    private suspend fun newSetOf(exerciseId: Long, dayId: Long?, defaultWeightKg: Double): SetDraft =
+        lastKnownSet(exerciseId, dayId) ?: SetDraft(reps = 12, weightKg = defaultWeightKg)
+
+    /**
+     * Adds an exercise to a workout with the sets done the last time it was trained, not done yet,
+     * as Add exercise does. These are the sets the plan editor starts it with
+     * (`PlanEdits.suggestedSets`), so never done, it gets three like the day's planned sets of it,
+     * or of 12 reps of [defaultWeightKg]. Returns the new sets' ids.
+     */
+    @Transaction
+    open suspend fun addExercise(workoutId: Long, exerciseId: Long, dayId: Long?, defaultWeightKg: Double): List<Long> =
+        database.planEdits().suggestedSets(exerciseId, newSetOf(exerciseId, dayId, defaultWeightKg))
+            .map { addSet(workoutId, exerciseId, it) }
+
+    /**
+     * Swaps an exercise for [replacementId] in this workout only, as its ⋯ › Replace does. The new
+     * one takes the old one's sets that aren't done, in their places and with their types and
+     * planned sets, and its own values from the last time it was done ([setsLike] of
+     * `PlanEdits.suggestedSets`), so each keeps its own history. The old one's done sets stay. When
+     * none is left to do, the new one takes the types of all the old one's sets, or last time's sets
+     * if it had none, after the workout's others. Finish asks whether the swap joins the day
+     * (`Plans.applyWorkout`).
+     */
+    @Transaction
+    open suspend fun replaceExercise(
+        workoutId: Long,
+        exerciseId: Long,
+        replacementId: Long,
+        dayId: Long?,
+        defaultWeightKg: Double,
+    ) {
+        if (replacementId == exerciseId) return
+        val old = setsOfExercise(workoutId, exerciseId)
+        val toDo = old.filter { !it.isDone }
+        val fallback = newSetOf(replacementId, dayId, defaultWeightKg)
+        val lastTime = database.planEdits().suggestedSets(replacementId, fallback)
+        if (toDo.isEmpty()) {
+            val drafts = if (old.isEmpty()) lastTime else setsLike(old.map { it.setType }, lastTime, fallback)
+            for (draft in drafts) addSet(workoutId, replacementId, draft)
+            return
+        }
+        val usesWeight = usesWeight(replacementId) ?: true
+        for ((set, draft) in toDo.zip(setsLike(toDo.map { it.setType }, lastTime, fallback))) {
+            deleteSet(set.id)
+            insertSet(
+                WorkoutSet(
+                    reps = draft.reps,
+                    weightKg = if (usesWeight) draft.weightKg else 0.0,
+                    type = draft.type.stored,
+                    order = set.order,
+                    workoutId = workoutId,
+                    exerciseId = replacementId,
+                    rir = DEFAULT_RIR,
+                    isDone = false,
+                    plannedSetId = set.plannedSetId,
+                    restSeconds = draft.restSeconds,
+                ),
+            )
+        }
+        groupWarmups(workoutId, replacementId)
     }
 
     @Query("DELETE FROM `sets` WHERE `id` = :setId")
     abstract suspend fun deleteSet(setId: Long)
 
     /**
-     * Takes an exercise out of a workout with all its sets, as an empty workout's ⋯ does. One of
+     * Takes an exercise out of a workout with all its sets, as an added exercise's ⋯ does. One of
      * the workout's day's would still be listed, without sets, so the apps offer it only for others.
+     * For one swapped in, the day's exercise it stood in for shows again, without sets.
      */
     @Query("DELETE FROM `sets` WHERE `sessionId` = :workoutId AND `exerciseId` = :exerciseId")
     abstract suspend fun removeExercise(workoutId: Long, exerciseId: Long)
@@ -296,6 +366,24 @@ abstract class Workouts(private val database: KitaeDatabase) {
 
     @Query("SELECT * FROM `sets` WHERE `sessionId` = :workoutId ORDER BY `order` ASC, `id` ASC")
     protected abstract suspend fun setsOfWorkout(workoutId: Long): List<WorkoutSet>
+
+    /**
+     * The exercises swapped in for the day's in a workout: those with sets that come from another
+     * exercise's planned sets, in the order of their first set.
+     */
+    @Query(
+        """
+        SELECT `routine_exercises`.`exerciseId` AS `replacedId`, `sets`.`exerciseId` AS `exerciseId`
+        FROM `sets`
+        INNER JOIN `routine_sets` ON `routine_sets`.`id` = `sets`.`routineSetId`
+        INNER JOIN `routine_exercises` ON `routine_exercises`.`id` = `routine_sets`.`routineExerciseId`
+        WHERE `sets`.`sessionId` = :workoutId
+        AND `sets`.`exerciseId` != `routine_exercises`.`exerciseId`
+        GROUP BY `routine_exercises`.`exerciseId`, `sets`.`exerciseId`
+        ORDER BY MIN(`sets`.`order`) ASC
+        """,
+    )
+    protected abstract suspend fun standIns(workoutId: Long): List<StandIn>
 
     @Query(
         """
@@ -464,6 +552,17 @@ data class WorkoutExercise(
     val sets: List<WorkoutSet>,
     /** One of the workout's day's, listed even without sets, rather than added during the workout. */
     val isInDay: Boolean = false,
+    /**
+     * The id of the day's exercise this one was swapped in for ([Workouts.replaceExercise]), until
+     * Finish settles whether the swap joins the day. Null for the others.
+     */
+    val replaces: Long? = null,
+)
+
+/** An exercise swapped in for one of a workout's day's ([replacedId]), as [Workouts.exercises] reads it. */
+data class StandIn(
+    val replacedId: Long,
+    val exerciseId: Long,
 )
 
 /** A planned set as a workout starts with it. */

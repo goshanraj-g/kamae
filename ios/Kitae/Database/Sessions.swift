@@ -73,9 +73,10 @@ nonisolated enum Sessions {
     }
 
     /// The same sets as the shared module counts them, for the workout in progress. `dayID` is
-    /// the workout's day, nil if it was deleted.
-    static func progress(_ db: Database, sessionID: Int64, dayID: Int64?) throws -> KitaeCore.WorkoutProgress {
-        try db.core.workoutProgress(workoutId: sessionID, dayId: dayID?.kotlin)
+    /// the workout's day, nil if it was deleted, and `skipped` the exercises skipped in it.
+    static func progress(_ db: Database, sessionID: Int64, dayID: Int64?,
+                         skipped: Set<Int64> = []) throws -> KitaeCore.WorkoutProgress {
+        try db.core.workoutProgress(workoutId: sessionID, dayId: dayID?.kotlin, skipped: skipped.sorted().map(\.kotlin))
     }
 
     /// A workout's done sets, for its energy.
@@ -116,6 +117,25 @@ nonisolated enum Sessions {
                                defaultWeightKg: Double) throws -> Int64 {
         try db.core.addSetLikeLast(workoutId: sessionID, exerciseId: exerciseID, dayId: dayID?.kotlin,
                                    defaultWeightKg: defaultWeightKg)
+    }
+
+    /// Adds an exercise to the workout with the sets done the last time it was trained, not done
+    /// yet, as the plan editor starts it (`suggestedSets`). Never done, it gets three like the day's
+    /// planned sets of it, or of 12 reps of `defaultWeightKg`. Returns the new sets' ids.
+    @discardableResult
+    static func addExercise(_ db: Database, sessionID: Int64, exerciseID: Int64, dayID: Int64?,
+                            defaultWeightKg: Double) throws -> [Int64] {
+        int64s(try db.core.addWorkoutExercise(workoutId: sessionID, exerciseId: exerciseID, dayId: dayID?.kotlin,
+                                              defaultWeightKg: defaultWeightKg))
+    }
+
+    /// Swaps an exercise for another in this workout only, as its ⋯ › Replace does: the new one
+    /// takes the sets left to do, with their types and planned sets, and its own last values. The
+    /// old one's done sets stay, and Finish asks whether the swap joins the day.
+    static func replaceExercise(_ db: Database, sessionID: Int64, exerciseID: Int64, with replacementID: Int64,
+                                dayID: Int64?, defaultWeightKg: Double) throws {
+        try db.core.replaceWorkoutExercise(workoutId: sessionID, exerciseId: exerciseID, replacementId: replacementID,
+                                           dayId: dayID?.kotlin, defaultWeightKg: defaultWeightKg)
     }
 
     static func deleteSet(_ db: Database, setID: Int64) throws {

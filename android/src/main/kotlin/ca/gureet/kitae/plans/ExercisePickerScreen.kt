@@ -48,7 +48,8 @@ const val RECENT_IN_PICKER = 5
 /**
  * Picks an exercise to add to a day (the iPhone's `ExercisePicker`): one done lately, or search by
  * name, best matches first, narrow it down by muscle, or make a new one, which is added straight
- * away. The day's own exercises are ticked and can't be added twice.
+ * away. The day's own exercises are ticked and can't be added twice. A workout's Replace opens it
+ * too, with its own [title] and the replaced exercise's muscle as [startMuscle].
  */
 @Composable
 fun ExercisePickerScreen(
@@ -60,9 +61,11 @@ fun ExercisePickerScreen(
     onBack: () -> Unit,
     onSaveExercise: suspend (ExerciseDraft) -> Long,
     modifier: Modifier = Modifier,
+    title: String? = null,
+    startMuscle: MuscleGroup? = null,
 ) {
     var search by rememberSaveable { mutableStateOf("") }
-    var muscle by rememberSaveable { mutableStateOf<MuscleGroup?>(null) }
+    var muscle by rememberSaveable { mutableStateOf(startMuscle) }
     var editing by remember { mutableStateOf<ExerciseDraft?>(null) }
     val exercises = list?.exercises.orEmpty()
     val results = remember(list, muscle, search) { list?.let { exerciseResults(it, muscle, search) } ?: ExerciseResults() }
@@ -81,7 +84,7 @@ fun ExercisePickerScreen(
         }
     }
     Column(modifier.fillMaxSize()) {
-        PageTopBar(onBack, title = stringResource(R.string.add_to, dayName)) {
+        PageTopBar(onBack, title = title ?: stringResource(R.string.add_to, dayName)) {
             IconButton(onClick = { editing = newDraft() }) { KamaeIcon(R.drawable.ic_add, stringResource(R.string.new_exercise)) }
         }
         SearchField(search, { search = it }, pluralStringResource(R.plurals.search_exercises, exercises.size, exercises.size), Modifier.padding(horizontal = 16.dp))

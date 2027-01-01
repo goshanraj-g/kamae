@@ -84,6 +84,12 @@ private struct FinishQuestions: ViewModifier {
     /// An empty workout has no day, so no plan to take sets out of or add them to.
     private var hasDay: Bool { workout?.dayID != nil }
 
+    /// Added to the day, an exercise swapped in takes the place of the one it replaced
+    /// (`Plans.applyWorkout`), so the question says so.
+    private var swapNote: String {
+        workout?.hasDoneSwaps == true ? " Exercises you swapped in take the place of the ones they replaced." : ""
+    }
+
     private var title: String {
         if nextDayName != nil { return "Workout in progress" }
         if case .addedSets = question { return "Keep the new sets?" }
@@ -109,9 +115,9 @@ private struct FinishQuestions: ViewModifier {
         case .unfinished(let count):
             parts.append("\(count) sets aren't done. Skipping them keeps \(dayName) as it is. Removing them also takes them out of the plan.")
         case .addedSets(1, _, _):
-            parts.append("You added 1 set. Add it to \(dayName) for next time?")
+            parts.append("You added 1 set. Add it to \(dayName) for next time?" + swapNote)
         case .addedSets(let count, _, _):
-            parts.append("You added \(count) sets. Add them to \(dayName) for next time?")
+            parts.append("You added \(count) sets. Add them to \(dayName) for next time?" + swapNote)
         case .confirm where nextDayName == nil:
             parts.append("Every set is done. Finish now, or cancel to add more exercises.")
         case .confirm:

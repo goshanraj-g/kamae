@@ -142,6 +142,11 @@ data class WorkoutState(
      * not each time a set changes (the iPhone's `Workout.lastTimes`).
      */
     val lastTimes: Map<Long, ExerciseSession?> = emptyMap(),
+    /**
+     * The day's exercises skipped with their ⋮ (the iPhone's `Workout.skipped`). Their sets stay
+     * not done for Finish to keep as skipped, but nothing waits for them. Kept while Kamae runs.
+     */
+    val skipped: Set<Long> = emptySet(),
 ) {
     val id: Long
         get() = workout.id
@@ -150,7 +155,7 @@ data class WorkoutState(
         get() = workout.dayId
 
     val progress: WorkoutProgress
-        get() = WorkoutProgress(exercises, hasDay = workout.dayId != null)
+        get() = WorkoutProgress(exercises, hasDay = workout.dayId != null, skipped = skipped)
 }
 
 /**
@@ -223,7 +228,14 @@ class AppModel(
             val same = state.workout?.takeIf { it.id == found.workout.id }
             val kept = same?.rest ?: container.rest.load(found.workout.id, clock())
             val exercises = workouts.exercises(found.workout.id, found.workout.dayId)
-            WorkoutState(found.workout, found.dayName, exercises, kept, lastTimes(found.workout.id, exercises, same?.lastTimes.orEmpty()))
+            WorkoutState(
+                found.workout,
+                found.dayName,
+                exercises,
+                kept,
+                lastTimes = lastTimes(found.workout.id, exercises, same?.lastTimes.orEmpty()),
+                skipped = same?.skipped.orEmpty(),
+            )
         }
         state = state.copy(
             loaded = true,
@@ -409,8 +421,10 @@ class AppModel(
     /** Ticks a set off, or unticks it. Ticking starts the rest, unless it was the last set. */
     override fun toggleDone(setId: Long) = launch {
         val workout = state.workout ?: return@launch
-        val set = workout.exercises.flatMap { it.sets }.firstOrNull { it.id == setId } ?: return@launch
+        val exercise = workout.exercises.firstOrNull { exercise -> exercise.sets.any { it.id == setId } } ?: return@launch
+        val set = exercise.sets.first { it.id == setId }
         val rest = workout.progress.restAfterTicking(setId, settings.value.defaultRestSeconds)
+        unskip(exercise.exercise.id)
         database.workouts().setDone(setId, !set.isDone)
         reloadWorkout()
         if (rest != null) changeRest { it.started(rest, clock()) }
@@ -425,14 +439,50 @@ class AppModel(
     /** Adds a set like the exercise's last one, as the + beside it does. */
     override fun addSet(exerciseId: Long) = launch {
         val workout = state.workout ?: return@launch
+        unskip(exerciseId)
         val defaultKg = if (settings.value.unit == WeightUnit.Pounds) WeightUnit.Pounds.toKilograms(45.0) else 20.0
         database.workouts().addSetLikeLast(workout.id, exerciseId, workout.dayId, defaultKg)
+        reloadWorkout()
+    }
+
+    /**
+     * Adds an exercise to the workout with the sets of the last time it was done, or three new
+     * ones when it never was, as Add exercise does (the iPhone's `Workout.addExercise`).
+     */
+    override fun addExercise(exerciseId: Long) = launch {
+        val workout = state.workout ?: return@launch
+        database.workouts().addExercise(workout.id, exerciseId, workout.dayId, settings.value.unit.defaultWeightKg)
         reloadWorkout()
     }
 
     override fun deleteSet(setId: Long) = launch {
         database.workouts().deleteSet(setId)
         reloadWorkout()
+    }
+
+    /**
+     * Swaps an exercise for another in this workout only, as its ⋮ › Replace does
+     * (`Workouts.replaceExercise`): the new one takes the sets left to do, with their types, and its
+     * own values from last time.
+     */
+    override fun replaceExercise(exerciseId: Long, replacementId: Long) = launch {
+        val workout = state.workout ?: return@launch
+        unskip(exerciseId)
+        database.workouts().replaceExercise(workout.id, exerciseId, replacementId, workout.dayId, settings.value.unit.defaultWeightKg)
+        reloadWorkout()
+    }
+
+    /** Skips one of the day's exercises for this workout, or brings it back. Its sets stay not done. */
+    override fun setSkipped(exerciseId: Long, skipped: Boolean) {
+        val workout = state.workout ?: return
+        val now = if (skipped) workout.skipped + exerciseId else workout.skipped - exerciseId
+        state = state.copy(workout = workout.copy(skipped = now))
+        syncRest()
+    }
+
+    private fun unskip(exerciseId: Long) {
+        val workout = state.workout ?: return
+        if (exerciseId in workout.skipped) state = state.copy(workout = workout.copy(skipped = workout.skipped - exerciseId))
     }
 
     /** Takes an exercise added during the workout out of it, with its sets, as its ⋮ does. */

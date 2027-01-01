@@ -102,6 +102,16 @@ interface WorkoutActions {
     fun toggleDone(setId: Long)
     fun updateSet(setId: Long, draft: SetDraft)
     fun addSet(exerciseId: Long)
+
+    /** Adds an exercise to the workout with the sets of the last time it was done. */
+    fun addExercise(exerciseId: Long)
+
+    /** Swaps an exercise for another in this workout only, the new one taking the sets left to do. */
+    fun replaceExercise(exerciseId: Long, replacementId: Long)
+
+    /** Skips one of the day's exercises for this workout, or brings it back. */
+    fun setSkipped(exerciseId: Long, skipped: Boolean)
+
     fun deleteSet(setId: Long)
 
     /** Takes an exercise added during the workout out of it, with its sets. */
@@ -211,6 +221,11 @@ fun WorkoutScreen(
                             focusManager.clearFocus()
                             noteFor = exercise.exercise
                         },
+                        isSkipped = exercise.exercise.id in workout.skipped,
+                        onReplace = {
+                            focusManager.clearFocus()
+                            onOpen(Route.ReplacePicker(exercise.exercise.id))
+                        },
                     )
                 }
                 item(key = "add") {
@@ -261,6 +276,7 @@ fun WorkoutScreen(
             onQuestion = { question = it },
             onFinish = actions::finish,
             hasDay = workout.dayId != null,
+            hasDoneSwaps = workout.progress.hasDoneSwaps,
         )
     }
     if (confirmDiscard) {
@@ -361,6 +377,8 @@ private fun ExerciseSection(
     note: String? = null,
     lastTime: ExerciseSession? = null,
     onNote: () -> Unit = {},
+    isSkipped: Boolean = false,
+    onReplace: () -> Unit = {},
 ) {
     val colors = kitaeColors
     var removing by remember { mutableStateOf(false) }
@@ -398,21 +416,47 @@ private fun ExerciseSection(
                 }
                 if (work != null) MuscleLine(work, Modifier.padding(start = 4.dp, end = 8.dp))
                 if (note != null) NoteRow(note, onClick = onNote, compact = true)
+                if (isSkipped) SkippedRow(exercise.sets.count { !it.isDone }, onClick = { actions.setSkipped(exercise.exercise.id, false) })
             }
-            // Exercises added during the workout can be taken out again; the day's are changed in the plan.
-            if (!exercise.isInDay) {
-                Box {
-                    var menuOpen by remember { mutableStateOf(false) }
-                    IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(48.dp)) {
-                        KamaeIcon(R.drawable.ic_more, stringResource(R.string.more_for, exercise.exercise.name), tint = colors.inkSoft)
-                    }
-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        DropdownMenuItem(
+            // Any exercise can be swapped for another in this workout. The day's can be skipped,
+            // and the ones added during the workout taken out again (the iPhone's `WorkoutView`).
+            Box {
+                var menuOpen by remember { mutableStateOf(false) }
+                IconButton(onClick = { menuOpen = true }, modifier = Modifier.size(48.dp)) {
+                    KamaeIcon(R.drawable.ic_more, stringResource(R.string.more_for, exercise.exercise.name), tint = colors.inkSoft)
+                }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.replace)) },
+                        leadingIcon = { KamaeIcon(R.drawable.ic_swap, null) },
+                        onClick = {
+                            menuOpen = false
+                            onReplace()
+                        },
+                    )
+                    when {
+                        !exercise.isInDay -> DropdownMenuItem(
                             text = { Text(stringResource(R.string.remove_from_workout), color = colors.error) },
                             leadingIcon = { KamaeIcon(R.drawable.ic_delete, null, tint = colors.error) },
                             onClick = {
                                 menuOpen = false
                                 removing = true
+                            },
+                        )
+                        isSkipped -> DropdownMenuItem(
+                            text = { Text(stringResource(R.string.dont_skip)) },
+                            leadingIcon = { KamaeIcon(R.drawable.ic_skip, null) },
+                            onClick = {
+                                menuOpen = false
+                                actions.setSkipped(exercise.exercise.id, false)
+                            },
+                        )
+                        else -> DropdownMenuItem(
+                            text = { Text(stringResource(R.string.skip_exercise)) },
+                            leadingIcon = { KamaeIcon(R.drawable.ic_skip, null) },
+                            onClick = {
+                                menuOpen = false
+                                actions.setSkipped(exercise.exercise.id, true)
                             },
                         )
                     }
@@ -427,6 +471,8 @@ private fun ExerciseSection(
         }
         val labels = setLabels(exercise.sets.map { SetType.fromStored(it.type) })
         exercise.sets.forEachIndexed { index, set ->
+            // A skipped exercise shows only what was done of it.
+            if (isSkipped && !set.isDone) return@forEachIndexed
             // Swiping a set away deletes it, as in the plan editor.
             key(set.id) {
                 Swipeable(onSwiped = { actions.deleteSet(set.id) }, shape = RoundedCornerShape(18.dp), background = colors.paper) {
@@ -548,6 +594,23 @@ private fun LastTimeLine(lastTime: ExerciseSession, exercise: Exercise, formatte
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
     )
+}
+
+/** Under a skipped exercise's name: how many of its sets are left for Finish to keep as skipped. Tapping it brings them back. */
+@Composable
+private fun SkippedRow(left: Int, onClick: () -> Unit) {
+    val colors = kitaeColors
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClickLabel = stringResource(R.string.brings_sets_back), role = Role.Button, onClick = onClick)
+            .padding(start = 4.dp, top = 2.dp, end = 8.dp, bottom = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        KamaeIcon(R.drawable.ic_skip, null, tint = colors.inkSoft, size = 16.dp)
+        Text(pluralStringResource(R.plurals.skipped_sets, left, left), color = colors.inkSoft, fontSize = 13.sp, lineHeight = 18.sp)
+    }
 }
 
 /** What an empty workout shows until it has an exercise. */

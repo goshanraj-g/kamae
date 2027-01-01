@@ -19,6 +19,8 @@ struct WorkoutView: View {
     @State private var addsExercise = false
     /// The exercise its ⋯ is asking to take out of the workout.
     @State private var removing: WorkoutExercise?
+    /// The exercise its ⋯ is swapping for another, for this workout only.
+    @State private var replacing: WorkoutExercise?
 
     var body: some View {
         NavigationStack {
@@ -86,6 +88,18 @@ struct WorkoutView: View {
             }
             .environment(model)
         }
+        // Replace starts on the old exercise's muscle.
+        .sheet(item: $replacing) { old in
+            ExercisePicker(
+                dayName: "this workout",
+                added: Set(workout.exercises.map(\.id)),
+                title: "Replace \(old.exercise.name)",
+                muscle: old.exercise.muscle
+            ) { exercise in
+                workout.replace(old.id, with: exercise.id)
+            }
+            .environment(model)
+        }
         .sensoryFeedback(.success, trigger: workout.doneCount) { old, new in new > old }
         .sensoryFeedback(.warning, trigger: workout.restsFinished)
         .task { await openDebugScreen() }
@@ -105,6 +119,9 @@ struct WorkoutView: View {
     private func exerciseSection(_ exercise: WorkoutExercise) -> some View {
         let labels = setLabels(for: exercise.sets.map(\.type))
         let lastTime = lastTimeLine(of: exercise)
+        // A skipped exercise shows only what was done of it.
+        let isSkipped = workout.skipped.contains(exercise.id)
+        let shown = Array(exercise.sets.enumerated()).filter { !isSkipped || $0.element.isDone }
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
@@ -158,25 +175,41 @@ struct WorkoutView: View {
                         .accessibilityLabel("Note: \(note)")
                         .accessibilityHint("Changes the note")
                     }
+                    if isSkipped {
+                        skippedLine(exercise)
+                    }
                 }
                 Spacer()
-                // Exercises added during the workout can be taken out again; the day's are
-                // changed in the plan.
-                if !exercise.isInDay {
-                    Menu {
+                // Any exercise can be swapped for another in this workout. The day's can be
+                // skipped, and the ones added during the workout taken out again.
+                Menu {
+                    Button("Replace", systemImage: "arrow.left.arrow.right") {
+                        focus = nil
+                        replacing = exercise
+                    }
+                    if !exercise.isInDay {
                         Button("Remove from workout", systemImage: "trash", role: .destructive) {
                             focus = nil
                             removing = exercise
                         }
-                    } label: {
-                        Image(systemName: "ellipsis")
-                            .font(.system(size: 17, weight: .bold))
-                            .foregroundStyle(.inkSoft)
-                            .frame(width: 44, height: 44)
-                            .contentShape(.rect)
+                    } else if isSkipped {
+                        Button("Don't skip", systemImage: "arrow.uturn.backward") {
+                            workout.setSkipped(exercise.id, false)
+                        }
+                    } else {
+                        Button("Skip", systemImage: "forward.end") {
+                            focus = nil
+                            workout.setSkipped(exercise.id, true)
+                        }
                     }
-                    .accessibilityLabel("More for \(exercise.exercise.name)")
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(.inkSoft)
+                        .frame(width: 44, height: 44)
+                        .contentShape(.rect)
                 }
+                .accessibilityLabel("More for \(exercise.exercise.name)")
                 Button {
                     focus = nil
                     workout.addSet(to: exercise.id)
@@ -194,7 +227,7 @@ struct WorkoutView: View {
             }
             .padding(.leading, 8)
 
-            ForEach(Array(exercise.sets.enumerated()), id: \.element.id) { index, set in
+            ForEach(shown, id: \.element.id) { index, set in
                 SetRow(
                     set: set,
                     label: labels[index],
@@ -230,11 +263,30 @@ struct WorkoutView: View {
         return (HistoryDates.dayAndMonth(last.date), sets)
     }
 
+    /// Under a skipped exercise's name: how many of its sets are left for Finish to keep as
+    /// skipped. Tapping it brings them back.
+    private func skippedLine(_ exercise: WorkoutExercise) -> some View {
+        let left = exercise.sets.filter { !$0.isDone }.count
+        return Button {
+            workout.setSkipped(exercise.id, false)
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Image(systemName: "forward.end")
+                Text(left == 1 ? "Skipped · 1 set" : "Skipped · \(left) sets")
+            }
+            .font(.footnote)
+            .foregroundStyle(.inkSoft)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Brings its sets back")
+    }
+
     /// What an empty workout shows until it has an exercise.
     private var emptyHint: some View {
         VStack(alignment: .leading, spacing: 6) {
             Caption(".empty workout")
-            Text("Add exercises as you go. Each starts with a set like the last time you did it.")
+            Text("Add exercises as you go. Each starts with the sets from the last time you did it.")
                 .font(.subheadline)
                 .foregroundStyle(.inkSoft)
         }
