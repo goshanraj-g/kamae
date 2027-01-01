@@ -47,6 +47,17 @@ class WorkoutProgress(val exercises: List<WorkoutExercise>, val hasDay: Boolean 
         return seconds.takeIf { it > 0 }
     }
 
+    /**
+     * Whether ticking the set [setId] again ends the rest that's going: it does when ticking that
+     * same set started the rest ([restStartedBy]) and the set is still done, so the tick is being
+     * taken back. [restStartedBy] is null when no rest is going, or when the one going wasn't
+     * started by a tick, as after Kamae was closed.
+     */
+    fun untickingEndsRest(setId: Long, restStartedBy: Long?): Boolean {
+        if (restStartedBy == null || restStartedBy != setId) return false
+        return exercises.any { exercise -> exercise.sets.any { it.id == setId && it.isDone } }
+    }
+
     /** A set to do next, with its exercise. */
     data class NextSet(val exercise: Exercise, val set: WorkoutSet)
 }

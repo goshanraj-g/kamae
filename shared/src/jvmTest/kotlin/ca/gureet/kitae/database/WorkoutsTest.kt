@@ -438,5 +438,19 @@ class WorkoutsTest : DatabaseFileTest() {
         assertFalse(workouts.restoreSet(taken))
         assertEquals(14, sets(id).size)
     }
+
+    @Test
+    fun untickingTheSetThatStartedTheRestEndsIt() = runBlocking {
+        val id = workouts.start(pushA.day.id, TODAY, TODAY * 86_400_000)
+        val (first, second) = workouts.exercises(id, pushA.day.id).first().sets
+        workouts.setDone(first.id, true)
+        val progress = WorkoutProgress(workouts.exercises(id, pushA.day.id))
+        assertTrue(progress.untickingEndsRest(first.id, restStartedBy = first.id))
+        // Not another set's rest, nor one that wasn't started by a tick.
+        assertFalse(progress.untickingEndsRest(first.id, restStartedBy = second.id))
+        assertFalse(progress.untickingEndsRest(first.id, restStartedBy = null))
+        // Ticking a set that isn't done starts a rest rather than ending one.
+        assertFalse(progress.untickingEndsRest(second.id, restStartedBy = second.id))
+    }
 }
 
