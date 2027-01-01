@@ -159,6 +159,19 @@ class ScreensTest {
     }
 
     @Test
+    fun aNewBestIsMarkedOnItsSet() {
+        show(Samples.emptyWorkoutDone.copy(workout = Samples.emptyWorkoutDone.workout!!.copy(bestSetIds = setOf(200))))
+        compose.onNodeWithText("new best").assertExists()
+        capture("workout-new-best")
+    }
+
+    @Test
+    fun aSetThatIsntABestHasNoMark() {
+        show(Samples.emptyWorkoutDone)
+        compose.onAllNodesWithText("new best").assertCountEquals(0)
+    }
+
+    @Test
     fun removingAnExerciseFromAnEmptyWorkout() {
         show(Samples.emptyWorkoutDone)
         compose.onNodeWithContentDescription("More for Incline Bench").performClick()

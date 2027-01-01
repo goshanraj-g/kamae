@@ -86,6 +86,7 @@
     <string name="set_options">Set %s options</string>
     <string name="mark_set_done">Mark set %s done</string>
     <string name="mark_set_not_done">Mark set %s not done</string>
+    <string name="new_best">new best</string>
     <string name="keyboard_done">Done</string>
     <string name="open_workout">Open the workout</string>
 

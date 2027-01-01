@@ -68,6 +68,8 @@ data class AppState(
     val isChoosingPlan: Boolean = false,
     /** Goes up each time a rest runs out, so the screen can tap the phone. */
     val restsFinished: Int = 0,
+    /** Goes up each time ticking a set makes it a new best, so the workout can tap the phone. */
+    val bestsReached: Int = 0,
     /** Goes up each time what's saved is read again, so the pages read theirs again too. */
     val revision: Int = 0,
     val backup: BackupState = BackupState(),
@@ -134,6 +136,11 @@ data class WorkoutState(
     val dayName: String?,
     val exercises: List<WorkoutExercise>,
     val rest: RestTimer = RestTimer(),
+    /**
+     * The done sets that hold a new best so far, marked on their rows, as Finish will list them:
+     * each exercise's heaviest set, or least help, or estimated one-rep max.
+     */
+    val bestSetIds: Set<Long> = emptySet(),
 ) {
     val id: Long
         get() = workout.id
@@ -210,7 +217,8 @@ class AppModel(
         val active = workouts.active(today)
         val workout = active?.let { found ->
             val kept = state.workout?.takeIf { it.id == found.workout.id }?.rest ?: container.rest.load(found.workout.id, clock())
-            WorkoutState(found.workout, found.dayName, workouts.exercises(found.workout.id, found.workout.dayId), kept)
+            val exercises = workouts.exercises(found.workout.id, found.workout.dayId)
+            WorkoutState(found.workout, found.dayName, exercises, kept, database.exercises().bestSetIds(found.workout.id, exercises).toSet())
         }
         state = state.copy(
             loaded = true,
@@ -362,7 +370,8 @@ class AppModel(
     private suspend fun reloadWorkout() {
         val workout = state.workout ?: return
         val exercises = database.workouts().exercises(workout.id, workout.dayId)
-        state = state.copy(workout = state.workout?.copy(exercises = exercises))
+        val bests = database.exercises().bestSetIds(workout.id, exercises).toSet()
+        state = state.copy(workout = state.workout?.copy(exercises = exercises, bestSetIds = bests))
         syncRest()
     }
 
@@ -383,6 +392,9 @@ class AppModel(
         val rest = workout.progress.restAfterTicking(setId, settings.value.defaultRestSeconds)
         database.workouts().setDone(setId, !set.isDone)
         reloadWorkout()
+        if (!set.isDone && setId !in workout.bestSetIds && setId in state.workout?.bestSetIds.orEmpty()) {
+            state = state.copy(bestsReached = state.bestsReached + 1)
+        }
         if (rest != null) changeRest { it.started(rest, clock()) }
     }
 
