@@ -214,8 +214,9 @@ class AppModel(
         val history = database.history()
         val active = workouts.active(today)
         val workout = active?.let { found ->
-            val kept = state.workout?.takeIf { it.id == found.workout.id }?.rest ?: container.rest.load(found.workout.id, clock())
-            WorkoutState(found.workout, found.dayName, workouts.exercises(found.workout.id, found.workout.dayId), kept)
+            val same = state.workout?.takeIf { it.id == found.workout.id }
+            val kept = same?.rest ?: container.rest.load(found.workout.id, clock())
+            WorkoutState(found.workout, found.dayName, workouts.exercises(found.workout.id, found.workout.dayId), kept, same?.skipped.orEmpty())
         }
         state = state.copy(
             loaded = true,
