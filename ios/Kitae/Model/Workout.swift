@@ -131,6 +131,17 @@ final class Workout: Identifiable {
         save { db in try Sessions.update(db, set: new) }
     }
 
+    /// The sets "All remaining" gives this set's weight to (`WorkoutProgress.remainingLike`): its
+    /// exercise's sets after it that aren't done and are of its type. None for a warm-up.
+    func remainingLike(_ id: WorkoutSet.ID) -> [WorkoutSet] {
+        progress.remainingLike(setId: id).map { WorkoutSet($0) }
+    }
+
+    /// Gives a set's weight to the sets `remainingLike` lists, as "All remaining" does.
+    func copyWeightToRemaining(_ id: WorkoutSet.ID) {
+        save { db in _ = try Sessions.copyWeightToRemaining(db, setID: id) }
+    }
+
     /// Ticks a set off, or unticks it. Ticking starts the rest timer, unless it was the last set.
     /// Unticking the set whose tick started the rest that's going ends that rest, as a tick
     /// taken back (`WorkoutProgress.untickingEndsRest`).

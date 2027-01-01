@@ -19,6 +19,9 @@ struct WorkoutView: View {
     @State private var addsExercise = false
     /// The exercise its ⋯ is asking to take out of the workout.
     @State private var removing: WorkoutExercise?
+    /// The set whose weight was changed last, which the keyboard bar offers to give to the
+    /// remaining sets.
+    @State private var changedWeight: WorkoutSet.ID?
 
     var body: some View {
         NavigationStack {
@@ -195,7 +198,10 @@ struct WorkoutView: View {
                     formatter: model.weightFormatter,
                     focus: $focus,
                     onReps: { reps in workout.update(set.id) { $0.reps = reps } },
-                    onWeight: { kg in workout.update(set.id) { $0.weightKg = kg } },
+                    onWeight: { kg in
+                        workout.update(set.id) { $0.weightKg = kg }
+                        changedWeight = set.id
+                    },
                     onToggleDone: {
                         focus = nil
                         workout.toggleDone(set.id)
@@ -343,8 +349,20 @@ struct WorkoutView: View {
         }
     }
 
-    /// Steps for the field being typed in, and Done, just above the keyboard.
+    /// Steps for the field being typed in, and Done, just above the keyboard. Once a weight is
+    /// changed, All remaining above them gives it to the exercise's sets still to do.
     private var keyboardBar: some View {
+        VStack(alignment: .trailing, spacing: 8) {
+            if case .weight(let id)? = typing, offersAllRemaining(id) {
+                allRemainingButton(id)
+            }
+            keyboardSteps
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+    }
+
+    private var keyboardSteps: some View {
         HStack(spacing: 8) {
             HStack(spacing: 0) {
                 switch typing {
@@ -381,8 +399,32 @@ struct WorkoutView: View {
             .buttonStyle(.plain)
             .glassEffect(.regular.interactive(), in: .capsule)
         }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 8)
+    }
+
+    /// Whether All remaining would change anything: the set's weight was just changed, and a set
+    /// it would go to has another weight.
+    private func offersAllRemaining(_ id: WorkoutSet.ID) -> Bool {
+        guard changedWeight == id, let set = workout.set(id) else { return false }
+        return workout.remainingLike(id).contains { abs($0.weightKg - set.weightKg) >= 0.0001 }
+    }
+
+    /// Gives the set's weight to its exercise's sets still to do of its type
+    /// (`WorkoutScreen.kt`'s `KeyboardBar` on Android).
+    private func allRemainingButton(_ id: WorkoutSet.ID) -> some View {
+        Button {
+            workout.copyWeightToRemaining(id)
+        } label: {
+            Label("All remaining", systemImage: "arrow.down.to.line")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.olive)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 44)
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: .capsule)
+        .accessibilityLabel("Use this weight for the remaining sets")
+        .accessibilityHint("Sets already done and warm-ups keep theirs")
     }
 
     private func stepButton(_ title: String, action: @escaping () -> Void) -> some View {
@@ -406,6 +448,7 @@ struct WorkoutView: View {
 
     private func changeWeight(_ id: WorkoutSet.ID, by step: Double) {
         let unit = model.weightFormatter.unit
+        changedWeight = id
         workout.update(id) { set in
             let shown = unit.fromKilograms(set.weightKg)
             set.weightKg = unit.toKilograms(max(shown + step, 0))

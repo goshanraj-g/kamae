@@ -128,6 +128,13 @@ nonisolated enum Sessions {
         try db.core.takeSet(setId: setID)
     }
 
+    /// Gives a set's weight to its exercise's undone sets of its type after it, as "All remaining"
+    /// does, and returns how many changed. Done sets and warm-ups keep theirs.
+    @discardableResult
+    static func copyWeightToRemaining(_ db: Database, setID: Int64) throws -> Int {
+        Int(try db.core.copyWeightToRemaining(setId: setID))
+    }
+
     /// Puts back a set `takeSet` deleted, with its id, place, values and done state, as Undo
     /// does. False, changing nothing, once the workout is finished or the set is back already.
     @discardableResult

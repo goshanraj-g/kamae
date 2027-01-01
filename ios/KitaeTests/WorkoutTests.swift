@@ -493,6 +493,23 @@ struct AppModelTests {
         #expect(workout.rest.isActive == false)
     }
 
+    @Test func allRemainingGivesTheWeightToTheSetsStillToDo() throws {
+        let day = try #require(model.selectedDay)
+        model.startWorkout(day)
+        let workout = try #require(model.workout)
+        let exerciseID = try #require(workout.exercises.first?.id)
+        let sets = try #require(workout.exercises.first?.sets)
+        workout.toggleDone(sets[1].id)
+        workout.update(sets[0].id) { $0.weightKg = 30 }
+        #expect(workout.remainingLike(sets[0].id).map(\.id) == [sets[2].id])
+
+        workout.copyWeightToRemaining(sets[0].id)
+        let after = try #require(workout.exercises.first { $0.id == exerciseID }?.sets)
+        // The done set keeps what was lifted.
+        #expect(after.map(\.weightKg) == [30, sets[1].weightKg, 30])
+        #expect(workout.remainingLike(sets[0].id).allSatisfy { $0.weightKg == 30 })
+    }
+
     @Test func discardingKeepsTheSameDayUpNext() throws {
         let day = try #require(model.selectedDay)
         model.startWorkout(day)
