@@ -142,6 +142,14 @@ object Samples {
             sets(exercises[4], Triple(12, 25.0, false), Triple(12, 25.0, false), Triple(12, 25.0, false)),
         ),
         RestTimer(endsAt = NOW + 91_000, total = 120_000),
+        // Last time was Push B, three days ago; chest fly is new.
+        lastTimes = mapOf(
+            1L to ExerciseSession(5, 20_733, "Push B", listOf(SetDraft(10, 57.5), SetDraft(10, 57.5), SetDraft(8, 57.5))),
+            2L to null,
+            3L to ExerciseSession(5, 20_733, "Push B", List(3) { SetDraft(12, 0.0) }),
+            4L to ExerciseSession(5, 20_733, "Push B", List(3) { SetDraft(12, 15.0) }),
+            5L to ExerciseSession(5, 20_733, "Push B", listOf(SetDraft(12, 25.0), SetDraft(10, 22.5))),
+        ),
     )
 
     val inProgress = today.copy(workout = workout, isWorkoutPresented = true)

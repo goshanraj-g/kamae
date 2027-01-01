@@ -19,6 +19,7 @@ import ca.gureet.kitae.database.DoneSet
 import ca.gureet.kitae.database.EpochDay
 import ca.gureet.kitae.database.ExerciseDraft
 import ca.gureet.kitae.database.ExerciseSearch
+import ca.gureet.kitae.database.ExerciseSession
 import ca.gureet.kitae.database.FinishMode
 import ca.gureet.kitae.database.PlanSummary
 import ca.gureet.kitae.database.PlanWithDays
@@ -135,6 +136,12 @@ data class WorkoutState(
     val dayName: String?,
     val exercises: List<WorkoutExercise>,
     val rest: RestTimer = RestTimer(),
+    /**
+     * What each exercise was the last time it was done, in another workout, by exercise: null for
+     * one done for the first time. It's read when the workout opens and when an exercise joins it,
+     * not each time a set changes (the iPhone's `Workout.lastTimes`).
+     */
+    val lastTimes: Map<Long, ExerciseSession?> = emptyMap(),
 ) {
     val id: Long
         get() = workout.id
@@ -213,8 +220,10 @@ class AppModel(
         val history = database.history()
         val active = workouts.active(today)
         val workout = active?.let { found ->
-            val kept = state.workout?.takeIf { it.id == found.workout.id }?.rest ?: container.rest.load(found.workout.id, clock())
-            WorkoutState(found.workout, found.dayName, workouts.exercises(found.workout.id, found.workout.dayId), kept)
+            val same = state.workout?.takeIf { it.id == found.workout.id }
+            val kept = same?.rest ?: container.rest.load(found.workout.id, clock())
+            val exercises = workouts.exercises(found.workout.id, found.workout.dayId)
+            WorkoutState(found.workout, found.dayName, exercises, kept, lastTimes(found.workout.id, exercises, same?.lastTimes.orEmpty()))
         }
         state = state.copy(
             loaded = true,
@@ -366,8 +375,25 @@ class AppModel(
     private suspend fun reloadWorkout() {
         val workout = state.workout ?: return
         val exercises = database.workouts().exercises(workout.id, workout.dayId)
-        state = state.copy(workout = state.workout?.copy(exercises = exercises))
+        val lastTimes = lastTimes(workout.id, exercises, workout.lastTimes)
+        state = state.copy(workout = state.workout?.copy(exercises = exercises, lastTimes = lastTimes))
         syncRest()
+    }
+
+    /**
+     * What the workout's exercises were last time, read only for the ones [known] doesn't have
+     * yet: all of them as it opens, then any that join it, so saving a set reads nothing more.
+     * The iPhone's `Workout` does the same.
+     */
+    private suspend fun lastTimes(
+        workoutId: Long,
+        exercises: List<WorkoutExercise>,
+        known: Map<Long, ExerciseSession?>,
+    ): Map<Long, ExerciseSession?> {
+        val missing = exercises.map { it.exercise.id }.filter { it !in known }
+        if (missing.isEmpty()) return known
+        val found = database.exercises().lastTimes(missing, workoutId)
+        return known + missing.associateWith { found[it] }
     }
 
     /** Keeps the rest notification showing the rest going, with the sets done and the next one. */

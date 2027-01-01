@@ -344,6 +344,11 @@ class IPhoneDatabase(private val path: String, seed: String) {
     @Throws(Exception::class)
     fun lastSessions(): Map<Long, ExerciseSession> = blocking { database.exercises().lastSessions() }
 
+    /** What each of [exerciseIds] was the last time it was done, in a finished workout but [workoutId]. */
+    @Throws(Exception::class)
+    fun lastTimes(exerciseIds: List<Long>, workoutId: Long): Map<Long, ExerciseSession> =
+        blocking { database.exercises().lastTimes(exerciseIds, workoutId) }
+
     // Stats
 
     @Throws(Exception::class)

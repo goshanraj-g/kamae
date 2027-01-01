@@ -41,6 +41,11 @@ final class Workout: Identifiable {
     let dayName: String
     let startedAt: Date
     private(set) var exercises: [WorkoutExercise]
+    /// What each exercise was the last time it was done, in another workout, by exercise. It's
+    /// read when the workout opens and when an exercise joins it, not each time a set changes.
+    private(set) var lastTimes: [Int64: ExerciseSession] = [:]
+    /// The exercises `lastTimes` has been read for, done before or not.
+    @ObservationIgnored private var lastTimesRead: Set<Int64> = []
     /// The shared module's count of the same sets (`WorkoutProgress.kt`), read with them.
     @ObservationIgnored private var progress: KitaeCore.WorkoutProgress
     private(set) var rest = RestTimer()
@@ -85,6 +90,7 @@ final class Workout: Identifiable {
             rest = saved
             scheduleRestEnd()
         }
+        readLastTimes()
     }
 
     var setCount: Int { Int(progress.setCount) }
@@ -180,7 +186,27 @@ final class Workout: Identifiable {
             Self.log.error("Couldn't save the workout: \(error.localizedDescription, privacy: .public)")
             assertionFailure("Couldn't save the workout: \(error)")
         }
+        readLastTimes()
         onChange?()
+    }
+
+    /// Reads what the exercises were last time, for the ones it hasn't been read for yet: all of
+    /// them as the workout opens, then any that join it. Kitae for Android's `AppModel` does the
+    /// same.
+    private func readLastTimes() {
+        let missing = exercises.map(\.id).filter { !lastTimesRead.contains($0) }
+        guard !missing.isEmpty else { return }
+        let sessionID = id
+        do {
+            let found = try database.read { db in
+                try Exercises.lastTimes(db, exerciseIDs: missing, sessionID: sessionID)
+            }
+            lastTimes.merge(found) { _, new in new }
+            lastTimesRead.formUnion(missing)
+        } catch {
+            // The line just doesn't show.
+            Self.log.error("Couldn't read the last times: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     // MARK: Rest timer

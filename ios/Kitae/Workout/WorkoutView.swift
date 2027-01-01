@@ -104,22 +104,35 @@ struct WorkoutView: View {
 
     private func exerciseSection(_ exercise: WorkoutExercise) -> some View {
         let labels = setLabels(for: exercise.sets.map(\.type))
+        let lastTime = lastTimeLine(of: exercise)
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
+                    // The name, and under it what it was last time, open the exercise's page.
                     NavigationLink(value: AppRoute.exercise(exercise.id)) {
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text(exercise.exercise.name)
-                                .font(.kitaeDisplay(26, relativeTo: .title2))
-                                .foregroundStyle(.olive)
-                                .multilineTextAlignment(.leading)
-                            Image(systemName: "chevron.forward")
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(.inkFaint)
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                Text(exercise.exercise.name)
+                                    .font(.kitaeDisplay(26, relativeTo: .title2))
+                                    .foregroundStyle(.olive)
+                                    .multilineTextAlignment(.leading)
+                                Image(systemName: "chevron.forward")
+                                    .font(.system(size: 12, weight: .bold))
+                                    .foregroundStyle(.inkFaint)
+                            }
+                            if let lastTime {
+                                Text("Last · \(lastTime.date) · \(lastTime.sets)")
+                                    .font(.kitaeMono(12, relativeTo: .caption))
+                                    .foregroundStyle(.inkSoft)
+                                    .multilineTextAlignment(.leading)
+                                    .lineLimit(2)
+                            }
                         }
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(exercise.exercise.name)
+                    .accessibilityValue(lastTime.map { "Last time \($0.date): \($0.sets)" } ?? "")
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityHint("Shows how to do it and how it's gone")
                     if let work = ExerciseMuscles.work(for: exercise.exercise) {
@@ -206,6 +219,15 @@ struct WorkoutView: View {
                 }
             }
         }
+    }
+
+    /// What the exercise was the last time it was done, in another workout: its day, like
+    /// "Dec 24", and its sets, like "3 × 8 · 80.0 kg". nil the first time it's done.
+    private func lastTimeLine(of exercise: WorkoutExercise) -> (date: String, sets: String)? {
+        guard let last = workout.lastTimes[exercise.id], !last.sets.isEmpty else { return nil }
+        let sets = model.weightFormatter.setsSummary(last.sets, isIsometric: exercise.exercise.isIsometric,
+                                                     usesWeight: exercise.exercise.usesWeight)
+        return (HistoryDates.dayAndMonth(last.date), sets)
     }
 
     /// What an empty workout shows until it has an exercise.

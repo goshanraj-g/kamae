@@ -156,6 +156,8 @@ class ScreensTest {
         assertEquals(listOf("pauseRest", "addRest 15", "toggleDone 106"), actions.calls)
         // The day's exercises are changed in the plan, so they have no ⋮ to take them out.
         compose.onAllNodesWithContentDescription("More for Incline Bench").assertCountEquals(0)
+        // What the exercise was last time, on any day, under its name.
+        compose.onNodeWithText("Last · Oct 7 · 57.5 kg × 10, 10, 8").assertExists()
     }
 
     @Test
