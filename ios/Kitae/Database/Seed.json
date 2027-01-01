@@ -157,7 +157,7 @@
    "id": 18,
    "key": "dumbbell-lunges",
    "name": "Lunges",
-   "target": "Glutes",
+   "target": "Quads",
    "isIsometric": false,
    "usesWeight": true,
    "instructions": "Stand tall, holding dumbbells at your sides if you want extra weight.\nStep forward with one leg and lower until both knees are bent to about 90 degrees.\nPush off your front foot to come back to standing.\nSwitch legs each rep, keeping your torso upright and your front knee over your foot."
@@ -418,7 +418,7 @@
    "id": 47,
    "key": "barbell-deadlift",
    "name": "Deadlift",
-   "target": "UpperBack",
+   "target": "Glutes",
    "isIsometric": false,
    "usesWeight": true,
    "instructions": "Stand with your feet hip-width apart and the bar over the middle of your feet.\nHinge down and grip the bar just outside your legs, then bend your knees until your shins touch it. Keep your back flat and chest up.\nBrace your core and stand up by pushing the floor away, keeping the bar close to your legs.\nFinish standing tall with your hips and knees straight, then lower the bar the same way."

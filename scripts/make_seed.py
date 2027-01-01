@@ -112,6 +112,13 @@ NAMES = {
     "behind-the-back-cable-curls": "Bayesian Curls",
 }
 
+# Starter exercises Kitae files under another muscle group than Kitae for Android's database, by
+# key. `ExerciseLibrary.formerTargets` in the shared module moves them in existing databases.
+TARGETS = {
+    "barbell-deadlift": "Glutes",
+    "dumbbell-lunges": "Quads",
+}
+
 
 def main() -> None:
     if len(sys.argv) != 2:
@@ -125,7 +132,7 @@ def main() -> None:
             "id": row["id"],
             "key": KEYS[row["id"]],
             "name": NAMES.get(KEYS[row["id"]], row["name"]),
-            "target": row["target"],
+            "target": TARGETS.get(KEYS[row["id"]], row["target"]),
             "isIsometric": bool(row["isIsometric"]),
             "usesWeight": KEYS[row["id"]] not in WEIGHTLESS,
         }

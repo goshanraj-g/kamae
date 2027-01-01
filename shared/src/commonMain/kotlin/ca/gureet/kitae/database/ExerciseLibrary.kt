@@ -95,9 +95,14 @@ internal object ExerciseLibrary {
 
     /**
      * Kitae's exercises that were filed under another muscle group, by library key: the groups
-     * ([Exercise.target]) they had before. None yet.
+     * ([Exercise.target]) they had before. Up to 1.0 (7) and Android 0.9.4, Deadlift was under
+     * UpperBack, though it mainly works the glutes and lower back, and Lunges were under Glutes,
+     * where every other lunge and split squat is under Quads.
      */
-    val formerTargets: Map<String, List<String>> = emptyMap()
+    val formerTargets: Map<String, List<String>> = mapOf(
+        "barbell-deadlift" to listOf("UpperBack"),
+        "dumbbell-lunges" to listOf("Glutes"),
+    )
 
     /** Kitae's exercises whose instructions were corrected, by library key: the ones they had before. None yet. */
     val formerInstructions: Map<String, List<String>> = emptyMap()

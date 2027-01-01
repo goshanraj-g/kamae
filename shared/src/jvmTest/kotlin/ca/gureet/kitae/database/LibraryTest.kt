@@ -231,6 +231,21 @@ class LibraryTest : DatabaseFileTest() {
         again.close()
     }
 
+    @Test
+    fun deadliftAndLungesMoveToTheirMuscleGroups() = runBlocking {
+        val database = open()
+        assertEquals("Glutes", database.details("Deadlift").first)
+        assertEquals("Quads", database.details("Lunges").first)
+        // A database from before the move, where someone filed Lunges under Hamstrings themselves.
+        database.change("UPDATE exercises SET target = 'UpperBack' WHERE libraryKey = 'barbell-deadlift'")
+        database.change("UPDATE exercises SET target = 'Hamstrings' WHERE libraryKey = 'dumbbell-lunges'")
+        database.close()
+        val again = open()
+        assertEquals("Glutes", again.details("Deadlift").first)
+        assertEquals("Hamstrings", again.details("Lunges").first)
+        again.close()
+    }
+
     private companion object {
         const val VERSION_10_HASH = "a8dd8c0661148678f11cce771546f37e"
     }
