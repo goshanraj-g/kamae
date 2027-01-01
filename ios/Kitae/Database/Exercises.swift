@@ -72,7 +72,7 @@ nonisolated struct ExerciseProgress: Hashable, Sendable {
         case best, estimatedMax
 
         var core: KitaeCore.ExerciseProgress.Metric {
-            self == .estimatedMax ? KitaeCore.ExerciseProgress.Metric.estimatedMax : KitaeCore.ExerciseProgress.Metric.best
+            KitaeCore.ExerciseProgress.Companion.shared.metricNamed(name: self == .estimatedMax ? "EstimatedMax" : "Best")
         }
 
         init(_ metric: KitaeCore.ExerciseProgress.Metric) {
@@ -85,13 +85,14 @@ nonisolated struct ExerciseProgress: Hashable, Sendable {
         case oneMonth, threeMonths, sixMonths, oneYear, all
 
         var core: KitaeCore.ExerciseProgress.Range {
-            switch self {
-            case .oneMonth: KitaeCore.ExerciseProgress.Range.oneMonth
-            case .threeMonths: KitaeCore.ExerciseProgress.Range.threeMonths
-            case .sixMonths: KitaeCore.ExerciseProgress.Range.sixMonths
-            case .oneYear: KitaeCore.ExerciseProgress.Range.oneYear
-            case .all: KitaeCore.ExerciseProgress.Range.all
+            let name = switch self {
+            case .oneMonth: "OneMonth"
+            case .threeMonths: "ThreeMonths"
+            case .sixMonths: "SixMonths"
+            case .oneYear: "OneYear"
+            case .all: "All"
             }
+            return KitaeCore.ExerciseProgress.Companion.shared.rangeNamed(name: name)
         }
 
         init(_ range: KitaeCore.ExerciseProgress.Range) {

@@ -159,7 +159,7 @@ nonisolated enum Sessions {
     /// does, and returns how many changed. Done sets and warm-ups keep theirs.
     @discardableResult
     static func copyWeightToRemaining(_ db: Database, setID: Int64) throws -> Int {
-        Int(try db.core.copyWeightToRemaining(setId: setID))
+        Int(try db.core.doCopyWeightToRemaining(setId: setID))
     }
 
     /// Puts back a set `takeSet` deleted, with its id, place, values and done state, as Undo

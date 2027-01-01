@@ -500,6 +500,12 @@ class ExerciseProgress(
         /** The most points the chart draws, so a year or more stays readable. */
         const val MAX_POINTS = 30
 
+        /** The metric called [name], like "EstimatedMax", for Swift, which can't name it. */
+        fun metricNamed(name: String): Metric = Metric.valueOf(name)
+
+        /** The range called [name], like "OneMonth", for Swift, which can't name it. */
+        fun rangeNamed(name: String): Range = Range.valueOf(name)
+
         /**
          * [points] (oldest first) as the chart draws them: as they are when there are at most
          * [MAX_POINTS], or else the best of each stretch of whole weeks from the first, one week
