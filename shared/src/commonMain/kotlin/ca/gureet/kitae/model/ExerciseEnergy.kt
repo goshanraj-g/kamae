@@ -314,6 +314,20 @@ data class ExerciseEnergy(
         "dragon-flags" to ExerciseEnergy(perKilogram = CORE * 1.6, bodyShare = 0.6), // Dragon Flags
         "l-sit" to ExerciseEnergy(perKilogram = 0.0, bodyShare = 0.0, holdMETs = 3.5), // L-Sit
         "copenhagen-plank" to ExerciseEnergy(perKilogram = 0.0, bodyShare = 0.0, sides = 2.0, holdMETs = 3.0), // Copenhagen Plank
+        // The third batch, each costed like its closest sibling. Plate-loaded machines count the plates
+        // loaded once, like T-Bar Rows; the reverse hack squat's sled is a hack squat's.
+        "cable-behind-the-back-lateral-raises" to ExerciseEnergy(perKilogram = RAISE, bodyShare = 0.015, sides = 2.0), // Behind-the-Back Cable Lateral Raises
+        "cable-y-raises" to ExerciseEnergy(perKilogram = RAISE, bodyShare = 0.03, loadFactor = 2.0), // Cable Y-Raises
+        "cable-cross-body-tricep-extensions" to ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.02, loadFactor = 2.0), // Cross-Body Cable Tricep Extensions
+        "cable-v-bar-pushdowns" to ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.02), // V-Bar Tricep Pushdowns
+        "cable-preacher-curls" to ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.02), // Cable Preacher Curls
+        "chest-supported-t-bar-rows" to ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.05), // Chest-Supported T-Bar Rows
+        "machine-iso-lateral-rows" to ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.05), // Iso-Lateral Machine Rows
+        // The sled runs level, so the stack's weight counts in full and the body is barely lifted.
+        "machine-horizontal-leg-press" to ExerciseEnergy(perKilogram = SQUAT, bodyShare = 0.05), // Horizontal Leg Press
+        "smith-machine-romanian-deadlift" to ExerciseEnergy(perKilogram = HINGE, bodyShare = 0.55), // Smith Machine Romanian Deadlift
+        "machine-reverse-hack-squats" to ExerciseEnergy(perKilogram = SQUAT, bodyShare = 0.7, loadFactor = 0.7), // Reverse Hack Squats
+        "cable-external-rotations" to ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.0, sides = 2.0), // Cable External Rotations
         )
 
         /**

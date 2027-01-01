@@ -372,6 +372,20 @@ const EXERCISES = {
     'dragon-flags': ['Dragon Flags', 'abs', 'obliques lowerBack'],
     'l-sit': ['L-Sit', 'abs', 'quads triceps'],
     'copenhagen-plank': ['Copenhagen Plank', 'adductors obliques', 'abs'],
+
+    // The third batch: cable and machine exercises the library lacked. Cable External Rotations
+    // work the rotator cuff, which the map lacks; the rear delts are its nearest shape.
+    'cable-behind-the-back-lateral-raises': ['Behind-the-Back Cable Lateral Raises', 'sideDelts', 'frontDelts traps'],
+    'cable-y-raises': ['Cable Y-Raises', 'sideDelts frontDelts traps', 'upperBack rearDelts'],
+    'cable-cross-body-tricep-extensions': ['Cross-Body Cable Tricep Extensions', 'triceps', ''],
+    'cable-v-bar-pushdowns': ['V-Bar Tricep Pushdowns', 'triceps', ''],
+    'cable-preacher-curls': ['Cable Preacher Curls', 'biceps', 'forearms'],
+    'chest-supported-t-bar-rows': ['Chest-Supported T-Bar Rows', 'upperBack lats', 'traps rearDelts biceps'],
+    'machine-iso-lateral-rows': ['Iso-Lateral Machine Rows', 'upperBack lats', 'traps rearDelts biceps'],
+    'machine-horizontal-leg-press': ['Horizontal Leg Press', 'quads', 'glutes adductors'],
+    'smith-machine-romanian-deadlift': ['Smith Machine Romanian Deadlift', 'hamstrings glutes', 'lowerBack forearms'],
+    'machine-reverse-hack-squats': ['Reverse Hack Squats', 'quads glutes', 'hamstrings adductors'],
+    'cable-external-rotations': ['Cable External Rotations', 'rearDelts', ''],
 };
 
 const MUSCLES = [...new Set([...Object.keys(front), ...Object.keys(back)])];
