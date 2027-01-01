@@ -153,6 +153,45 @@ struct SessionTests {
         #expect(rows.filter { $0["isCompleted"] as Bool }.count == 1)
     }
 
+    @Test func lastTimeIsTheNewestFinishedWorkoutOfAnyDay() throws {
+        let bench = pushA.exercises[0].exercise
+        let older = try start(pushA, on: Self.today - 7)
+        var set = try #require(try exercises(older, pushA).first?.sets.first)
+        set.reps = 8
+        set.weightKg = 80
+        try database.write { db in
+            try Sessions.update(db, set: set)
+            try Sessions.setDone(db, setID: set.id, isDone: true)
+            try Sessions.finish(db, sessionID: older, mode: .keepSkipped, addNewSets: false, now: Self.now)
+        }
+        // Bench again since, in an empty workout, after a warm-up.
+        let dayless = try database.write { db in try Sessions.startEmpty(db, today: Self.today - 3, now: Self.now) }
+        try database.write { db in
+            for draft in [SetDraft(reps: 12, weightKg: 40, type: .warmup), SetDraft(reps: 8, weightKg: 82.5), SetDraft(reps: 7, weightKg: 82.5)] {
+                let id = try Sessions.addSet(db, sessionID: dayless, exerciseID: bench.id, set: draft)
+                try Sessions.setDone(db, setID: id, isDone: true)
+            }
+            try Sessions.finish(db, sessionID: dayless, mode: .keepSkipped, addNewSets: false, now: Self.now)
+        }
+
+        // Today's workout isn't its own last time, and the day's other exercises weren't done before.
+        let today = try start(pushA)
+        let last = try database.read { db in
+            try Exercises.lastTimes(db, exerciseIDs: pushA.exercises.map(\.exercise.id), sessionID: today)
+        }
+        #expect(Array(last.keys) == [bench.id])
+        let found = try #require(last[bench.id])
+        #expect(found.id == dayless)
+        #expect(found.date == Self.today - 3)
+        #expect(found.dayName == nil)
+        #expect(found.sets == [SetDraft(reps: 8, weightKg: 82.5), SetDraft(reps: 7, weightKg: 82.5)])
+
+        let before = try database.read { db in try Exercises.lastTimes(db, exerciseIDs: [bench.id], sessionID: dayless) }
+        #expect(before[bench.id]?.id == older)
+        #expect(before[bench.id]?.dayName == "Push A")
+        #expect(before[bench.id]?.sets == [SetDraft(reps: 8, weightKg: 80)])
+    }
+
     @Test func removeFromPlanDropsWhatWasntDone() throws {
         let id = try start(pushA)
         let list = try exercises(id, pushA)
@@ -375,6 +414,35 @@ struct AppModelTests {
         workout.removeExercise(ids[0])
         #expect(workout.exercises.map(\.id) == [ids[1]])
         #expect(workout.setCount == 1)
+    }
+
+    @Test func aWorkoutKnowsWhatEachExerciseWasLastTime() throws {
+        let day = try #require(model.selectedDay)
+        model.startWorkout(day)
+        let first = try #require(model.workout)
+        #expect(first.lastTimes.isEmpty)
+        let bench = try #require(first.exercises.first)
+        for set in bench.sets {
+            first.update(set.id) { changed in
+                changed.reps = 8
+                changed.weightKg = 80
+            }
+            first.toggleDone(set.id)
+        }
+        model.finishWorkout(.keepSkipped, addNewSets: false)
+
+        // The next workout has none until bench joins it, as it would on another day.
+        model.startEmptyWorkout()
+        let next = try #require(model.workout)
+        #expect(next.lastTimes.isEmpty)
+        next.addExercise(bench.id)
+        let last = try #require(next.lastTimes[bench.id])
+        #expect(last.sets.count == 3)
+        let point = WeightFormatter(unit: .kilograms, decimals: .point)
+        #expect(point.setsSummary(last.sets, isIsometric: false) == "3 × 8 · 80.0 kg")
+        // Changing this workout's sets leaves last time as it was.
+        next.toggleDone(try #require(next.exercises.first?.sets.first?.id))
+        #expect(next.lastTimes[bench.id] == last)
     }
 
     @Test func aDaysExercisesStayInItsWorkout() throws {

@@ -137,6 +137,15 @@ nonisolated struct WeightFormatter: Sendable {
         return isIsometric ? amount : counted(reps, "rep", "reps")
     }
 
+    /// An exercise's sets as the line under it during a workout shows what it was last time:
+    /// "3 × 8 · 80.0 kg" when they're all the same, "80.0 kg × 8, 8, 7" when only the reps
+    /// change, "80.0 kg × 8, 75.0 kg × 8" when the weight does, and without weight "3 × 12" or
+    /// "12, 10, 9". Holds count seconds: "3 × 45s". The shared module writes it (`Weight.kt`),
+    /// as Kitae for Android does.
+    func setsSummary(_ sets: [SetDraft], isIsometric: Bool, usesWeight: Bool = true) -> String {
+        core.setsSummary(sets: sets.map(\.core), isIsometric: isIsometric, usesWeight: usesWeight)
+    }
+
     /// A body weight to a tenth, like "78.4 kg".
     func body(kilograms kg: Double) -> String {
         core.body(kilograms: kg)

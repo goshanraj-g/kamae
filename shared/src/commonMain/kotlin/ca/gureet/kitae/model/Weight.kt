@@ -2,6 +2,7 @@
 
 package ca.gureet.kitae.model
 
+import ca.gureet.kitae.database.SetDraft
 import kotlin.math.abs
 import kotlin.math.floor
 
@@ -91,6 +92,31 @@ class WeightFormatter(
         val fraction = hundredths % 100
         if (fraction % 10 == 0L) return "$whole$separator${fraction / 10}"
         return "$whole$separator${if (fraction < 10) "0" else ""}$fraction"
+    }
+
+    /**
+     * An exercise's sets as the line under it during a workout shows what it was last time:
+     * "3 × 8 · 80.0 kg" when they're all the same, "80.0 kg × 8, 8, 7" when only the reps change,
+     * and "80.0 kg × 8, 75.0 kg × 8" when the weight does. Without weight, or when the exercise
+     * doesn't use any ([usesWeight]), only the reps show: "3 × 12", or "12, 10, 9". An exercise
+     * that's held counts seconds: "3 × 45s". An assisted machine's weight is its help, shown as
+     * it's logged. The apps put the words around it.
+     */
+    fun setsSummary(sets: List<SetDraft>, isIsometric: Boolean, usesWeight: Boolean = true): String {
+        if (sets.isEmpty()) return ""
+        val amounts = sets.map { if (isIsometric) "${it.reps}s" else "${it.reps}" }
+        // Compared as they're written, so weights that show the same count as the same.
+        val weights = sets.map { set -> set.weightKg.takeIf { usesWeight && it > 0 }?.let { "${string(it)} ${unit.symbol}" } }
+        val pairs = amounts.zip(weights)
+        if (pairs.distinct().size == 1) {
+            val count = "${sets.size} × ${amounts.first()}"
+            return weights.first()?.let { "$count · $it" } ?: count
+        }
+        if (weights.distinct().size == 1) {
+            val reps = amounts.joinToString(", ")
+            return weights.first()?.let { "$it × $reps" } ?: reps
+        }
+        return pairs.joinToString(", ") { (amount, weight) -> weight?.let { "$it × $amount" } ?: amount }
     }
 
     /** A body weight to a tenth, like "78.4 kg". */

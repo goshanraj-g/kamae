@@ -276,6 +276,56 @@ class ExercisesTest : DatabaseFileTest() {
     }
 
     @Test
+    fun lastTimeIsTheNewestFinishedWorkoutOfAnyDay() = runBlocking {
+        val workouts = database.workouts()
+        val pushA = workout(TODAY - 7, listOf(SetDraft(reps = 8, weightKg = 80.0), SetDraft(reps = 8, weightKg = 80.0)))
+        // Bench again in an empty workout, as on another day, after a warm-up.
+        val dayless = workouts.startEmpty(TODAY - 3, (TODAY - 3) * 86_400_000)
+        for (draft in listOf(SetDraft(12, 40.0, SetType.Warmup), SetDraft(8, 82.5), SetDraft(7, 82.5))) {
+            workouts.setDone(workouts.addSet(dayless, benchId, draft), true)
+        }
+        // A set added but not done doesn't count.
+        workouts.addSet(dayless, benchId, SetDraft(6, 82.5))
+        workouts.finish(dayless, FinishMode.KeepSkipped, addNewSets = false, now = (TODAY - 3) * 86_400_000 + 3_600_000)
+
+        // Today's workout, going, with its first set done: it's the one the line is for.
+        val today = workouts.start(plan.days[0].day.id, TODAY, TODAY * 86_400_000)
+        workouts.setDone(workouts.exercises(today, plan.days[0].day.id).first().sets.first().id, true)
+
+        val neverDone = plan.days[0].exercises[1].exercise.id
+        val last = exercises.lastTimes(listOf(benchId, neverDone), today)
+        val bench = assertNotNull(last[benchId])
+        assertEquals(dayless, bench.id)
+        assertEquals(TODAY - 3, bench.date)
+        assertNull(bench.dayName)
+        // Without the warm-up, or the set that wasn't done.
+        assertEquals(listOf(SetDraft(8, 82.5), SetDraft(7, 82.5)), bench.sets)
+        assertNull(last[neverDone])
+        assertEquals(setOf(benchId), last.keys)
+
+        // From the empty workout, the one before it is Push A's.
+        val before = assertNotNull(exercises.lastTimes(listOf(benchId), dayless)[benchId])
+        assertEquals(pushA, before.id)
+        assertEquals("Push A", before.dayName)
+        assertEquals(listOf(8, 8), before.sets.map { it.reps })
+        assertTrue(exercises.lastTimes(emptyList(), today).isEmpty())
+    }
+
+    @Test
+    fun lastTimeLeavesOutWorkoutsWithOnlyWarmupsOrGoing() = runBlocking {
+        val workouts = database.workouts()
+        val done = workout(TODAY - 7, listOf(SetDraft(reps = 10, weightKg = 60.0)))
+        workout(TODAY - 5, listOf(SetDraft(reps = 15, weightKg = 30.0, type = SetType.Warmup)))
+        // A workout left going on another day, with a set done, isn't finished yet.
+        val going = workouts.start(plan.days[0].day.id, TODAY - 2, (TODAY - 2) * 86_400_000)
+        workouts.setDone(workouts.exercises(going, plan.days[0].day.id).first().sets.first().id, true)
+
+        val last = assertNotNull(exercises.lastTimes(listOf(benchId), workoutId = -1)[benchId])
+        assertEquals(done, last.id)
+        assertEquals(listOf(SetDraft(reps = 10, weightKg = 60.0)), last.sets)
+    }
+
+    @Test
     fun warmupsCountOnlyWhenNothingElseWasDone() {
         val warmups = ExerciseSession(
             id = 1,

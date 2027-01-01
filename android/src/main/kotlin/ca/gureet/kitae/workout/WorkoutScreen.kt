@@ -56,6 +56,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -68,6 +69,7 @@ import ca.gureet.kitae.app.Route
 import ca.gureet.kitae.app.WorkoutState
 import ca.gureet.kitae.database.EpochDay
 import ca.gureet.kitae.database.Exercise
+import ca.gureet.kitae.database.ExerciseSession
 import ca.gureet.kitae.database.FinishMode
 import ca.gureet.kitae.database.SetDraft
 import ca.gureet.kitae.database.SetType
@@ -79,6 +81,7 @@ import ca.gureet.kitae.model.AppSettings
 import ca.gureet.kitae.model.WeightFormatter
 import ca.gureet.kitae.muscles.MuscleLine
 import ca.gureet.kitae.muscles.MuscleWork
+import ca.gureet.kitae.ui.Dates
 import ca.gureet.kitae.ui.components.Hairline
 import ca.gureet.kitae.ui.components.Caption
 import ca.gureet.kitae.ui.components.ConfirmDialog
@@ -203,6 +206,7 @@ fun WorkoutScreen(
                         Modifier.widthIn(max = 600.dp),
                         work = library?.muscles?.work(exercise.exercise),
                         note = notes[exercise.exercise.id],
+                        lastTime = workout.lastTimes[exercise.exercise.id],
                         onNote = {
                             focusManager.clearFocus()
                             noteFor = exercise.exercise
@@ -355,6 +359,7 @@ private fun ExerciseSection(
     modifier: Modifier = Modifier,
     work: MuscleWork? = null,
     note: String? = null,
+    lastTime: ExerciseSession? = null,
     onNote: () -> Unit = {},
 ) {
     val colors = kitaeColors
@@ -370,23 +375,26 @@ private fun ExerciseSection(
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.Top) {
-            // The name, its muscles under it, then its note, which opens to change it.
+            // The name and what it was last time, which open its page, its muscles under them, then
+            // its note, which opens to change it.
             Column(Modifier.weight(1f).padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Row(
+                Column(
                     Modifier
                         .clip(RoundedCornerShape(12.dp))
                         .clickable(onClickLabel = stringResource(R.string.shows_exercise), role = Role.Button, onClick = onOpen)
                         .padding(start = 4.dp, top = 2.dp, end = 8.dp, bottom = 2.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Text(
-                        exercise.exercise.name,
-                        Modifier.weight(1f, fill = false).semantics { heading() },
-                        color = colors.olive,
-                        style = KitaeType.sectionTitle,
-                    )
-                    KamaeIcon(R.drawable.ic_chevron_forward, null, tint = colors.inkFaint, size = 16.dp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            exercise.exercise.name,
+                            Modifier.weight(1f, fill = false).semantics { heading() },
+                            color = colors.olive,
+                            style = KitaeType.sectionTitle,
+                        )
+                        KamaeIcon(R.drawable.ic_chevron_forward, null, tint = colors.inkFaint, size = 16.dp)
+                    }
+                    if (lastTime != null && lastTime.sets.isNotEmpty()) LastTimeLine(lastTime, exercise.exercise, formatter)
                 }
                 if (work != null) MuscleLine(work, Modifier.padding(start = 4.dp, end = 8.dp))
                 if (note != null) NoteRow(note, onClick = onNote, compact = true)
@@ -524,6 +532,22 @@ internal fun StepButton(text: String, onClick: () -> Unit) {
     Surface(onClick = onClick, shape = CircleShape, color = colors.field, contentColor = colors.ink) {
         Text(text, Modifier.padding(horizontal = 14.dp, vertical = 9.dp), style = KitaeType.step)
     }
+}
+
+/** What an exercise was the last time it was done: "Last · Dec 24 · 3 × 8 · 80.0 kg". */
+@Composable
+private fun LastTimeLine(lastTime: ExerciseSession, exercise: Exercise, formatter: WeightFormatter) {
+    val date = Dates.dayAndMonth(lastTime.date)
+    val sets = formatter.setsSummary(lastTime.sets, exercise.isIsometric, exercise.usesWeight)
+    val spoken = stringResource(R.string.last_time_spoken, date, sets)
+    Text(
+        stringResource(R.string.last_time, date, sets),
+        Modifier.semantics { contentDescription = spoken },
+        color = kitaeColors.inkSoft,
+        style = KitaeType.sectionCaption,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 /** What an empty workout shows until it has an exercise. */

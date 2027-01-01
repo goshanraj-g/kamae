@@ -2,6 +2,8 @@
 
 package ca.gureet.kitae.model
 
+import ca.gureet.kitae.database.SetDraft
+import ca.gureet.kitae.database.SetType
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -73,5 +75,48 @@ class WeightTest {
         assertEquals("18.5%", point.percent(18.46))
         assertEquals("18%", point.percent(18.04))
         assertEquals("18", point.tenthsOrWhole(18.0))
+    }
+
+    @Test
+    fun lastTimeGroupsSetsThatAreAllTheSame() {
+        val sets = List(3) { SetDraft(reps = 8, weightKg = 80.0) }
+        assertEquals("3 × 8 · 80.0 kg", point.setsSummary(sets, isIsometric = false))
+        assertEquals("1 × 8 · 80.0 kg", point.setsSummary(sets.take(1), isIsometric = false))
+        // Only the reps and weight count, not the sets' types or rests.
+        val mixedTypes = listOf(SetDraft(8, 80.0), SetDraft(8, 80.0, SetType.Failure, restSeconds = 60))
+        assertEquals("2 × 8 · 80.0 kg", point.setsSummary(mixedTypes, isIsometric = false))
+        assertEquals("", point.setsSummary(emptyList(), isIsometric = false))
+    }
+
+    @Test
+    fun lastTimeListsTheRepsAtOneWeight() {
+        val sets = listOf(SetDraft(8, 80.0), SetDraft(8, 80.0), SetDraft(7, 80.0))
+        assertEquals("80.0 kg × 8, 8, 7", point.setsSummary(sets, isIsometric = false))
+        assertEquals("80,0 kg × 8, 8, 7", WeightFormatter(decimals = DecimalStyle.Comma).setsSummary(sets, isIsometric = false))
+        val pounds = WeightFormatter(unit = WeightUnit.Pounds, decimals = DecimalStyle.Point)
+        val inPounds = listOf(SetDraft(5, 225 * WeightUnit.KILOGRAMS_PER_POUND), SetDraft(4, 225 * WeightUnit.KILOGRAMS_PER_POUND))
+        assertEquals("225.0 lb × 5, 4", pounds.setsSummary(inPounds, isIsometric = false))
+    }
+
+    @Test
+    fun lastTimeListsEachSetWhenTheWeightChanges() {
+        val sets = listOf(SetDraft(8, 80.0), SetDraft(8, 75.0))
+        assertEquals("80.0 kg × 8, 75.0 kg × 8", point.setsSummary(sets, isIsometric = false))
+        // A drop to no weight at all shows just the reps.
+        assertEquals("20.0 kg × 10, 12", point.setsSummary(listOf(SetDraft(10, 20.0), SetDraft(12, 0.0)), isIsometric = false))
+        // Weights that are written the same count as the same.
+        assertEquals("2 × 8 · 80.0 kg", point.setsSummary(listOf(SetDraft(8, 80.0), SetDraft(8, 80.001)), isIsometric = false))
+    }
+
+    @Test
+    fun lastTimeWithoutWeightOrHeld() {
+        val situps = listOf(SetDraft(12, 0.0), SetDraft(10, 0.0), SetDraft(9, 0.0))
+        assertEquals("12, 10, 9", point.setsSummary(situps, isIsometric = false))
+        assertEquals("3 × 12", point.setsSummary(List(3) { SetDraft(12, 0.0) }, isIsometric = false))
+        // A weight left from before the exercise stopped using weight doesn't show.
+        assertEquals("12, 10", point.setsSummary(listOf(SetDraft(12, 20.0), SetDraft(10, 20.0)), isIsometric = false, usesWeight = false))
+        assertEquals("3 × 45s", point.setsSummary(List(3) { SetDraft(45, 0.0) }, isIsometric = true))
+        assertEquals("60s, 45s", point.setsSummary(listOf(SetDraft(60, 0.0), SetDraft(45, 0.0)), isIsometric = true))
+        assertEquals("10.0 kg × 45s, 40s", point.setsSummary(listOf(SetDraft(45, 10.0), SetDraft(40, 10.0)), isIsometric = true))
     }
 }

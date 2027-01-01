@@ -123,6 +123,27 @@ abstract class Exercises {
         return last
     }
 
+    /**
+     * What each of [exerciseIds] was the last time it was done, for the line under it during the
+     * workout [workoutId]: the sets done in the newest finished workout but that one, of any day,
+     * without warm-ups. A workout where only its warm-ups were done doesn't count. Exercises never
+     * done before aren't in it. The iPhone reads it the same way (`Exercises.lastTimes`).
+     */
+    @Transaction
+    open suspend fun lastTimes(exerciseIds: List<Long>, workoutId: Long): Map<Long, ExerciseSession> {
+        if (exerciseIds.isEmpty()) return emptyMap()
+        val last = HashMap<Long, ExerciseSession>()
+        for (row in workSetsDoneOutside(exerciseIds, workoutId)) {
+            val session = last[row.exerciseId]
+            if (session == null) {
+                last[row.exerciseId] = ExerciseSession(row.workoutId, row.date, row.dayName, listOf(row.draft))
+            } else if (session.id == row.workoutId) {
+                last[row.exerciseId] = session.copy(sets = session.sets + row.draft)
+            }
+        }
+        return last
+    }
+
     /** The name, trimmed, if no other exercise has it. Case doesn't make a name different. */
     private suspend fun usableName(name: String, excludingId: Long?): String {
         val trimmed = name.trim()
@@ -202,6 +223,23 @@ abstract class Exercises {
         """,
     )
     protected abstract suspend fun allDoneSets(): List<DoneSetRow>
+
+    @Query(
+        """
+        SELECT `sets`.`exerciseId`, `sets`.`sessionId` AS `workoutId`, `sessions`.`date`, `routines`.`name` AS `dayName`,
+        `sets`.`reps`, `sets`.`weight`, `sets`.`type`, `sets`.`restSeconds`
+        FROM `sets`
+        INNER JOIN `sessions` ON `sessions`.`id` = `sets`.`sessionId`
+        LEFT JOIN `routines` ON `routines`.`id` = `sessions`.`routineId`
+        WHERE `sets`.`exerciseId` IN (:exerciseIds)
+        AND `sets`.`isCompleted` = 1
+        AND `sets`.`type` != 'Warmup'
+        AND `sessions`.`isFinished` = 1
+        AND `sessions`.`id` != :workoutId
+        ORDER BY `sessions`.`date` DESC, `sessions`.`id` DESC, `sets`.`order` ASC, `sets`.`id` ASC
+        """,
+    )
+    protected abstract suspend fun workSetsDoneOutside(exerciseIds: List<Long>, workoutId: Long): List<DoneSetRow>
 
     companion object {
         /**
