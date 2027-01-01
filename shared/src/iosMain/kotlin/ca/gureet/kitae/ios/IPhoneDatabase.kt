@@ -334,6 +334,11 @@ class IPhoneDatabase(private val path: String, seed: String) {
     @Throws(Exception::class)
     fun workoutBests(workoutId: Long): List<NewBest> = blocking { database.exercises().newBests(workoutId) }
 
+    /** The workout in progress's done sets to mark "New best", [exercises] as its screen has them. */
+    @Throws(Exception::class)
+    fun workoutBestSetIds(workoutId: Long, exercises: List<WorkoutExercise>): List<Long> =
+        blocking { database.exercises().bestSetIds(workoutId, exercises) }
+
     @Throws(Exception::class)
     fun recentExerciseIds(limit: Int): List<Long> = blocking { database.exercises().recentIds(limit) }
 

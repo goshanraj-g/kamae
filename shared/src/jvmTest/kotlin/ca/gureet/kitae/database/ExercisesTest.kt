@@ -471,4 +471,78 @@ class ExercisesTest : DatabaseFileTest() {
         val warmups = listOf(ExerciseSession(id = 1, date = 10, sets = listOf(SetDraft(reps = 10, weightKg = 40.0, type = SetType.Warmup))))
         assertTrue(ExerciseRecords(warmups).byReps.isEmpty())
     }
+
+    @Test
+    fun newBestsCountTheEstimatedMaxWhenTheWeightDoesnt() {
+        val bench = Exercise(id = 1, name = "Bench Press", target = "Chest")
+        val history = listOf(
+            // Ten at 92.5 estimates 123.3, over six at 100's 120.
+            ExerciseSession(id = 3, date = 30, sets = listOf(SetDraft(reps = 10, weightKg = 92.5))),
+            // Six at 100 beats the heaviest and its estimate, which counts once.
+            ExerciseSession(id = 2, date = 20, sets = listOf(SetDraft(reps = 20, weightKg = 100.0, type = SetType.Warmup), SetDraft(reps = 6, weightKg = 100.0))),
+            ExerciseSession(id = 1, date = 10, sets = listOf(SetDraft(reps = 5, weightKg = 100.0))),
+        )
+        assertEquals(listOf(NewBest.Record.Heaviest, NewBest.Record.MostReps), NewBest.find(bench, history, 2).map { it.record })
+        val third = NewBest.find(bench, history, 3)
+        assertEquals(listOf(NewBest.Record.EstimatedMax, NewBest.Record.MostReps), third.map { it.record })
+        assertEquals(SetDraft(reps = 10, weightKg = 92.5), third[0].set)
+        // The warm-up's twenty reps at 100 don't count.
+        assertEquals(SetDraft(reps = 6, weightKg = 100.0), third[0].previous)
+        // The same estimate isn't a new one.
+        val same = listOf(
+            ExerciseSession(id = 2, date = 20, sets = listOf(SetDraft(reps = 10, weightKg = 87.5))),
+            ExerciseSession(id = 1, date = 10, sets = listOf(SetDraft(reps = 5, weightKg = 100.0))),
+        )
+        assertTrue(NewBest.find(bench, same, 2).none { it.record == NewBest.Record.EstimatedMax })
+        // Holds and assisted machines have none.
+        val held = Exercise(id = 2, name = "Weighted Plank", target = "Core", isIsometric = true)
+        assertTrue(NewBest.find(held, history, 3).none { it.record == NewBest.Record.EstimatedMax })
+        val assisted = Exercise(id = 4, name = "Assisted Pull-ups", target = "Lats", libraryKey = "assisted-pull-ups")
+        assertTrue(NewBest.find(assisted, history, 3).none { it.record == NewBest.Record.EstimatedMax })
+    }
+
+    @Test
+    fun setsAreMarkedAsTheyBeatTheHeaviestOrTheEstimate() {
+        val bench = Exercise(id = 1, name = "Bench Press", target = "Chest")
+        val earlier = listOf(ExerciseSession(id = 1, date = 10, sets = listOf(SetDraft(reps = 5, weightKg = 100.0))))
+        fun set(id: Long, reps: Int, kg: Double, done: Boolean = true, type: SetType = SetType.Standard) =
+            WorkoutSet(reps = reps, weightKg = kg, type = type.stored, order = id.toInt(), workoutId = 2, exerciseId = 1, rir = 0, isDone = done, id = id)
+        fun marked(vararg sets: WorkoutSet) = NewBest.bestSetIds(WorkoutExercise(bench, sets.toList()), earlier, workoutId = 2)
+
+        // Nothing ticked, or nothing better.
+        assertTrue(marked(set(10, 5, 105.0, done = false)).isEmpty())
+        assertTrue(marked(set(10, 5, 100.0), set(11, 5, 97.5)).isEmpty())
+        // A heavier set, once ticked, and only it.
+        assertEquals(listOf(10L), marked(set(10, 5, 105.0), set(11, 5, 102.5)))
+        // A set that beats only the estimate, beside one that beats the heaviest.
+        assertEquals(listOf(10L, 12L), marked(set(10, 5, 102.5), set(11, 5, 80.0), set(12, 10, 90.0)))
+        // Warm-ups never.
+        assertTrue(marked(set(10, 5, 110.0, type = SetType.Warmup)).isEmpty())
+        // More reps alone are a new best at Finish, but not marked.
+        assertTrue(marked(set(10, 6, 95.0)).isEmpty())
+        // The first time, there's nothing to beat.
+        assertTrue(NewBest.bestSetIds(WorkoutExercise(bench, listOf(set(10, 5, 105.0))), emptyList(), workoutId = 2).isEmpty())
+        // The workout's own sets, as history reads them, are taken as they are now.
+        val read = listOf(ExerciseSession(id = 2, date = 20, sets = listOf(SetDraft(reps = 5, weightKg = 90.0)))) + earlier
+        assertEquals(listOf(10L), NewBest.bestSetIds(WorkoutExercise(bench, listOf(set(10, 5, 105.0))), read, workoutId = 2))
+    }
+
+    @Test
+    fun aWorkoutsMarkedSetsAgreeWithItsNewBests() = runBlocking {
+        workout(TODAY - 7, listOf(SetDraft(reps = 10, weightKg = 20.0)))
+        val day = plan.days[0]
+        val workouts = database.workouts()
+        val id = workouts.start(day.day.id, TODAY, TODAY * 86_400_000)
+        val planned = workouts.exercises(id, day.day.id).first().sets
+        workouts.update(planned[0].id, SetDraft(reps = 10, weightKg = 22.5))
+        workouts.setDone(planned[0].id, true)
+        workouts.update(planned[1].id, SetDraft(reps = 8, weightKg = 20.0))
+        workouts.setDone(planned[1].id, true)
+        val marked = exercises.bestSetIds(id, workouts.exercises(id, day.day.id))
+        assertEquals(listOf(planned[0].id), marked)
+        workouts.finish(id, FinishMode.KeepSkipped, addNewSets = false, now = TODAY * 86_400_000 + 3_600_000)
+        val bests = exercises.newBests(id).filter { it.exercise.id == benchId }
+        assertEquals(listOf(NewBest.Record.Heaviest), bests.map { it.record })
+        assertEquals(SetDraft(reps = 10, weightKg = 22.5), bests.single().set)
+    }
 }

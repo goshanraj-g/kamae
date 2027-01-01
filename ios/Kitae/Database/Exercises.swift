@@ -37,6 +37,12 @@ nonisolated func heaviestSet(_ sets: [SetDraft]) -> SetDraft? {
     ExercisesKt.heaviestSet(sets: sets.map(\.core)).map { SetDraft($0) }
 }
 
+/// The weight a set suggests could be lifted once, by Epley's formula with reps counted up to
+/// 12. nil for a warm-up, or a set without reps or weight. The shared module works it out.
+nonisolated func estimatedMax(_ set: SetDraft) -> Double? {
+    ExercisesKt.estimatedMax(set: set.core)?.doubleValue
+}
+
 /// On an assisted machine, whose weight is the help it gives: the set with the least help,
 /// and of those, the one with the most reps.
 nonisolated func leastHelpSet(_ sets: [SetDraft]) -> SetDraft? {
@@ -186,16 +192,18 @@ nonisolated struct ExerciseRecords: Hashable, Sendable {
 }
 
 /// A record a workout's sets beat: an exercise's heaviest set (on an assisted machine, the one
-/// with the least help), or its most reps or longest hold, better than in every workout before.
+/// with the least help), its estimated one-rep max, or its most reps or longest hold, better
+/// than in every workout before.
 nonisolated struct NewBest: Identifiable, Hashable, Sendable {
     enum Record: Hashable, Sendable {
-        case heaviest, leastHelp, mostReps, longestHold
+        case heaviest, leastHelp, estimatedMax, mostReps, longestHold
 
         /// As the exercise's page names it.
         var name: String {
             switch self {
             case .heaviest: "Heaviest set"
             case .leastHelp: "Least help"
+            case .estimatedMax: "Estimated 1RM"
             case .mostReps: "Most reps"
             case .longestHold: "Longest hold"
             }
@@ -216,6 +224,8 @@ nonisolated struct NewBest: Identifiable, Hashable, Sendable {
     /// weight first and then the most reps; and the most reps, which have to go up, so a heavier
     /// set with the same reps counts once. Without weight, only the reps or seconds count. None
     /// the first time an exercise is done, as there's nothing to beat, and none from warm-ups.
+    /// A lift with weight, not held or assisted, also has its estimated one-rep max, left out
+    /// when the set that beat it is the one that beat the heaviest.
     static func find(exercise: Exercise, history: [ExerciseSession], workout id: Int64) -> [NewBest] {
         KitaeCore.NewBest.Companion.shared.find(exercise: exercise.core, history: history.map(\.core), workoutId: id)
             .map { NewBest($0) }

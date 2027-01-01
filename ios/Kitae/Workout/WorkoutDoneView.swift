@@ -198,7 +198,7 @@ private struct NewBestsCard: View {
                         .foregroundStyle(.ink)
                         .layoutPriority(1)
                 }
-                Text("\(best.record.name), was \(value(best.previous, of: best))")
+                Text(caption(best))
                     .font(.footnote)
                     .foregroundStyle(.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
@@ -207,12 +207,21 @@ private struct NewBestsCard: View {
         .accessibilityElement(children: .combine)
     }
 
+    /// "Heaviest set, was 100.0 kg × 5", or for an estimate what it estimates: "Estimated 1RM
+    /// 123.3 kg, was 120.0 kg".
+    private func caption(_ best: NewBest) -> String {
+        if best.record == .estimatedMax, let now = estimatedMax(best.set), let before = estimatedMax(best.previous) {
+            return "\(best.record.name) \(formatter.body(kilograms: now)), was \(formatter.body(kilograms: before))"
+        }
+        return "\(best.record.name), was \(value(best.previous, of: best))"
+    }
+
     /// As the exercise's page shows its records: weight first for the heaviest set.
     private func value(_ set: SetDraft, of best: NewBest) -> String {
         let exercise = best.exercise
         let kilograms = exercise.weight(set.weightKg)
         switch best.record {
-        case .heaviest, .leastHelp:
+        case .heaviest, .leastHelp, .estimatedMax:
             return formatter.weightFirst(reps: set.reps, kilograms: kilograms, isIsometric: exercise.isIsometric)
         case .mostReps, .longestHold:
             return formatter.summary(reps: set.reps, kilograms: kilograms, isIsometric: exercise.isIsometric)

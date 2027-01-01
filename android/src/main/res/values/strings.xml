@@ -236,6 +236,7 @@
     <string name="more_help_since">%1$s more help since %2$s</string>
     <string name="chart_description">Your %1$s went from %2$s on %3$s to %4$s on %5$s</string>
     <string name="tile_heaviest_set">Heaviest set</string>
+    <string name="tile_estimated_max">Estimated 1RM</string>
     <string name="tile_least_help">Least help</string>
     <string name="tile_most_reps">Most reps</string>
     <string name="tile_longest_hold">Longest hold</string>
@@ -469,6 +470,7 @@
         <item quantity="other">%d records</item>
     </plurals>
     <string name="best_was">%1$s, was %2$s</string>
+    <string name="estimate_was">%1$s %2$s, was %3$s</string>
     <string name="kcal_about">≈ %d kcal</string>
     <string name="kcal_about_short">≈ %d</string>
     <string name="kcal_spoken">About %d kilocalories</string>

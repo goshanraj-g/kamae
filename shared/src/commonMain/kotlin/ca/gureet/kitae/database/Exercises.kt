@@ -80,6 +80,16 @@ abstract class Exercises {
             NewBest.find(exercise, history(id), workoutId)
         }
 
+    /**
+     * The done sets of the workout in progress, [exercises] as its screen has them, to mark
+     * "New best" (see [NewBest.bestSetIds]), in screen order.
+     */
+    @Transaction
+    open suspend fun bestSetIds(workoutId: Long, exercises: List<WorkoutExercise>): List<Long> =
+        exercises.filter { exercise -> exercise.sets.any { it.isDone } }.flatMap { exercise ->
+            NewBest.bestSetIds(exercise, history(exercise.exercise.id), workoutId)
+        }
+
     @Query(
         """
         SELECT `exerciseId`
@@ -528,8 +538,11 @@ data class NewBest(
     /** The best before it. */
     val previous: SetDraft,
 ) {
-    /** The records an exercise's page shows, which each app names. */
-    enum class Record { Heaviest, LeastHelp, MostReps, LongestHold }
+    /**
+     * The records an exercise's page shows, which each app names. [EstimatedMax] is the best
+     * estimated one-rep max (see [estimatedMax]).
+     */
+    enum class Record { Heaviest, LeastHelp, EstimatedMax, MostReps, LongestHold }
 
     companion object {
         /**
@@ -538,7 +551,9 @@ data class NewBest(
          * heaviest set, the most weight first and then the most reps; and the most reps, which have
          * to go up, so a heavier set with the same reps counts once. Without weight, only the reps
          * or seconds count. None the first time an exercise is done, as there's nothing to beat,
-         * and none from warm-ups.
+         * and none from warm-ups. A lift with weight, not held and not on an assisted machine, also
+         * has its estimated one-rep max, from working sets alone; it's left out when the set that
+         * beat it is the one that beat the heaviest, which says the same.
          */
         fun find(exercise: Exercise, history: List<ExerciseSession>, workoutId: Long): List<NewBest> {
             val index = history.indexOfFirst { it.id == workoutId }
@@ -562,13 +577,52 @@ data class NewBest(
             return buildList {
                 val heaviest = sets.maxWith(byLoad)
                 val heaviestBefore = earlier.maxWith(byLoad)
-                if (byLoad.compare(heaviestBefore, heaviest) < 0) {
+                val beatHeaviest = byLoad.compare(heaviestBefore, heaviest) < 0
+                if (beatHeaviest) {
                     add(NewBest(exercise, if (assisted) Record.LeastHelp else Record.Heaviest, heaviest, heaviestBefore))
+                }
+                if (!assisted && !exercise.isIsometric) {
+                    val top = estimatedMaxSet(sets)
+                    val topBefore = estimatedMaxSet(history.drop(index + 1).flatMap { it.sets })
+                    if (top != null && topBefore != null && estimatedMax(top)!! > estimatedMax(topBefore)!! + ESTIMATE_MARGIN &&
+                        !(beatHeaviest && top == heaviest)
+                    ) {
+                        add(NewBest(exercise, Record.EstimatedMax, top, topBefore))
+                    }
                 }
                 val most = sets.maxWith(byRepsThenLoad)
                 val mostBefore = earlier.maxWith(byRepsThenLoad)
                 if (most.reps > mostBefore.reps) add(NewBest(exercise, reps, most, mostBefore))
             }
         }
+
+        /** How much an estimate has to go up by to count, so rounding doesn't make a record. */
+        private const val ESTIMATE_MARGIN = 0.001
+
+        /** The records a set's "New best" mark stands for: its weight, or its estimate. */
+        private val marked = setOf(Record.Heaviest, Record.LeastHelp, Record.EstimatedMax)
+
+        /**
+         * The done sets of [exercise], in the workout in progress, to mark "New best" as they're
+         * ticked: each set [find] would name for the heaviest set (the least help on an assisted
+         * machine) or the estimated one-rep max, so the marks agree with the summary at Finish.
+         * [history] is the exercise's, newest first, as [Exercises.history] reads it; this
+         * workout's sets are taken from [exercise] as they are now. The ids are in screen order.
+         */
+        fun bestSetIds(exercise: WorkoutExercise, history: List<ExerciseSession>, workoutId: Long): List<Long> {
+            val done = exercise.sets.filter { it.isDone }
+            if (done.isEmpty()) return emptyList()
+            val index = history.indexOfFirst { it.id == workoutId }
+            val earlier = if (index < 0) history else history.drop(index + 1)
+            val now = ExerciseSession(workoutId, history.getOrNull(index)?.date ?: 0, sets = done.map { it.asDraft() })
+            val bests = find(exercise.exercise, listOf(now) + earlier, workoutId).filter { it.record in marked }
+            return bests.mapNotNull { best -> done.firstOrNull { it.asDraft().sameAs(best.set) }?.id }.distinct()
+                .sortedBy { id -> done.indexOfFirst { it.id == id } }
+        }
+
+        private fun WorkoutSet.asDraft() = SetDraft(reps, weightKg, SetType.fromStored(type))
+
+        /** The same reps, weight and type; the rest doesn't count. */
+        private fun SetDraft.sameAs(other: SetDraft) = reps == other.reps && weightKg == other.weightKg && type == other.type
     }
 }

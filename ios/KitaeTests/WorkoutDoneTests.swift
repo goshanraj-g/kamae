@@ -125,4 +125,22 @@ struct WorkoutDoneTests {
         #expect(bests.map(\.record) == [.leastHelp])
         #expect(bests.first?.previous.weightKg == 30)
     }
+
+    @Test func newBestsCountTheEstimatedMaxWhenTheWeightDoesnt() {
+        let bench = Exercise(id: 1, name: "Bench Press", target: "Chest")
+        let history = [
+            // Ten at 92.5 estimates 123.3, over six at 100's 120.
+            ExerciseSession(id: 3, date: 30, sets: [SetDraft(reps: 10, weightKg: 92.5)]),
+            // Six at 100 beats the heaviest and its estimate, which counts once.
+            ExerciseSession(id: 2, date: 20, sets: [SetDraft(reps: 6, weightKg: 100)]),
+            ExerciseSession(id: 1, date: 10, sets: [SetDraft(reps: 5, weightKg: 100)]),
+        ]
+        #expect(NewBest.find(exercise: bench, history: history, workout: 2).map(\.record) == [.heaviest, .mostReps])
+        let third = NewBest.find(exercise: bench, history: history, workout: 3)
+        #expect(third.map(\.record) == [.estimatedMax, .mostReps])
+        #expect(third[0].record.name == "Estimated 1RM")
+        #expect(estimatedMax(third[0].previous) == 120)
+        #expect(estimatedMax(SetDraft(reps: 20, weightKg: 60)) == 60 * 1.4)
+        #expect(estimatedMax(SetDraft(reps: 5, weightKg: 60, type: .warmup)) == nil)
+    }
 }
