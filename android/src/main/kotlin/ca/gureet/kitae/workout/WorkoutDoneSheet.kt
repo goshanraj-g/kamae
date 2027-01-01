@@ -3,7 +3,6 @@
 package ca.gureet.kitae.workout
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,14 +30,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
@@ -50,10 +44,7 @@ import ca.gureet.kitae.app.WorkoutDone
 import ca.gureet.kitae.database.NewBest
 import ca.gureet.kitae.database.SetDraft
 import ca.gureet.kitae.database.estimatedMax
-import ca.gureet.kitae.model.BodyLog
 import ca.gureet.kitae.model.WeightFormatter
-import ca.gureet.kitae.model.activeKilocalories
-import ca.gureet.kitae.model.roundedKilocalories
 import ca.gureet.kitae.muscles.MuscleVolume
 import ca.gureet.kitae.muscles.MuscleVolumeCard
 import ca.gureet.kitae.ui.Dates
@@ -69,18 +60,16 @@ import kotlinx.coroutines.launch
 
 /**
  * After a workout (the iPhone's `WorkoutDoneView`): its day, how long it took, its sets, the
- * energy it used, the records it beat (unless Settings leave them out) and the muscles it worked,
- * in a full-height sheet. [done] is null until it's read.
+ * records it beat (unless Settings leave them out) and the muscles it worked, in a full-height
+ * sheet. [done] is null until it's read.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun WorkoutDoneSheet(
     done: WorkoutDone?,
-    bodyLog: BodyLog,
     library: Library?,
     formatter: WeightFormatter,
     today: Long,
-    onAddBody: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val colors = kitaeColors
@@ -95,7 +84,6 @@ fun WorkoutDoneSheet(
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet, containerColor = colors.paper) {
         Box(Modifier.fillMaxWidth().fillMaxHeight()) {
             if (done != null) {
-                val kilocalories = bodyLog.activeKilocalories(done.summary, done.sets)
                 Column(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 120.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -125,25 +113,7 @@ fun WorkoutDoneSheet(
                             unit = if (minutes != null) stringResource(R.string.unit_minutes) else null,
                         )
                         DoneTile(stringResource(R.string.tile_sets), "${done.summary.doneCount}/${done.summary.setCount}", Modifier.weight(1f))
-                        if (kilocalories != null) {
-                            val rounded = roundedKilocalories(kilocalories)
-                            val spoken = stringResource(R.string.energy_spoken, rounded)
-                            DoneTile(
-                                stringResource(R.string.tile_energy),
-                                stringResource(R.string.kcal_about_short, rounded),
-                                Modifier.weight(1f).clearAndSetSemantics { contentDescription = spoken },
-                                unit = stringResource(R.string.unit_kcal),
-                            )
-                        } else {
-                            DoneTile(
-                                stringResource(R.string.tile_energy),
-                                "–",
-                                Modifier.weight(1f).clickable(onClickLabel = stringResource(R.string.open_body), role = Role.Button) { close(onAddBody) },
-                                note = stringResource(R.string.add_your_weight),
-                            )
-                        }
                     }
-                    if (kilocalories != null) EnergyNote(hasHeight = bodyLog.profile.heightCm != null, onAddHeight = { close(onAddBody) })
                     if (done.bests.isNotEmpty()) NewBestsCard(done.bests, formatter)
                     MuscleVolumeCard(
                         stringResource(R.string.this_workout),
@@ -170,9 +140,9 @@ fun WorkoutDoneSheet(
     }
 }
 
-/** One of the summary's figures, Time, Sets and Energy, as You's tiles: its name over a Space Mono value. */
+/** One of the summary's figures, Time and Sets, as You's tiles: its name over a Space Mono value. */
 @Composable
-private fun DoneTile(title: String, value: String, modifier: Modifier = Modifier, unit: String? = null, note: String? = null) {
+private fun DoneTile(title: String, value: String, modifier: Modifier = Modifier, unit: String? = null) {
     val colors = kitaeColors
     Column(
         modifier
@@ -184,52 +154,15 @@ private fun DoneTile(title: String, value: String, modifier: Modifier = Modifier
     ) {
         Text(title, color = colors.ink, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, maxLines = 1)
         // Smaller rather than cut off, as the iPhone's tiles shrink to fit.
-        Column {
-            BasicText(
-                buildAnnotatedString {
-                    append(value)
-                    if (unit != null) withStyle(SpanStyle(fontSize = 12.sp, fontWeight = FontWeight.Normal, color = colors.inkSoft)) { append(" $unit") }
-                },
-                style = KitaeType.tileNumber.copy(fontSize = 24.sp, lineHeight = 30.sp, color = colors.ink),
-                maxLines = 1,
-                autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 24.sp, stepSize = 1.sp),
-            )
-            if (note != null) {
-                BasicText(
-                    note,
-                    style = TextStyle(color = colors.olive, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold),
-                    maxLines = 1,
-                    autoSize = TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 13.sp, stepSize = 0.5.sp),
-                )
-            }
-        }
-    }
-}
-
-/** Under the figures, once there's an energy figure: what it's worked out from, and that height makes it closer. */
-@Composable
-private fun EnergyNote(hasHeight: Boolean, onAddHeight: () -> Unit) {
-    val colors = kitaeColors
-    Column(Modifier.padding(horizontal = 8.dp)) {
-        Text(
-            stringResource(if (hasHeight) R.string.energy_note_height else R.string.energy_note_no_height),
-            color = colors.inkSoft,
-            fontSize = 13.sp,
-            lineHeight = 18.sp,
+        BasicText(
+            buildAnnotatedString {
+                append(value)
+                if (unit != null) withStyle(SpanStyle(fontSize = 12.sp, fontWeight = FontWeight.Normal, color = colors.inkSoft)) { append(" $unit") }
+            },
+            style = KitaeType.tileNumber.copy(fontSize = 24.sp, lineHeight = 30.sp, color = colors.ink),
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = 24.sp, stepSize = 1.sp),
         )
-        if (!hasHeight) {
-            Row(
-                Modifier
-                    .clickable(onClickLabel = stringResource(R.string.open_body), role = Role.Button, onClick = onAddHeight)
-                    .heightIn(min = 44.dp)
-                    .padding(end = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(R.string.add_your_height), color = colors.olive, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                KamaeIcon(R.drawable.ic_chevron_forward, null, tint = colors.olive, size = 16.dp)
-            }
-        }
     }
 }
 

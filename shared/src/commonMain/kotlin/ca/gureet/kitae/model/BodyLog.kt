@@ -126,9 +126,3 @@ data class HeightFormatter(val unit: WeightUnit = WeightUnit.Kilograms) {
         fun centimetres(feet: Int, inches: Double): Double = (feet * 12 + inches) * 2.54
     }
 }
-
-/** "≈ 230 kcal", to the nearest 5. */
-fun kilocaloriesLabel(kcal: Double): String = "≈ ${roundedKilocalories(kcal)} kcal"
-
-/** To the nearest 5, as the estimates are shown. */
-fun roundedKilocalories(kcal: Double): Int = (kcal / 5).roundToInt() * 5

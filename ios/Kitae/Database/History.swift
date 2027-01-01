@@ -51,15 +51,11 @@ nonisolated func durationLabel(minutes: Int) -> String {
     minutes < 60 ? "\(minutes) min" : "\(minutes / 60) h \(minutes % 60) min"
 }
 
-/// "48 min · 15/15 sets", or just the sets when the workout's length isn't known, and its
-/// active energy when Kitae can work it out: "48 min · 15/15 sets · ≈ 230 kcal".
-nonisolated func workoutDetails(_ workout: WorkoutSummary, kilocalories: Double? = nil) -> String {
+/// "48 min · 15/15 sets", or just the sets when the workout's length isn't known.
+nonisolated func workoutDetails(_ workout: WorkoutSummary) -> String {
     var parts = ["\(workout.doneCount)/\(workout.setCount) sets"]
     if let minutes = workout.minutes {
         parts.insert(durationLabel(minutes: minutes), at: 0)
-    }
-    if let kilocalories {
-        parts.append(kilocaloriesLabel(kilocalories))
     }
     return parts.joined(separator: " · ")
 }
@@ -172,7 +168,7 @@ nonisolated extension Sessions {
         try db.core.finishedWorkouts(first: Int64(first), last: Int64(last)).map { WorkoutSummary($0) }
     }
 
-    /// The done sets of the workouts from `first` to `last`, by workout, for their energy.
+    /// The done sets of the workouts from `first` to `last`, by workout, for their muscles.
     static func doneSets(_ db: Database, from first: Int, to last: Int) throws -> [Int64: [DoneSet]] {
         byInt64(try db.core.doneSets(first: Int64(first), last: Int64(last))).mapValues { $0.map { DoneSet($0) } }
     }

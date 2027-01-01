@@ -2,7 +2,6 @@
 
 package ca.gureet.kitae.database
 
-import ca.gureet.kitae.model.ExerciseEnergy
 import ca.gureet.kitae.muscles.ExerciseMuscles
 import java.io.File
 import kotlin.test.Test
@@ -16,8 +15,8 @@ import kotlinx.serialization.json.jsonObject
 /**
  * Kitae's library as it's written in `Seed.json` and beside it: that its keys, ids, names and
  * muscle groups hold together, and that the renames and corrections sync applies
- * ([ExerciseLibrary]) fit it. What every key has (animation, muscles, energy) is checked by
- * `ExerciseMotionTest`, `MusclesTest` and `BodyTest`, and on the iPhone by `LibraryTests`.
+ * ([ExerciseLibrary]) fit it. What every key has (animation, muscles) is checked by
+ * `ExerciseMotionTest` and `MusclesTest`, and on the iPhone by `LibraryTests`.
  */
 class CatalogTest {
     private val exercises = bundledSeed.exercises
@@ -31,8 +30,8 @@ class CatalogTest {
 
     @Test
     fun everyKeyShippedIsStillThereWithItsId() {
-        // A key that changed or went away would leave people's exercises without their animation,
-        // muscles and energy.
+        // A key that changed or went away would leave people's exercises without their animation
+        // and muscles.
         val shipped = assertNotNull(CatalogTest::class.java.getResource("/shipped-keys.txt")).readText()
             .lines()
             .filter { it.isNotBlank() && !it.startsWith("#") }
@@ -65,16 +64,14 @@ class CatalogTest {
     }
 
     @Test
-    fun howSetsAreLoggedFitsTheirEnergy() {
+    fun howSetsAreLoggedFitsTheExercise() {
         for (exercise in exercises) {
-            val energy = assertNotNull(ExerciseEnergy.starters[exercise.key], exercise.key)
             if (exercise.key.startsWith("weighted-")) assertTrue(exercise.usesWeight, exercise.key)
             // An assisted machine's help is logged as a weight, over reps.
-            if (energy.isAssisted) assertTrue(exercise.usesWeight && !exercise.isIsometric, exercise.key)
-            // A hold with weight is a carry, which counts the weight.
-            if (exercise.isIsometric && exercise.usesWeight) assertTrue(energy.carryFactor > 0, exercise.key)
-            if (!exercise.usesWeight) assertEquals(1.0, energy.loadFactor, exercise.key)
+            if (exercise.key in Exercise.ASSISTED_KEYS) assertTrue(exercise.usesWeight && !exercise.isIsometric, exercise.key)
         }
+        // Every assisted key is one of Kitae's exercises.
+        assertTrue(exercises.map { it.key }.containsAll(Exercise.ASSISTED_KEYS))
     }
 
     @Test

@@ -199,10 +199,29 @@ nonisolated extension WorkoutSummary {
     }
 }
 
+/// A done set, as a workout's muscles need it.
+nonisolated struct DoneSet: Hashable, Sendable {
+    var exerciseID: Int64
+    /// The exercise's library key, when it's one of Kitae's.
+    var libraryKey: String?
+    /// The exercise's muscle group, as it's stored, like "Chest".
+    var target: String
+    var isIsometric: Bool
+    var reps: Int
+    var weightKg: Double
+    var type: SetType
+}
+
 nonisolated extension DoneSet {
     init(_ set: KitaeCore.DoneSet) {
         self.init(exerciseID: set.exerciseId, libraryKey: set.libraryKey, target: set.target, isIsometric: set.isIsometric,
                   reps: Int(set.reps), weightKg: set.weightKg, type: SetType(stored: set.type.stored))
+    }
+
+    /// The shared module's own.
+    var core: KitaeCore.DoneSet {
+        KitaeCore.DoneSet(exerciseId: exerciseID, libraryKey: libraryKey, target: target, isIsometric: isIsometric,
+                          reps: Int32(clamping: reps), weightKg: weightKg, type: type.core)
     }
 }
 

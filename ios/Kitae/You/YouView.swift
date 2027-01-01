@@ -4,16 +4,14 @@
 import Charts
 import SwiftUI
 
-/// The fourth tab: the plan being followed, a few totals, this week's workouts and the energy
-/// they used, the muscles worked in the last 7 days, the body, the last 16 weeks of training,
-/// and Settings.
+/// The fourth tab: the plan being followed, a few totals, this week's workouts, the muscles
+/// worked in the last 7 days, the body, the last 16 weeks of training, and Settings.
 struct YouView: View {
     @Environment(AppModel.self) private var model
     @State private var totals = TrainingTotals()
     @State private var weeks: ActivityWeeks?
-    /// This week's finished workouts, and their done sets.
+    /// This week's finished workouts.
     @State private var thisWeek: [WorkoutSummary] = []
-    @State private var thisWeekSets: [Int64: [DoneSet]] = [:]
     /// The sets of the last 7 days, by muscle.
     @State private var muscles = MuscleVolume()
     @State private var showsBody = false
@@ -32,9 +30,7 @@ struct YouView: View {
                         StatTile(title: "Days", value: totals.days)
                         StatTile(title: "Exercises", value: totals.exercises)
                     }
-                    WeekTile(totals: model.bodyLog.totals(thisWeek, sets: thisWeekSets)) {
-                        showsBody = true
-                    }
+                    WeekTile(totals: WorkoutTotals(thisWeek))
                     MuscleVolumeCard(
                         subtitle: "Last 7 days",
                         volume: muscles,
@@ -130,15 +126,13 @@ struct YouView: View {
                     try Stats.totals(db),
                     try Stats.activity(db, today: today, firstWeekday: firstWeekday),
                     try Sessions.finished(db, from: startOfWeek(today, firstWeekday: firstWeekday), to: today),
-                    try Sessions.doneSets(db, from: startOfWeek(today, firstWeekday: firstWeekday), to: today),
                     try Stats.exerciseSets(db, from: today - 6, to: today)
                 )
             }
             totals = loaded.0
             weeks = loaded.1
             thisWeek = loaded.2
-            thisWeekSets = loaded.3
-            muscles = MuscleVolume(loaded.4)
+            muscles = MuscleVolume(loaded.3)
         } catch {
             model.problem = "Couldn't count your workouts. \(error.localizedDescription)"
         }
@@ -223,11 +217,9 @@ private struct StatTile: View {
     }
 }
 
-/// This week's workouts, their time, and the active energy they used once a weight is known.
+/// This week's workouts and their time.
 private struct WeekTile: View {
     let totals: WorkoutTotals
-    /// Opens the Body page, to add a weight.
-    let addWeight: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -237,46 +229,30 @@ private struct WeekTile: View {
                     .foregroundStyle(.inkSoft)
                     .padding(.vertical, -2)
                 Spacer(minLength: 8)
-                Text(detail)
-                    .font(.footnote)
-                    .foregroundStyle(.inkSoft)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+                if totals.workouts > 0 {
+                    Text(durationLabel(minutes: totals.minutes))
+                        .font(.footnote)
+                        .foregroundStyle(.inkSoft)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
             }
             Spacer(minLength: 0)
-            if let kilocalories = totals.kilocalories {
-                HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(roundedKilocalories(kilocalories).formatted())
-                        .font(.kitaeMono(28, relativeTo: .title, bold: true))
-                        .tracking(-1)
-                        .foregroundStyle(.ink)
-                        .padding(.vertical, -5)
-                    Text("kcal burned")
-                        .font(.kitaeMono(13, relativeTo: .footnote))
-                        .foregroundStyle(.inkSoft)
-                }
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("About \(roundedKilocalories(kilocalories)) kilocalories burned")
-            } else {
-                Button(action: addWeight) {
-                    Text("Add your weight to count kcal")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.olive)
-                        .frame(minHeight: 32)
-                }
-                .buttonStyle(.plain)
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(totals.workouts.formatted())
+                    .font(.kitaeMono(28, relativeTo: .title, bold: true))
+                    .tracking(-1)
+                    .foregroundStyle(.ink)
+                    .padding(.vertical, -5)
+                Text(totals.workouts == 1 ? "workout" : "workouts")
+                    .font(.kitaeMono(13, relativeTo: .footnote))
+                    .foregroundStyle(.inkSoft)
             }
         }
         .frame(maxWidth: .infinity, minHeight: 88, alignment: .leading)
         .padding(14)
         .background(.card, in: .rect(cornerRadius: 22))
-        .accessibilityElement(children: .contain)
-    }
-
-    /// "3 workouts · 2 h 34 min".
-    private var detail: String {
-        guard totals.workouts > 0 else { return "No workouts yet" }
-        return "\(counted(totals.workouts, "workout", "workouts")) · \(durationLabel(minutes: totals.minutes))"
+        .accessibilityElement(children: .combine)
     }
 }
 

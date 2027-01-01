@@ -69,8 +69,7 @@ import ca.gureet.kitae.model.BodyEntry
 import ca.gureet.kitae.model.BodyLog
 import ca.gureet.kitae.model.WeightFormatter
 import ca.gureet.kitae.model.WorkoutTotals
-import ca.gureet.kitae.model.roundedKilocalories
-import ca.gureet.kitae.model.totals
+import ca.gureet.kitae.model.workoutTotals
 import ca.gureet.kitae.muscles.MuscleVolumeCard
 import ca.gureet.kitae.plans.planSizeLabel
 import ca.gureet.kitae.ui.Dates
@@ -124,7 +123,7 @@ fun YouScreen(
                 StatTile(stringResource(R.string.tab_exercises), totals?.exercises, Modifier.weight(1f))
             }
             if (data != null) {
-                WeekTile(state.bodyLog.totals(data.week, data.weekSets), onAddWeight = onBody)
+                WeekTile(workoutTotals(data.week))
                 MuscleVolumeCard(
                     stringResource(R.string.last_7_days),
                     data.muscles,
@@ -293,57 +292,42 @@ private fun ActivityCard(weeks: ActivityWeeks) {
     }
 }
 
-/** This week's workouts and their time, and the energy they used once a weight is known. */
+/** This week's workouts and their time. */
 @Composable
-private fun WeekTile(totals: WorkoutTotals, onAddWeight: () -> Unit) {
+private fun WeekTile(totals: WorkoutTotals) {
     val colors = kitaeColors
     Column(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 96.dp)
             .background(colors.card, RoundedCornerShape(22.dp))
-            .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 12.dp),
+            .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 12.dp)
+            .semantics(mergeDescendants = true) {},
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.this_week), Modifier.weight(1f).alignByBaseline(), color = colors.ink, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
-            Text(
-                if (totals.workouts == 0) {
-                    stringResource(R.string.no_workouts_yet)
-                } else {
-                    pluralStringResource(R.plurals.workouts_count, totals.workouts, totals.workouts) + stringResource(R.string.details_separator) + durationLabel(totals.minutes)
-                },
-                Modifier.alignByBaseline(),
-                color = colors.inkSoft,
-                style = KitaeType.sectionCaption,
-                maxLines = 1,
-            )
+            if (totals.workouts > 0) {
+                Text(
+                    durationLabel(totals.minutes),
+                    Modifier.alignByBaseline(),
+                    color = colors.inkSoft,
+                    style = KitaeType.sectionCaption,
+                    maxLines = 1,
+                )
+            }
         }
-        val kilocalories = totals.kilocalories
-        if (kilocalories != null) {
-            val rounded = roundedKilocalories(kilocalories)
-            val spoken = stringResource(R.string.kcal_burned_spoken, rounded)
-            Text(
-                buildAnnotatedString {
-                    append(stringResource(R.string.kcal_about_short, rounded))
-                    withStyle(SpanStyle(fontSize = 12.sp, fontWeight = FontWeight.Normal, color = colors.inkSoft)) {
-                        append(" " + stringResource(R.string.kcal_burned))
-                    }
-                },
-                Modifier.clearAndSetSemantics { contentDescription = spoken },
-                color = colors.ink,
-                style = KitaeType.tileNumber.copy(lineHeight = 32.sp, letterSpacing = (-1).sp),
-                maxLines = 1,
-            )
-        } else {
-            Text(
-                stringResource(R.string.add_weight_for_kcal),
-                Modifier.clickable(onClickLabel = stringResource(R.string.open_body), role = Role.Button, onClick = onAddWeight).heightIn(min = 32.dp).padding(top = 6.dp),
-                color = colors.olive,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
+        Text(
+            buildAnnotatedString {
+                append("${totals.workouts}")
+                withStyle(SpanStyle(fontSize = 12.sp, fontWeight = FontWeight.Normal, color = colors.inkSoft)) {
+                    append(" " + pluralStringResource(R.plurals.workouts_unit, totals.workouts))
+                }
+            },
+            color = colors.ink,
+            style = KitaeType.tileNumber.copy(lineHeight = 32.sp, letterSpacing = (-1).sp),
+            maxLines = 1,
+        )
     }
 }
 

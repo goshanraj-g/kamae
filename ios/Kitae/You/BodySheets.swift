@@ -244,7 +244,7 @@ struct HeightSheet: View {
     }
 }
 
-/// Asks for a date of birth, for the age that energy estimates use.
+/// Asks for a date of birth, for the age shown under About you.
 struct BirthDateSheet: View {
     let birthDate: Int?
 

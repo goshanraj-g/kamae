@@ -498,16 +498,8 @@
     <string name="caption_workout_done">.workout done</string>
     <string name="tile_time">Time</string>
     <string name="tile_sets">Sets</string>
-    <string name="tile_energy">Energy</string>
     <string name="unit_minutes">min</string>
-    <string name="unit_kcal">kcal</string>
     <string name="hours_and_minutes">%1$d h %2$d</string>
-    <string name="energy_spoken">Energy, about %d kilocalories</string>
-    <string name="add_your_weight">Add your weight</string>
-    <string name="add_your_height">Add your height</string>
-    <string name="open_body">Open Body, to count the energy your workouts use</string>
-    <string name="energy_note_height">Energy is an estimate, from your sets, weight and height. Your tempo and range of motion change it too, and Kamae can\'t see those.</string>
-    <string name="energy_note_no_height">Energy is an estimate, from your sets and weight. Your height makes it closer.</string>
     <string name="new_bests">New bests</string>
     <plurals name="records">
         <item quantity="one">%d record</item>
@@ -515,20 +507,13 @@
     </plurals>
     <string name="best_was">%1$s, was %2$s</string>
     <string name="estimate_was">%1$s %2$s, was %3$s</string>
-    <string name="kcal_about">≈ %d kcal</string>
-    <string name="kcal_about_short">≈ %d</string>
-    <string name="kcal_spoken">About %d kilocalories</string>
 
     <!-- You -->
     <string name="this_week">This week</string>
-    <string name="no_workouts_yet">No workouts yet</string>
-    <plurals name="workouts_count">
-        <item quantity="one">%d workout</item>
-        <item quantity="other">%d workouts</item>
+    <plurals name="workouts_unit">
+        <item quantity="one">workout</item>
+        <item quantity="other">workouts</item>
     </plurals>
-    <string name="kcal_burned">kcal burned</string>
-    <string name="kcal_burned_spoken">About %d kilocalories burned</string>
-    <string name="add_weight_for_kcal">Add your weight to count kcal</string>
     <string name="body">Body</string>
     <string name="track_your_weight">Track your weight</string>
     <string name="body_card_empty">Height, weight, body fat and more</string>
@@ -538,7 +523,7 @@
     <!-- Body -->
     <string name="caption_latest">.latest · %s</string>
     <string name="caption_no_weigh_ins">.no weigh-ins yet</string>
-    <string name="body_empty_text">Add your weight, and body fat if you know it, to see how they go and the energy your workouts use.</string>
+    <string name="body_empty_text">Add your weight, and body fat if you know it, to see how they go.</string>
     <string name="lean_part">%s lean</string>
     <string name="fat_part">%s fat</string>
     <string name="chart_weight">Weight</string>
@@ -569,7 +554,7 @@
     <string name="activity_very_active_detail">Physical work most of the day</string>
     <string name="activity_extra_active_detail">Hard physical work all day</string>
     <string name="not_set">Not set</string>
-    <string name="about_you_footer">All optional, and kept on this phone and in Kamae\'s backups. Kamae estimates the energy your workouts use from the sets you do and your weight, and your height makes it closer. Sex, age and body fat mainly change the energy you use at rest, which isn\'t part of it, so they\'re left out. Either way, it\'s an estimate.</string>
+    <string name="about_you_footer">All optional, and kept on this phone and in Kamae\'s backups.</string>
     <string name="birth_date_age">%1$s · %2$d</string>
     <string name="day">Day</string>
     <string name="weight">Weight</string>

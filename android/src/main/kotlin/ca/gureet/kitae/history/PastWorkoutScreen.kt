@@ -53,10 +53,7 @@ import ca.gureet.kitae.database.SetType
 import ca.gureet.kitae.database.WorkoutExercise
 import ca.gureet.kitae.database.WorkoutSet
 import ca.gureet.kitae.database.setLabels
-import ca.gureet.kitae.model.BodyLog
 import ca.gureet.kitae.model.WeightFormatter
-import ca.gureet.kitae.model.activeKilocalories
-import ca.gureet.kitae.model.doneSets
 import ca.gureet.kitae.ui.Dates
 import ca.gureet.kitae.ui.components.BarTextButton
 import ca.gureet.kitae.ui.components.Caption
@@ -138,7 +135,6 @@ fun PastWorkoutScreen(
     onBack: () -> Unit,
     onDelete: (Long) -> Unit,
     modifier: Modifier = Modifier,
-    bodyLog: BodyLog = BodyLog(),
     actions: PastWorkoutActions? = null,
     defaultRestSeconds: Int = 0,
 ) {
@@ -298,7 +294,7 @@ fun PastWorkoutScreen(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                item(key = "header") { Header(record, today, bodyLog) }
+                item(key = "header") { Header(record, today) }
                 if (record.exercises.isEmpty()) {
                     item(key = "empty") {
                         Text(stringResource(R.string.no_sets_saved), Modifier.padding(horizontal = 8.dp), color = colors.inkSoft, fontSize = 15.sp)
@@ -369,10 +365,9 @@ fun PastWorkoutScreen(
 }
 
 @Composable
-private fun Header(record: WorkoutRecord, today: Long, bodyLog: BodyLog) {
+private fun Header(record: WorkoutRecord, today: Long) {
     val colors = kitaeColors
     val summary = record.summary
-    val kilocalories = bodyLog.activeKilocalories(summary, record.exercises.flatMap { it.doneSets })
     Column(Modifier.padding(horizontal = 8.dp).padding(bottom = 4.dp)) {
         DisplayText(
             workoutTitle(summary),
@@ -383,7 +378,7 @@ private fun Header(record: WorkoutRecord, today: Long, bodyLog: BodyLog) {
             maxLines = 2,
         )
         Caption(Dates.long(summary.workout.date, today), Modifier.padding(top = 2.dp))
-        Caption(if (summary.isSkipped) stringResource(R.string.skipped) else workoutDetails(summary, kilocalories))
+        Caption(if (summary.isSkipped) stringResource(R.string.skipped) else workoutDetails(summary))
     }
 }
 

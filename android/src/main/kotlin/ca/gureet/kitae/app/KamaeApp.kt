@@ -72,7 +72,6 @@ import ca.gureet.kitae.history.PastWorkoutActions
 import ca.gureet.kitae.history.PastWorkoutScreen
 import ca.gureet.kitae.model.AppSettings
 import ca.gureet.kitae.model.WeightFormatter
-import ca.gureet.kitae.model.activeKilocalories
 import ca.gureet.kitae.plans.ExercisePickerScreen
 import ca.gureet.kitae.plans.PlanEditorScreen
 import ca.gureet.kitae.plans.PlansSheet
@@ -197,7 +196,6 @@ fun KamaeRoot(
                             if (summary.workout.id == state.workout?.id) actions.presentWorkout(true) else nav.open(Route.PastWorkout(summary.workout.id))
                         },
                         onDelete = actions::deleteWorkout,
-                        kilocalories = { state.bodyLog.activeKilocalories(it, history?.sets?.get(it.workout.id).orEmpty()) },
                     )
                 }
                 Tab.Exercises -> {
@@ -250,7 +248,6 @@ fun KamaeRoot(
                     nav.open,
                     nav.back,
                     actions::deleteWorkout,
-                    bodyLog = state.bodyLog,
                     // The workout in progress is changed from its own screen.
                     actions = actions.takeIf { route.id != state.workout?.id },
                     defaultRestSeconds = settings.defaultRestSeconds,
@@ -435,15 +432,9 @@ fun KamaeRoot(
         val done = rememberPage(id) { pages.workoutDone(id, settings.showsNewBests) }
         WorkoutDoneSheet(
             done?.value,
-            state.bodyLog,
             state.library,
             formatter,
             today,
-            onAddBody = {
-                actions.closeSummary()
-                navigator.tab = Tab.You
-                navigator.stack(Tab.You).open(Route.Body)
-            },
             onDismiss = actions::closeSummary,
         )
     }

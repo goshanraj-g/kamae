@@ -351,11 +351,6 @@ final class AppModel {
         reloadBody()
     }
 
-    /// A finished workout's active energy from its done sets, when Kitae knows a weight.
-    func activeKilocalories(_ workout: WorkoutSummary, sets: [DoneSet]) -> Double? {
-        bodyLog.activeKilocalories(workout, sets: sets)
-    }
-
     private func reloadBody() {
         do {
             bodyLog = try database.read { db in try BodyStore.log(db) }

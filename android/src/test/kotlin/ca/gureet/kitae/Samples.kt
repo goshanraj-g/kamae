@@ -279,10 +279,7 @@ object Samples {
 
 /** The pages' data, from the samples above. */
 object SamplePages : PageSource {
-    override suspend fun history(): HistoryPage = HistoryPage(
-        historyMonths(Samples.history, activeId = 7),
-        Samples.history.filter { it.doneCount > 0 }.associate { it.workout.id to Samples.pullSets() },
-    )
+    override suspend fun history(): HistoryPage = HistoryPage(historyMonths(Samples.history, activeId = 7))
 
     override suspend fun workoutDone(id: Long, withBests: Boolean): WorkoutDone? =
         Samples.workoutDone.takeIf { id == it.summary.workout.id }?.let { if (withBests) it else it.copy(bests = emptyList()) }
@@ -312,7 +309,6 @@ object SamplePages : PageSource {
         ),
         // The pull day and the push day this week.
         Samples.history.filter { it.workout.id == 6L || it.workout.id == 4L },
-        mapOf(6L to Samples.pullSets(), 4L to Samples.pullSets().take(12)),
     )
 }
 

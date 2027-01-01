@@ -8,8 +8,8 @@ struct FinishedWorkout: Identifiable, Hashable {
     let id: Int64
 }
 
-/// After a workout: its day, how long it took, its sets, the energy it used, the records it beat
-/// (unless Settings leave them out) and the muscles it worked. It opens when a workout with a set
+/// After a workout: its day, how long it took, its sets, the records it beat (unless Settings
+/// leave them out) and the muscles it worked. It opens when a workout with a set
 /// done is finished, unless Settings turn it off.
 struct WorkoutDoneView: View {
     let workoutID: Int64
@@ -27,9 +27,6 @@ struct WorkoutDoneView: View {
                     VStack(alignment: .leading, spacing: 14) {
                         header(summary)
                         tiles(summary)
-                        if model.activeKilocalories(summary, sets: sets) != nil {
-                            energyNote(hasHeight: model.bodyLog.profile.heightCm != nil)
-                        }
                         if !bests.isEmpty {
                             NewBestsCard(bests: bests, formatter: model.weightFormatter)
                         }
@@ -84,54 +81,10 @@ struct WorkoutDoneView: View {
     }
 
     private func tiles(_ summary: WorkoutSummary) -> some View {
-        let kilocalories = model.activeKilocalories(summary, sets: sets)
-        return HStack(spacing: 10) {
+        HStack(spacing: 10) {
             DoneTile(title: "Time", value: summary.minutes.map { durationLabel(minutes: $0) } ?? "–")
             DoneTile(title: "Sets", value: "\(summary.doneCount)/\(summary.setCount)")
-            if let kilocalories {
-                DoneTile(title: "Energy", value: "≈ \(roundedKilocalories(kilocalories))", unit: "kcal")
-                    .accessibilityLabel("Energy, about \(roundedKilocalories(kilocalories)) kilocalories")
-            } else {
-                NavigationLink {
-                    BodyView()
-                } label: {
-                    DoneTile(title: "Energy", value: "–", note: "Add your weight")
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint("Opens your weigh-ins, to count the energy your workouts use")
-            }
         }
-    }
-
-    /// Under the figures, once there's an energy figure: what it's worked out from, that height
-    /// makes it closer, and that it's an estimate all the same.
-    private func energyNote(hasHeight: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(hasHeight
-                 ? "Energy is an estimate, from your sets, weight and height. Your tempo and range of motion change it too, and Kamae can't see those."
-                 : "Energy is an estimate, from your sets and weight. Your height makes it closer.")
-                .font(.footnote)
-                .foregroundStyle(.inkSoft)
-                .fixedSize(horizontal: false, vertical: true)
-            if !hasHeight {
-                NavigationLink {
-                    BodyView()
-                } label: {
-                    HStack(spacing: 4) {
-                        Text("Add your height")
-                        Image(systemName: "chevron.right")
-                            .imageScale(.small)
-                    }
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.olive)
-                    .frame(minHeight: 44)
-                    .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .accessibilityHint("Opens Body, for a closer energy estimate")
-            }
-        }
-        .padding(.horizontal, 8)
     }
 
     private func load() {
@@ -229,12 +182,10 @@ private struct NewBestsCard: View {
     }
 }
 
-/// One of the summary's figures: Time, Sets and Energy.
+/// One of the summary's figures: Time and Sets.
 private struct DoneTile: View {
     let title: String
     let value: String
-    var unit: String?
-    var note: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -245,26 +196,12 @@ private struct DoneTile: View {
                 .minimumScaleFactor(0.7)
                 .padding(.vertical, -2)
             Spacer(minLength: 0)
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text(value)
-                    .font(.kitaeMono(24, relativeTo: .title2, bold: true))
-                    .tracking(-1)
-                    .foregroundStyle(.ink)
-                if let unit {
-                    Text(unit)
-                        .font(.kitaeMono(12, relativeTo: .caption))
-                        .foregroundStyle(.inkSoft)
-                }
-            }
-            .lineLimit(1)
-            .minimumScaleFactor(0.5)
-            if let note {
-                Text(note)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(.olive)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
+            Text(value)
+                .font(.kitaeMono(24, relativeTo: .title2, bold: true))
+                .tracking(-1)
+                .foregroundStyle(.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
         }
         .frame(maxWidth: .infinity, minHeight: 88, alignment: .leading)
         .padding(14)

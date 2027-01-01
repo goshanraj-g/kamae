@@ -42,10 +42,9 @@ struct LibraryTests {
             JOIN exercises ON exercises.id = routine_exercises.exerciseId
             WHERE exercises.usesWeight = 0 AND routine_sets.weight > 0
             """) == 0)
-        // Each of them has its animation, muscle map and energy.
+        // Each of them has its animation and muscle map.
         #expect(Set(ExerciseMotions.byKey.keys) == all)
         #expect(Set(ExerciseMuscles.byKey.keys) == all)
-        #expect(Set(ExerciseEnergy.starters.keys) == all)
     }
 
     @Test func aVersion8DatabaseIsBroughtUpToDate() throws {
@@ -104,7 +103,7 @@ struct LibraryTests {
         let weightless = try database.read { db in try String.fetchAll(db, sql: "SELECT libraryKey FROM exercises WHERE usesWeight = 0") }
         #expect(try Set(weightless) == Seed.bundled().weightlessKeys)
         #expect(try count(database, "SELECT COUNT(*) FROM exercises WHERE name = 'Weighted Dips' AND usesWeight = 1") == 1)
-        // The set keeps its 20 kg, but leg raises' energy leaves it out.
+        // The set keeps its 20 kg, but leg raises' done sets leave it out.
         #expect(try count(database, "SELECT COUNT(*) FROM sets WHERE exerciseId = 20 AND weight = 20") == 1)
         let done = try database.read { db in try Sessions.doneSets(db, from: 20000, to: 20000) }
         #expect(done.values.flatMap { $0 }.map(\.weightKg) == [0])
