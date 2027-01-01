@@ -243,10 +243,10 @@ Groups: [Chest](#chest), [Back](#back), [Lats](#lats), [Shoulders](#shoulders), 
 | Pallof Press | `cable-pallof-press` | obliques, abs |  | Cable | [StrengthLog](https://www.strengthlog.com/pallof-press/) |
 | Plank | `plank` | abs | obliques, front delts | Body weight | [StrengthLog](https://www.strengthlog.com/plank/) |
 | Reverse Crunches | `reverse-crunches` | abs | obliques | Body weight | [BarBend](https://barbend.com/reverse-crunch/), [ACE](https://www.acefitness.org/getfit/studies/BestWorstAbExercises.pdf) |
-| Roman Chair Side Bends | `roman-chair-side-bends` | obliques | abs, lower back | Body weight | [workoutlabs.com](https://workoutlabs.com/exercise-guide/roman-chair-hyperextension-bench-side-bends/), [data.zhenzhi.com](https://data.zhenzhi.com/details/1/884676403), [Fitness Volt](https://fitnessvolt.com/cable-side-bend/) |
+| Roman Chair Side Bends | `roman-chair-side-bends` | obliques | abs, lower back | Body weight | [workoutlabs.com](https://workoutlabs.com/exercise-guide/roman-chair-hyperextension-bench-side-bends/), [Fitness Volt](https://fitnessvolt.com/cable-side-bend/) |
 | Russian Twists | `russian-twists` | obliques | abs |  | [StrengthLog](https://www.strengthlog.com/core-twist/) |
 | Side Bends | `dumbbell-side-bends` | obliques | abs, lower back | Dumbbell | [StrengthLog](https://www.strengthlog.com/dumbbell-side-bend/), [Fitness Volt](https://fitnessvolt.com/cable-side-bend/) |
-| Side Plank | `side-plank` | obliques | abs, abductors, lower back | Body weight | [StrengthLog](https://www.strengthlog.com/side-plank/), [PubMed](https://www.pubmed.gov/18560185/), [data.zhenzhi.com](https://data.zhenzhi.com/details/1/884676403) |
+| Side Plank | `side-plank` | obliques | abs, abductors, lower back | Body weight | [StrengthLog](https://www.strengthlog.com/side-plank/), [PubMed](https://www.pubmed.gov/18560185/) |
 | Sit-ups | `sit-ups` | abs | obliques | Body weight | [StrengthLog](https://www.strengthlog.com/sit-up/) |
 | Toes-to-Bar | `toes-to-bar` | abs | obliques, quads, lats, forearms | Body weight | [BarBend](https://barbend.com/toes-to-bar/) |
 | V-ups | `v-ups` | abs | obliques, quads | Body weight | [StrengthLog](https://www.strengthlog.com/jackknife-sit-up/) |
