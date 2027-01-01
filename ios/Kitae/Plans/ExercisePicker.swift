@@ -4,11 +4,14 @@
 import SwiftUI
 
 /// Picks an exercise to add to a day: one done lately, or search by name, narrow it down by
-/// muscle, or make a new one.
+/// muscle, or make a new one. A workout's Replace opens it too, on the muscle of the exercise
+/// being replaced.
 struct ExercisePicker: View {
     let dayName: String
     /// The exercises the day has already. They're ticked and can't be added twice.
     let added: Set<Exercise.ID>
+    /// The title, when it isn't "Add to" the day.
+    let title: String?
     let onPick: (Exercise) -> Void
 
     @Environment(AppModel.self) private var model
@@ -22,6 +25,16 @@ struct ExercisePicker: View {
     @State private var showsEditor = false
     /// An exercise that was just made, to add once the editor is gone.
     @State private var madeExercise: Exercise.ID?
+
+    /// `muscle` is the chip picked to begin with, nil for every muscle.
+    init(dayName: String, added: Set<Exercise.ID>, title: String? = nil, muscle: MuscleGroup? = nil,
+         onPick: @escaping (Exercise) -> Void) {
+        self.dayName = dayName
+        self.added = added
+        self.title = title
+        self.onPick = onPick
+        _muscle = State(initialValue: muscle)
+    }
 
     var body: some View {
         NavigationStack {
@@ -59,7 +72,7 @@ struct ExercisePicker: View {
                     .padding(.vertical, 6)
             }
             .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search \(exercises.count) exercises")
-            .navigationTitle("Add to \(dayName)")
+            .navigationTitle(title ?? "Add to \(dayName)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

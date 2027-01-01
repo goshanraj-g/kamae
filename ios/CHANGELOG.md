@@ -2,6 +2,11 @@
 
 What's new in each build of Kamae for iPhone, called Kitae until November 2026. Builds go to [TestFlight](https://testflight.apple.com/join/GTKbw4Hg), and from 1.0 (2) each one is also on [GitHub's Releases page](https://github.com/koyomi-apps/kamae/releases) as an IPA for sideloading.
 
+## Unreleased
+
+- **Replace or skip an exercise for one workout.** Every exercise in a workout now has a ⋯. Replace opens the exercise list on the same muscle, and the one you pick takes the sets you had left, with their types and its own weights from last time. Skip sets one of the day's exercises aside: nothing waits for it, and Finish keeps its sets as skipped. At Finish, Add to the day puts a swapped-in exercise in the old one's place; Only this workout leaves your plan as it was.
+- **Added exercises bring all of last time's sets,** not just one, as a new exercise in a day does.
+
 ## 1.0 (7) · 2026-12-24
 
 - **Swiping sets, tidied up.** A swipe that started on a set's checkmark and stopped short no longer ticks the set off, and Finish comes back after deleting the set you were typing in.

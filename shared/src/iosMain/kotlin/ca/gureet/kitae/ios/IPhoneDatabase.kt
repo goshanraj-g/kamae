@@ -209,10 +209,13 @@ class IPhoneDatabase(private val path: String, seed: String) {
     fun workoutExercises(workoutId: Long, dayId: Long?): List<WorkoutExercise> =
         blocking { database.workouts().exercises(workoutId, dayId) }
 
-    /** The workout's sets as its screen counts them. [dayId] is its day's, null if that was deleted. */
+    /**
+     * The workout's sets as its screen counts them. [dayId] is its day's, null if that was deleted,
+     * and [skipped] the exercises skipped in it.
+     */
     @Throws(Exception::class)
-    fun workoutProgress(workoutId: Long, dayId: Long?): WorkoutProgress =
-        blocking { WorkoutProgress(database.workouts().exercises(workoutId, dayId), hasDay = dayId != null) }
+    fun workoutProgress(workoutId: Long, dayId: Long?, skipped: List<Long>): WorkoutProgress =
+        blocking { WorkoutProgress(database.workouts().exercises(workoutId, dayId), hasDay = dayId != null, skipped = skipped.toSet()) }
 
     /** The workout's done sets, for its energy. */
     @Throws(Exception::class)
