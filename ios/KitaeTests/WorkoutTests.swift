@@ -184,7 +184,9 @@ struct SessionTests {
         #expect(found.id == dayless)
         #expect(found.date == Self.today - 3)
         #expect(found.dayName == nil)
-        #expect(found.sets == [SetDraft(reps: 8, weightKg: 82.5), SetDraft(reps: 7, weightKg: 82.5)])
+        // With the warm-up.
+        #expect(found.sets == [SetDraft(reps: 12, weightKg: 40, type: .warmup), SetDraft(reps: 8, weightKg: 82.5),
+                               SetDraft(reps: 7, weightKg: 82.5)])
 
         let before = try database.read { db in try Exercises.lastTimes(db, exerciseIDs: [bench.id], sessionID: dayless) }
         #expect(before[bench.id]?.id == older)
@@ -505,8 +507,16 @@ struct AppModelTests {
         next.addExercise(bench.id)
         let last = try #require(next.lastTimes[bench.id])
         #expect(last.sets.count == 3)
+        // Each set shows its own, and a set more than last time shows none.
+        next.addSet(to: bench.id)
+        let sets = try #require(next.exercises.first { $0.id == bench.id }?.sets)
+        let shown = lastTimeSets(for: sets.map(\.type), in: last.sets)
+        try #require(shown.count == 4)
+        #expect(shown.prefix(3).allSatisfy { $0?.reps == 8 && $0?.weightKg == 80 })
+        #expect(shown[3] == nil)
         let point = WeightFormatter(unit: .kilograms, decimals: .point)
-        #expect(point.setsSummary(last.sets, isIsometric: false) == "3 × 8 · 80.0 kg")
+        #expect(point.lastSet(shown[0], isIsometric: false, usesWeight: true) == "8 × 80.0 kg")
+        #expect(point.lastSet(shown[3], isIsometric: false, usesWeight: true) == "--")
         // Changing this workout's sets leaves last time as it was.
         next.toggleDone(try #require(next.exercises.first?.sets.first?.id))
         #expect(next.lastTimes[bench.id] == last)

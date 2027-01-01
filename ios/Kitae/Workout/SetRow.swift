@@ -11,7 +11,8 @@ enum SetField: Hashable {
 
 /// One set in the workout: its label, reps and weight you can type into, and the done button.
 /// A held exercise counts seconds instead of reps, and one that doesn't use weight has no
-/// weight to type. A done set that's a new best says so, small, over its weight (Kitae for
+/// weight to type. A done set that's a new best says so, small, over its weight. In a workout,
+/// what the set was last time shows in grey under its reps and weight, or "--" (Kitae for
 /// Android's `SetRow`).
 struct SetRow: View {
     let set: WorkoutSet
@@ -20,6 +21,10 @@ struct SetRow: View {
     let usesWeight: Bool
     /// Done, and one of its exercise's new bests so far (`Workout.bestSetIDs`).
     var isBest = false
+    /// Whether to show `lastTime` under the fields. A past workout being fixed doesn't.
+    var showsLastTime = false
+    /// What this set was last time (`lastTimeSets`), nil if it wasn't done then.
+    var lastTime: SetDraft? = nil
     let formatter: WeightFormatter
     var focus: FocusState<SetField?>.Binding
     let onReps: (Int) -> Void
@@ -31,7 +36,9 @@ struct SetRow: View {
     @State private var weightText = ""
 
     var body: some View {
-        HStack(spacing: 8) {
+        // Lined up at the top, so the label and the done button stay beside the fields when
+        // last time's line is under them.
+        HStack(alignment: .top, spacing: 8) {
             Button(action: onOptions) {
                 Text(label)
                     .font(.kitaeMono(26, relativeTo: .title2, bold: true))
@@ -44,11 +51,23 @@ struct SetRow: View {
             .buttonStyle(.plain)
             .accessibilityLabel("Set \(label) options")
 
-            field(isIsometric ? ".seconds" : ".reps", text: $repsText, keyboard: .numberPad, value: .reps(set.id))
-                .frame(width: usesWeight ? 100 : nil)
-            if usesWeight {
-                field(".weight", text: $weightText, unit: formatter.unit.symbol, keyboard: .decimalPad, value: .weight(set.id),
-                      badge: isBest && set.isDone ? "new best" : nil)
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 8) {
+                    field(isIsometric ? ".seconds" : ".reps", text: $repsText, keyboard: .numberPad, value: .reps(set.id))
+                        .frame(width: usesWeight ? 100 : nil)
+                    if usesWeight {
+                        field(".weight", text: $weightText, unit: formatter.unit.symbol, keyboard: .decimalPad, value: .weight(set.id),
+                              badge: isBest && set.isDone ? "new best" : nil)
+                    }
+                }
+                if showsLastTime {
+                    Text(formatter.lastSet(lastTime, isIsometric: isIsometric, usesWeight: usesWeight))
+                        .font(.kitaeMono(11, relativeTo: .caption2))
+                        .foregroundStyle(.inkSoft)
+                        .lineLimit(1)
+                        .padding(.leading, 14)
+                        .accessibilityLabel(formatter.spokenLastSet(lastTime, isIsometric: isIsometric, usesWeight: usesWeight))
+                }
             }
 
             Button(action: onToggleDone) {
@@ -57,6 +76,8 @@ struct SetRow: View {
                     .frame(width: 44, height: 44)
                     .background(set.isDone ? Color.olive : Color.field, in: .circle)
                     .foregroundStyle(set.isDone ? Color.onOlive : Color.inkSoft)
+                    // As tall as the fields, so it stays beside them.
+                    .frame(height: 56)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(set.isDone ? (isBest ? "Set \(label) done, a new best" : "Set \(label) done") : "Mark set \(label) done")

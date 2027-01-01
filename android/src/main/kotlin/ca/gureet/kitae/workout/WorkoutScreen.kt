@@ -61,7 +61,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -80,6 +79,7 @@ import ca.gureet.kitae.database.SetDraft
 import ca.gureet.kitae.database.SetType
 import ca.gureet.kitae.database.WorkoutExercise
 import ca.gureet.kitae.database.WorkoutSet
+import ca.gureet.kitae.database.lastTimePlaces
 import ca.gureet.kitae.database.setLabels
 import ca.gureet.kitae.exercises.ExerciseNoteSheet
 import ca.gureet.kitae.exercises.NoteRow
@@ -87,7 +87,6 @@ import ca.gureet.kitae.model.AppSettings
 import ca.gureet.kitae.model.WeightFormatter
 import ca.gureet.kitae.muscles.MuscleLine
 import ca.gureet.kitae.muscles.MuscleWork
-import ca.gureet.kitae.ui.Dates
 import ca.gureet.kitae.ui.components.Hairline
 import ca.gureet.kitae.ui.components.Caption
 import ca.gureet.kitae.ui.components.ConfirmDialog
@@ -457,26 +456,24 @@ private fun ExerciseSection(
     }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.Top) {
-            // The name and what it was last time, which open its page, its muscles under them, then
-            // its note, which opens to change it.
+            // The name, which opens its page, its muscles under it, then its note, which opens to
+            // change it.
             Column(Modifier.weight(1f).padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Column(
+                Row(
                     Modifier
                         .clip(RoundedCornerShape(12.dp))
                         .clickable(onClickLabel = stringResource(R.string.shows_exercise), role = Role.Button, onClick = onOpen)
                         .padding(start = 4.dp, top = 2.dp, end = 8.dp, bottom = 2.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            exercise.exercise.name,
-                            Modifier.weight(1f, fill = false).semantics { heading() },
-                            color = colors.olive,
-                            style = KitaeType.sectionTitle,
-                        )
-                        KamaeIcon(R.drawable.ic_chevron_forward, null, tint = colors.inkFaint, size = 16.dp)
-                    }
-                    if (lastTime != null && lastTime.sets.isNotEmpty()) LastTimeLine(lastTime, exercise.exercise, formatter)
+                    Text(
+                        exercise.exercise.name,
+                        Modifier.weight(1f, fill = false).semantics { heading() },
+                        color = colors.olive,
+                        style = KitaeType.sectionTitle,
+                    )
+                    KamaeIcon(R.drawable.ic_chevron_forward, null, tint = colors.inkFaint, size = 16.dp)
                 }
                 if (work != null) MuscleLine(work, Modifier.padding(start = 4.dp, end = 8.dp))
                 if (note != null) NoteRow(note, onClick = onNote, compact = true)
@@ -533,7 +530,11 @@ private fun ExerciseSection(
                 }
             }
         }
-        val labels = setLabels(exercise.sets.map { SetType.fromStored(it.type) })
+        val types = exercise.sets.map { SetType.fromStored(it.type) }
+        val labels = setLabels(types)
+        // What each set was last time, shown under it.
+        val lastSets = lastTime?.sets.orEmpty()
+        val lastPlaces = lastTimePlaces(types, lastSets.map { it.type })
         exercise.sets.forEachIndexed { index, set ->
             // A skipped exercise shows only what was done of it.
             if (isSkipped && !set.isDone) return@forEachIndexed
@@ -554,6 +555,8 @@ private fun ExerciseSection(
                         },
                         onToggleDone = { actions.toggleDone(set.id) },
                         isBest = set.id in bestSetIds,
+                        showsLastTime = true,
+                        lastTime = lastSets.getOrNull(lastPlaces[index]),
                     )
                 }
             }
@@ -689,22 +692,6 @@ internal fun StepButton(text: String, onClick: () -> Unit) {
     Surface(onClick = onClick, shape = CircleShape, color = colors.field, contentColor = colors.ink) {
         Text(text, Modifier.padding(horizontal = 14.dp, vertical = 9.dp), style = KitaeType.step)
     }
-}
-
-/** What an exercise was the last time it was done: "Last · Dec 24 · 3 × 8 · 80.0 kg". */
-@Composable
-private fun LastTimeLine(lastTime: ExerciseSession, exercise: Exercise, formatter: WeightFormatter) {
-    val date = Dates.dayAndMonth(lastTime.date)
-    val sets = formatter.setsSummary(lastTime.sets, exercise.isIsometric, exercise.usesWeight)
-    val spoken = stringResource(R.string.last_time_spoken, date, sets)
-    Text(
-        stringResource(R.string.last_time_line, date, sets),
-        Modifier.semantics { contentDescription = spoken },
-        color = kitaeColors.inkSoft,
-        style = KitaeType.sectionCaption,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
-    )
 }
 
 /** Under a skipped exercise's name: how many of its sets are left for Finish to keep as skipped. Tapping it brings them back. */

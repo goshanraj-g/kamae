@@ -127,38 +127,28 @@ struct WorkoutView: View {
 
     private func exerciseSection(_ exercise: WorkoutExercise) -> some View {
         let labels = setLabels(for: exercise.sets.map(\.type))
-        let lastTime = lastTimeLine(of: exercise)
+        // What each set was last time, shown under it.
+        let lastTime = lastTimeSets(for: exercise.sets.map(\.type), in: workout.lastTimes[exercise.id]?.sets ?? [])
         // A skipped exercise shows only what was done of it.
         let isSkipped = workout.skipped.contains(exercise.id)
         let shown = Array(exercise.sets.enumerated()).filter { !isSkipped || $0.element.isDone }
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
-                    // The name, and under it what it was last time, open the exercise's page.
+                    // The name opens the exercise's page.
                     NavigationLink(value: AppRoute.exercise(exercise.id)) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                Text(exercise.exercise.name)
-                                    .font(.kitaeDisplay(26, relativeTo: .title2))
-                                    .foregroundStyle(.olive)
-                                    .multilineTextAlignment(.leading)
-                                Image(systemName: "chevron.forward")
-                                    .font(.system(size: 12, weight: .bold))
-                                    .foregroundStyle(.inkFaint)
-                            }
-                            if let lastTime {
-                                Text("Last · \(lastTime.date) · \(lastTime.sets)")
-                                    .font(.kitaeMono(12, relativeTo: .caption))
-                                    .foregroundStyle(.inkSoft)
-                                    .multilineTextAlignment(.leading)
-                                    .lineLimit(2)
-                            }
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text(exercise.exercise.name)
+                                .font(.kitaeDisplay(26, relativeTo: .title2))
+                                .foregroundStyle(.olive)
+                                .multilineTextAlignment(.leading)
+                            Image(systemName: "chevron.forward")
+                                .font(.system(size: 12, weight: .bold))
+                                .foregroundStyle(.inkFaint)
                         }
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(exercise.exercise.name)
-                    .accessibilityValue(lastTime.map { "Last time \($0.date): \($0.sets)" } ?? "")
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityHint("Shows how to do it and how it's gone")
                     if let work = ExerciseMuscles.work(for: exercise.exercise) {
@@ -243,6 +233,8 @@ struct WorkoutView: View {
                     isIsometric: exercise.exercise.isIsometric,
                     usesWeight: exercise.exercise.usesWeight,
                     isBest: workout.bestSetIDs.contains(set.id),
+                    showsLastTime: true,
+                    lastTime: lastTime[index],
                     formatter: model.weightFormatter,
                     focus: $focus,
                     onReps: { reps in workout.update(set.id) { $0.reps = reps } },
@@ -265,15 +257,6 @@ struct WorkoutView: View {
                 }
             }
         }
-    }
-
-    /// What the exercise was the last time it was done, in another workout: its day, like
-    /// "Dec 24", and its sets, like "3 × 8 · 80.0 kg". nil the first time it's done.
-    private func lastTimeLine(of exercise: WorkoutExercise) -> (date: String, sets: String)? {
-        guard let last = workout.lastTimes[exercise.id], !last.sets.isEmpty else { return nil }
-        let sets = model.weightFormatter.setsSummary(last.sets, isIsometric: exercise.exercise.isIsometric,
-                                                     usesWeight: exercise.exercise.usesWeight)
-        return (HistoryDates.dayAndMonth(last.date), sets)
     }
 
     /// Under a skipped exercise's name: how many of its sets are left for Finish to keep as

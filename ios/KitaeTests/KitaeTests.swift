@@ -19,6 +19,18 @@ struct SetLabelTests {
         #expect(labels.first == "01")
         #expect(labels.last == "10")
     }
+
+    @Test func eachSetPairsWithLastTimesOfItsTypeAndPlace() {
+        let lastTime = [SetDraft(reps: 12, weightKg: 40, type: .warmup), SetDraft(reps: 8, weightKg: 80),
+                        SetDraft(reps: 7, weightKg: 80), SetDraft(reps: 10, weightKg: 60, type: .drop)]
+        // A warm-up added since, the types in another order, and a standard set more than before.
+        let found = lastTimeSets(for: [.warmup, .warmup, .standard, .drop, .standard, .standard], in: lastTime)
+        #expect(found == [lastTime[0], nil, lastTime[1], lastTime[3], lastTime[2], nil])
+        #expect(lastTimeSets(for: [.failure, .standard], in: lastTime) == [nil, lastTime[1]])
+        // Never done before.
+        #expect(lastTimeSets(for: [.standard, .standard], in: []) == [nil, nil])
+        #expect(lastTimeSets(for: [], in: lastTime).isEmpty)
+    }
 }
 
 struct MoveTests {
@@ -78,6 +90,33 @@ struct WeightFormatterTests {
         #expect(pounds.string(kilograms: 45 * WeightUnit.kilogramsPerPound) == "45.0")
         let kg = try #require(pounds.kilograms(from: "45"))
         #expect(abs(kg - 20.411656) < 0.0001)
+    }
+
+    @Test func lastTimeUnderASet() {
+        let set = SetDraft(reps: 8, weightKg: 80)
+        #expect(point.lastSet(set, isIsometric: false, usesWeight: true) == "8 × 80.0 kg")
+        #expect(point.spokenLastSet(set, isIsometric: false, usesWeight: true) == "Last time 8 reps at 80 kilograms")
+        #expect(point.lastSet(SetDraft(reps: 8, weightKg: 82.5), isIsometric: false, usesWeight: true) == "8 × 82.5 kg")
+        #expect(point.spokenLastSet(SetDraft(reps: 1, weightKg: 82.5), isIsometric: false, usesWeight: true)
+            == "Last time 1 rep at 82.5 kilograms")
+        let pounds = WeightFormatter(unit: .pounds, decimals: .point)
+        let inPounds = SetDraft(reps: 5, weightKg: 225 * WeightUnit.kilogramsPerPound)
+        #expect(pounds.lastSet(inPounds, isIsometric: false, usesWeight: true) == "5 × 225.0 lb")
+        #expect(pounds.spokenLastSet(inPounds, isIsometric: false, usesWeight: true) == "Last time 5 reps at 225 pounds")
+        #expect(point.lastSet(nil, isIsometric: false, usesWeight: true) == "--")
+        #expect(point.spokenLastSet(nil, isIsometric: false, usesWeight: true) == "No last time")
+    }
+
+    @Test func lastTimeWithoutWeightOrHeld() {
+        #expect(point.lastSet(SetDraft(reps: 12, weightKg: 0), isIsometric: false, usesWeight: true) == "12")
+        // A weight left from before the exercise stopped using weight doesn't show.
+        let situps = SetDraft(reps: 12, weightKg: 20)
+        #expect(point.lastSet(situps, isIsometric: false, usesWeight: false) == "12")
+        #expect(point.spokenLastSet(situps, isIsometric: false, usesWeight: false) == "Last time 12 reps")
+        let plank = SetDraft(reps: 45, weightKg: 0)
+        #expect(point.lastSet(plank, isIsometric: true, usesWeight: true) == "45s")
+        #expect(point.spokenLastSet(plank, isIsometric: true, usesWeight: true) == "Last time 45 seconds")
+        #expect(point.lastSet(SetDraft(reps: 45, weightKg: 10), isIsometric: true, usesWeight: true) == "45s × 10.0 kg")
     }
 }
 

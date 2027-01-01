@@ -70,9 +70,24 @@
     <string name="minimize_workout">Minimize workout</string>
     <string name="more_options">More options</string>
     <string name="more_for">More for %1$s</string>
-    <!-- What an exercise was the last time it was done: its day, like "Dec 24", and its sets, like "3 × 8 · 80.0 kg". -->
-    <string name="last_time_line">Last · %1$s · %2$s</string>
-    <string name="last_time_spoken">Last time %1$s: %2$s</string>
+    <!-- What a set was last time, as TalkBack reads it under the set: "Last time 8 reps at 80 kilograms". -->
+    <string name="last_set_spoken">Last time %1$s at %2$s</string>
+    <!-- Without weight: "Last time 12 reps", or "Last time 45 seconds" for a hold. -->
+    <string name="last_set_spoken_plain">Last time %1$s</string>
+    <string name="no_last_set">No last time</string>
+    <plurals name="seconds_spoken">
+        <item quantity="one">%d second</item>
+        <item quantity="other">%d seconds</item>
+    </plurals>
+    <!-- A weight read aloud, like "80 kilograms" or "82.5 kilograms". -->
+    <plurals name="kilograms_spoken">
+        <item quantity="one">%s kilogram</item>
+        <item quantity="other">%s kilograms</item>
+    </plurals>
+    <plurals name="pounds_spoken">
+        <item quantity="one">%s pound</item>
+        <item quantity="other">%s pounds</item>
+    </plurals>
     <string name="discard_workout">Discard workout</string>
     <string name="discard_workout_question">Discard workout?</string>
     <string name="discard_workout_text">This workout and its sets will be removed. Your plan stays the same.</string>

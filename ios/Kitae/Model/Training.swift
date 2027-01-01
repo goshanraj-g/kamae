@@ -45,6 +45,19 @@ nonisolated func setLabels(for types: [SetType]) -> [String] {
     SetsKt.setLabels(types: types.map(\.core))
 }
 
+/// What each set of these types was last time, from `lastTime`'s sets: the one of its type at
+/// the same place among that type's sets, so W1 is last time's first warm-up and 02 its second
+/// standard set, or nil when last time had no such set. The shared module pairs them
+/// (`lastTimePlaces` in `Sets.kt`).
+nonisolated func lastTimeSets(for types: [SetType], in lastTime: [SetDraft]) -> [SetDraft?] {
+    let places = SetsKt.lastTimePlaces(types: types.map(\.core), lastTime: lastTime.map(\.type.core))
+    // The places come back as plain `NSNumber`s (see `moved`).
+    return (places as NSArray).map { (place: Any) -> SetDraft? in
+        let index = (place as! NSNumber).intValue
+        return lastTime.indices.contains(index) ? lastTime[index] : nil
+    }
+}
+
 /// The muscle an exercise mainly works. Raw values are how Kitae for Android stores them.
 nonisolated enum MuscleGroup: String, CaseIterable, Identifiable, Hashable, Sendable {
     case biceps = "Biceps"
