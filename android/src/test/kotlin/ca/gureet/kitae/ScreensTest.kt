@@ -641,6 +641,36 @@ class ScreensTest {
     }
 
     @Test
+    fun welcomeOffersEveryTheme() {
+        show(Samples.today.copy(plan = null, isWelcoming = true))
+        for (name in listOf("System", "Light", "Dark", "Black")) compose.onNodeWithText(name).assertExists()
+        compose.onNodeWithText("Black").performScrollTo().performClick()
+        compose.waitForIdle()
+        assertTrue(actions.calls.single().startsWith("updateSettings AppSettings("))
+        assertTrue("theme=Black" in actions.calls.single())
+    }
+
+    @Test
+    fun welcomeBlack() {
+        show(Samples.today.copy(plan = null, isWelcoming = true), AppTheme.Black)
+        capture("welcome-black")
+    }
+
+    @Test
+    fun settingsBlack() {
+        show(Samples.backedUp, AppTheme.Black, on(Tab.You, Route.Settings))
+        compose.onNodeWithText("Black").performScrollTo()
+        compose.waitForIdle()
+        capture("settings-appearance-black")
+    }
+
+    @Test
+    fun todayBlack() {
+        show(Samples.today, AppTheme.Black)
+        capture("today-black")
+    }
+
+    @Test
     fun settingsAppearance() {
         show(Samples.backedUp, AppTheme.Dark, on(Tab.You, Route.Settings))
         compose.onNodeWithText("Same text size as phone").performScrollTo()

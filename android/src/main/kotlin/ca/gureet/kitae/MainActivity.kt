@@ -40,7 +40,7 @@ class MainActivity : ComponentActivity() {
             val dark = when (settings.theme) {
                 AppTheme.System -> isSystemInDarkTheme()
                 AppTheme.Light -> false
-                AppTheme.Dark -> true
+                AppTheme.Dark, AppTheme.Black -> true
             }
             // The status and navigation bars follow Settings › Theme, not only the phone's.
             DisposableEffect(dark) {

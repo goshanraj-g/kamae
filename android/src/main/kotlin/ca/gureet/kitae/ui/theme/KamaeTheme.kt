@@ -24,17 +24,18 @@ private val KamaeShapes = Shapes(
 )
 
 /**
- * Kamae's colours, type and shapes, light or dark as Settings › Theme says, and its text the size
- * Settings › Text size gives it, in place of the phone's ([textSize] null follows the phone).
+ * Kamae's colours, type and shapes, light, dark or black as Settings › Theme says, and its text
+ * the size Settings › Text size gives it, in place of the phone's ([textSize] null follows the
+ * phone).
  */
 @Composable
 fun KamaeTheme(theme: AppTheme = AppTheme.System, textSize: TextSize? = null, content: @Composable () -> Unit) {
-    val dark = when (theme) {
-        AppTheme.System -> isSystemInDarkTheme()
-        AppTheme.Light -> false
-        AppTheme.Dark -> true
+    val colors = when (theme) {
+        AppTheme.System -> if (isSystemInDarkTheme()) KitaeColors.Dark else KitaeColors.Light
+        AppTheme.Light -> KitaeColors.Light
+        AppTheme.Dark -> KitaeColors.Dark
+        AppTheme.Black -> KitaeColors.Black
     }
-    val colors = if (dark) KitaeColors.Dark else KitaeColors.Light
     val density = LocalDensity.current
     val scaled = textSize?.let { Density(density.density, it.scale) } ?: density
     CompositionLocalProvider(LocalKitaeColors provides colors, LocalDensity provides scaled) {

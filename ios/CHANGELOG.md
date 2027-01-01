@@ -6,6 +6,7 @@ What's new in each build of Kamae for iPhone, called Kitae until November 2026. 
 
 - **Replace or skip an exercise for one workout.** Every exercise in a workout now has a ⋯. Replace opens the exercise list on the same muscle, and the one you pick takes the sets you had left, with their types and its own weights from last time. Skip sets one of the day's exercises aside: nothing waits for it, and Finish keeps its sets as skipped. At Finish, Add to the day puts a swapped-in exercise in the old one's place; Only this workout leaves your plan as it was.
 - **Added exercises bring all of last time's sets,** not just one, as a new exercise in a day does.
+- **A Black theme,** for OLED screens. Settings › Theme, and the welcome, now offer System, Light, Dark and Black: the dark colours with true black behind everything and cards a step above it. Builds from before it read Black as System.
 
 ## 1.0 (7) · 2026-12-24
 
