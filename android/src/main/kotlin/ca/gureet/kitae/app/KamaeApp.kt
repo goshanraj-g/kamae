@@ -199,7 +199,7 @@ fun KamaeRoot(
                     )
                 }
                 Tab.Exercises -> {
-                    val list = rememberPage(state.revision) { pages.exerciseList() }
+                    val list = rememberPage(state.revision) { pages.exerciseList(recent = RECENT_IN_SEARCH) }
                     ExercisesScreen(
                         list?.value,
                         formatter,
@@ -271,7 +271,7 @@ fun KamaeRoot(
                 val loaded = rememberPage(route, state.revision) {
                     val plan = pages.plan(route.planId)
                     val day = plan?.days?.firstOrNull { it.day.id == route.dayId }
-                    day to pages.exerciseList(recent = RECENT_IN_PICKER + (day?.exercises?.size ?: 0))
+                    day to pages.exerciseList(recent = maxOf(RECENT_IN_SEARCH, RECENT_IN_PICKER + (day?.exercises?.size ?: 0)))
                 }
                 val day = loaded?.value?.first
                 ExercisePickerScreen(
@@ -291,7 +291,7 @@ fun KamaeRoot(
             }
             Route.WorkoutPicker -> {
                 val inWorkout = state.workout?.exercises?.map { it.exercise.id }?.toSet().orEmpty()
-                val list = rememberPage(route) { pages.exerciseList(recent = RECENT_IN_PICKER + inWorkout.size) }
+                val list = rememberPage(route) { pages.exerciseList(recent = maxOf(RECENT_IN_SEARCH, RECENT_IN_PICKER + inWorkout.size)) }
                 ExercisePickerScreen(
                     list?.value,
                     stringResource(R.string.add_to_this_workout),

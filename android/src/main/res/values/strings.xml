@@ -305,6 +305,9 @@
     <string name="remove_from_day">Remove from %s</string>
     <string name="add_to">Add to %s</string>
     <string name="caption_recent">.recent</string>
+    <!-- Over a search's exercises, best first, and over the ones close to a search that found nothing -->
+    <string name="caption_matches">.matches</string>
+    <string name="caption_did_you_mean">.did you mean</string>
     <!-- You -->
     <string name="you_title">You</string>
     <string name="settings">Settings</string>

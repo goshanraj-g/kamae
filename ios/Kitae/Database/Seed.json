@@ -4,6 +4,11 @@
    "id": 1,
    "key": "dumbbell-curls",
    "name": "Curls",
+   "aliases": [
+    "Dumbbell Curls",
+    "Bicep Curls",
+    "Dumbbell Bicep Curls"
+   ],
    "target": "Biceps",
    "isIsometric": false,
    "usesWeight": true,
@@ -13,6 +18,9 @@
    "id": 2,
    "key": "barbell-curls",
    "name": "Barbell Curls",
+   "aliases": [
+    "Barbell Bicep Curls"
+   ],
    "target": "Biceps",
    "isIsometric": false,
    "usesWeight": true,
@@ -22,6 +30,10 @@
    "id": 3,
    "key": "ez-bar-preacher-curls",
    "name": "Preacher Curls",
+   "aliases": [
+    "EZ-Bar Preacher Curls",
+    "Scott Curls"
+   ],
    "target": "Biceps",
    "isIsometric": false,
    "usesWeight": true,
@@ -31,6 +43,9 @@
    "id": 4,
    "key": "incline-dumbbell-curls",
    "name": "Incline Bicep Curls",
+   "aliases": [
+    "Incline Dumbbell Curls"
+   ],
    "target": "Biceps",
    "isIsometric": false,
    "usesWeight": true,
@@ -40,6 +55,11 @@
    "id": 5,
    "key": "tricep-pushdowns",
    "name": "Tricep Push Down",
+   "aliases": [
+    "Rope Tricep Pushdowns",
+    "Tricep Pushdowns",
+    "Rope Pushdowns"
+   ],
    "target": "Triceps",
    "isIsometric": false,
    "usesWeight": true,
@@ -49,6 +69,10 @@
    "id": 6,
    "key": "ez-bar-skull-crushers",
    "name": "Skull-Crushers",
+   "aliases": [
+    "EZ-Bar Skull Crushers",
+    "Lying Tricep Extensions"
+   ],
    "target": "Triceps",
    "isIsometric": false,
    "usesWeight": true,
@@ -58,6 +82,10 @@
    "id": 7,
    "key": "dumbbell-overhead-tricep-extensions",
    "name": "Overhead Extensions",
+   "aliases": [
+    "Dumbbell Overhead Tricep Extensions",
+    "Overhead Tricep Extensions"
+   ],
    "target": "Triceps",
    "isIsometric": false,
    "usesWeight": true,
@@ -67,6 +95,10 @@
    "id": 8,
    "key": "dumbbell-lateral-raises",
    "name": "Lateral Raises",
+   "aliases": [
+    "Dumbbell Lateral Raises",
+    "Side Lateral Raises"
+   ],
    "target": "Shoulders",
    "isIsometric": false,
    "usesWeight": true,
@@ -76,6 +108,11 @@
    "id": 9,
    "key": "dumbbell-shoulder-press",
    "name": "Shoulder Press",
+   "aliases": [
+    "Dumbbell Shoulder Press",
+    "Seated Dumbbell Press",
+    "Dumbbell Overhead Press"
+   ],
    "target": "Shoulders",
    "isIsometric": false,
    "usesWeight": true,
@@ -85,6 +122,9 @@
    "id": 10,
    "key": "face-pulls",
    "name": "Face Pulls",
+   "aliases": [
+    "Cable Face Pulls"
+   ],
    "target": "Shoulders",
    "isIsometric": false,
    "usesWeight": true,
@@ -94,6 +134,10 @@
    "id": 11,
    "key": "barbell-back-squats",
    "name": "Squats",
+   "aliases": [
+    "Back Squats",
+    "Barbell Back Squats"
+   ],
    "target": "Quads",
    "isIsometric": false,
    "usesWeight": true,
@@ -103,6 +147,9 @@
    "id": 12,
    "key": "leg-press",
    "name": "Leg Press",
+   "aliases": [
+    "45-Degree Leg Press"
+   ],
    "target": "Quads",
    "isIsometric": false,
    "usesWeight": true,
@@ -121,6 +168,10 @@
    "id": 14,
    "key": "barbell-stiff-legged-deadlift",
    "name": "Stiff Legged Deadlift",
+   "aliases": [
+    "SLDL",
+    "Straight-Leg Deadlift"
+   ],
    "target": "Hamstrings",
    "isIsometric": false,
    "usesWeight": true,
@@ -130,6 +181,10 @@
    "id": 15,
    "key": "lying-leg-curls",
    "name": "Lying Leg Curls",
+   "aliases": [
+    "Prone Leg Curls",
+    "Lying Hamstring Curls"
+   ],
    "target": "Hamstrings",
    "isIsometric": false,
    "usesWeight": true,
@@ -139,6 +194,9 @@
    "id": 16,
    "key": "standing-calf-raises",
    "name": "Calf Raises",
+   "aliases": [
+    "Standing Calf Raises"
+   ],
    "target": "Calves",
    "isIsometric": false,
    "usesWeight": true,
@@ -148,6 +206,9 @@
    "id": 17,
    "key": "barbell-hip-thrusts",
    "name": "Hip Thrusts",
+   "aliases": [
+    "Barbell Hip Thrusts"
+   ],
    "target": "Glutes",
    "isIsometric": false,
    "usesWeight": true,
@@ -157,6 +218,10 @@
    "id": 18,
    "key": "dumbbell-lunges",
    "name": "Lunges",
+   "aliases": [
+    "Dumbbell Lunges",
+    "Forward Lunges"
+   ],
    "target": "Glutes",
    "isIsometric": false,
    "usesWeight": true,
@@ -175,6 +240,9 @@
    "id": 20,
    "key": "lying-leg-raises",
    "name": "Leg Raises",
+   "aliases": [
+    "Lying Leg Raises"
+   ],
    "target": "Core",
    "isIsometric": false,
    "usesWeight": false,
@@ -184,6 +252,10 @@
    "id": 21,
    "key": "barbell-bench-press",
    "name": "Bench Press",
+   "aliases": [
+    "Barbell Bench Press",
+    "Flat Bench Press"
+   ],
    "target": "Chest",
    "isIsometric": false,
    "usesWeight": true,
@@ -193,6 +265,10 @@
    "id": 22,
    "key": "barbell-incline-bench-press",
    "name": "Incline Bench",
+   "aliases": [
+    "Incline Bench Press",
+    "Incline Barbell Bench Press"
+   ],
    "target": "Chest",
    "isIsometric": false,
    "usesWeight": true,
@@ -202,6 +278,11 @@
    "id": 23,
    "key": "pec-deck",
    "name": "Pec Dec",
+   "aliases": [
+    "Pec Deck",
+    "Machine Chest Fly",
+    "Butterfly"
+   ],
    "target": "Chest",
    "isIsometric": false,
    "usesWeight": true,
@@ -211,6 +292,9 @@
    "id": 24,
    "key": "dumbbell-flyes",
    "name": "Chest Fly",
+   "aliases": [
+    "Dumbbell Flyes"
+   ],
    "target": "Chest",
    "isIsometric": false,
    "usesWeight": true,
@@ -220,6 +304,9 @@
    "id": 25,
    "key": "dumbbell-shrugs",
    "name": "Shrugs",
+   "aliases": [
+    "Dumbbell Shrugs"
+   ],
    "target": "Traps",
    "isIsometric": false,
    "usesWeight": true,
@@ -229,6 +316,10 @@
    "id": 26,
    "key": "lat-pulldowns",
    "name": "Lat Pull-down",
+   "aliases": [
+    "Lat Pulldowns",
+    "Wide-Grip Lat Pulldowns"
+   ],
    "target": "Lats",
    "isIsometric": false,
    "usesWeight": true,
@@ -256,6 +347,10 @@
    "id": 29,
    "key": "barbell-bent-over-rows",
    "name": "Bent-over Rows",
+   "aliases": [
+    "Barbell Rows",
+    "Barbell Bent-Over Rows"
+   ],
    "target": "UpperBack",
    "isIsometric": false,
    "usesWeight": true,
@@ -265,6 +360,10 @@
    "id": 30,
    "key": "chest-supported-dumbbell-rows",
    "name": "Chest-Supported Rows",
+   "aliases": [
+    "Chest-Supported Dumbbell Rows",
+    "Incline Dumbbell Rows"
+   ],
    "target": "UpperBack",
    "isIsometric": false,
    "usesWeight": true,
@@ -274,6 +373,10 @@
    "id": 31,
    "key": "leg-extensions",
    "name": "Leg Extensions",
+   "aliases": [
+    "Quad Extensions",
+    "Knee Extensions"
+   ],
    "target": "Quads",
    "isIsometric": false,
    "usesWeight": true,
@@ -283,6 +386,9 @@
    "id": 32,
    "key": "behind-the-back-cable-curls",
    "name": "Bayesian Curls",
+   "aliases": [
+    "Behind-the-Back Cable Curls"
+   ],
    "target": "Biceps",
    "isIsometric": false,
    "usesWeight": true,
@@ -292,6 +398,9 @@
    "id": 33,
    "key": "smith-machine-squats",
    "name": "Smith-Squats",
+   "aliases": [
+    "Smith Machine Squats"
+   ],
    "target": "Quads",
    "isIsometric": false,
    "usesWeight": true,
@@ -301,6 +410,9 @@
    "id": 34,
    "key": "cable-lateral-raises",
    "name": "Cable Lateral Raises",
+   "aliases": [
+    "Single-Arm Cable Lateral Raises"
+   ],
    "target": "Shoulders",
    "isIsometric": false,
    "usesWeight": true,
@@ -310,6 +422,9 @@
    "id": 35,
    "key": "barbell-upright-rows",
    "name": "Upright Rows",
+   "aliases": [
+    "Barbell Upright Rows"
+   ],
    "target": "Shoulders",
    "isIsometric": false,
    "usesWeight": true,
@@ -328,6 +443,10 @@
    "id": 37,
    "key": "incline-dumbbell-press",
    "name": "Incline Dumbbell Press",
+   "aliases": [
+    "Incline Dumbbell Bench Press",
+    "Dumbbell Incline Press"
+   ],
    "target": "Chest",
    "isIsometric": false,
    "usesWeight": true,
@@ -337,6 +456,9 @@
    "id": 38,
    "key": "barbell-decline-bench-press",
    "name": "Decline Bench Press",
+   "aliases": [
+    "Decline Barbell Bench Press"
+   ],
    "target": "Chest",
    "isIsometric": false,
    "usesWeight": true,
@@ -346,6 +468,10 @@
    "id": 39,
    "key": "cable-crossovers",
    "name": "Cable Crossovers",
+   "aliases": [
+    "High-to-Low Cable Flyes",
+    "Cable Flyes"
+   ],
    "target": "Chest",
    "isIsometric": false,
    "usesWeight": true,
@@ -355,6 +481,9 @@
    "id": 40,
    "key": "push-ups",
    "name": "Push-ups",
+   "aliases": [
+    "Press-ups"
+   ],
    "target": "Chest",
    "isIsometric": false,
    "usesWeight": false,
@@ -382,6 +511,9 @@
    "id": 43,
    "key": "straight-arm-pulldowns",
    "name": "Straight-Arm Pulldowns",
+   "aliases": [
+    "Straight-Arm Lat Pulldowns"
+   ],
    "target": "Lats",
    "isIsometric": false,
    "usesWeight": true,
@@ -400,6 +532,9 @@
    "id": 45,
    "key": "single-arm-dumbbell-rows",
    "name": "Single-Arm Dumbbell Rows",
+   "aliases": [
+    "One-Arm Dumbbell Rows"
+   ],
    "target": "UpperBack",
    "isIsometric": false,
    "usesWeight": true,
@@ -418,6 +553,10 @@
    "id": 47,
    "key": "barbell-deadlift",
    "name": "Deadlift",
+   "aliases": [
+    "Conventional Deadlift",
+    "Barbell Deadlift"
+   ],
    "target": "UpperBack",
    "isIsometric": false,
    "usesWeight": true,
@@ -427,6 +566,12 @@
    "id": 48,
    "key": "barbell-overhead-press",
    "name": "Overhead Press",
+   "aliases": [
+    "OHP",
+    "Military Press",
+    "Barbell Overhead Press",
+    "Strict Press"
+   ],
    "target": "Shoulders",
    "isIsometric": false,
    "usesWeight": true,
@@ -445,6 +590,9 @@
    "id": 50,
    "key": "dumbbell-front-raises",
    "name": "Front Raises",
+   "aliases": [
+    "Dumbbell Front Raises"
+   ],
    "target": "Shoulders",
    "isIsometric": false,
    "usesWeight": true,
@@ -454,6 +602,11 @@
    "id": 51,
    "key": "dumbbell-rear-delt-flyes",
    "name": "Rear Delt Flyes",
+   "aliases": [
+    "Dumbbell Rear Delt Flyes",
+    "Bent-Over Reverse Flyes",
+    "Bent-Over Lateral Raises"
+   ],
    "target": "Shoulders",
    "isIsometric": false,
    "usesWeight": true,
@@ -463,6 +616,9 @@
    "id": 52,
    "key": "hammer-curls",
    "name": "Hammer Curls",
+   "aliases": [
+    "Dumbbell Hammer Curls"
+   ],
    "target": "Biceps",
    "isIsometric": false,
    "usesWeight": true,
@@ -472,6 +628,9 @@
    "id": 53,
    "key": "cable-curls",
    "name": "Cable Curls",
+   "aliases": [
+    "Cable Bicep Curls"
+   ],
    "target": "Biceps",
    "isIsometric": false,
    "usesWeight": true,
@@ -490,6 +649,10 @@
    "id": 55,
    "key": "dips",
    "name": "Dips",
+   "aliases": [
+    "Tricep Dips",
+    "Parallel Bar Dips"
+   ],
    "target": "Triceps",
    "isIsometric": false,
    "usesWeight": false,
@@ -499,6 +662,9 @@
    "id": 56,
    "key": "close-grip-bench-press",
    "name": "Close-Grip Bench Press",
+   "aliases": [
+    "CGBP"
+   ],
    "target": "Triceps",
    "isIsometric": false,
    "usesWeight": true,
@@ -508,6 +674,9 @@
    "id": 57,
    "key": "dumbbell-tricep-kickbacks",
    "name": "Tricep Kickbacks",
+   "aliases": [
+    "Dumbbell Tricep Kickbacks"
+   ],
    "target": "Triceps",
    "isIsometric": false,
    "usesWeight": true,
@@ -517,6 +686,9 @@
    "id": 58,
    "key": "barbell-front-squats",
    "name": "Front Squats",
+   "aliases": [
+    "Barbell Front Squats"
+   ],
    "target": "Quads",
    "isIsometric": false,
    "usesWeight": true,
@@ -526,6 +698,11 @@
    "id": 59,
    "key": "dumbbell-bulgarian-split-squats",
    "name": "Bulgarian Split Squats",
+   "aliases": [
+    "BSS",
+    "Rear-Foot-Elevated Split Squats",
+    "Dumbbell Bulgarian Split Squats"
+   ],
    "target": "Quads",
    "isIsometric": false,
    "usesWeight": true,
@@ -553,6 +730,11 @@
    "id": 62,
    "key": "barbell-romanian-deadlift",
    "name": "Romanian Deadlift",
+   "aliases": [
+    "RDL",
+    "Barbell RDL",
+    "Barbell Romanian Deadlift"
+   ],
    "target": "Hamstrings",
    "isIsometric": false,
    "usesWeight": true,
@@ -562,6 +744,9 @@
    "id": 63,
    "key": "seated-leg-curls",
    "name": "Seated Leg Curls",
+   "aliases": [
+    "Seated Hamstring Curls"
+   ],
    "target": "Hamstrings",
    "isIsometric": false,
    "usesWeight": true,
@@ -571,6 +756,9 @@
    "id": 64,
    "key": "good-mornings",
    "name": "Good Mornings",
+   "aliases": [
+    "Barbell Good Mornings"
+   ],
    "target": "Hamstrings",
    "isIsometric": false,
    "usesWeight": true,
@@ -589,6 +777,9 @@
    "id": 66,
    "key": "cable-glute-kickbacks",
    "name": "Cable Kickbacks",
+   "aliases": [
+    "Cable Glute Kickbacks"
+   ],
    "target": "Glutes",
    "isIsometric": false,
    "usesWeight": true,
@@ -598,6 +789,11 @@
    "id": 67,
    "key": "machine-hip-abductions",
    "name": "Hip Abductions",
+   "aliases": [
+    "Machine Hip Abductions",
+    "Seated Hip Abductions",
+    "Abductor Machine"
+   ],
    "target": "Glutes",
    "isIsometric": false,
    "usesWeight": true,
@@ -616,6 +812,9 @@
    "id": 69,
    "key": "plank",
    "name": "Plank",
+   "aliases": [
+    "Forearm Plank"
+   ],
    "target": "Core",
    "isIsometric": true,
    "usesWeight": false,
@@ -643,6 +842,9 @@
    "id": 72,
    "key": "cable-crunches",
    "name": "Cable Crunches",
+   "aliases": [
+    "Kneeling Cable Crunches"
+   ],
    "target": "Core",
    "isIsometric": false,
    "usesWeight": true,
@@ -670,6 +872,9 @@
    "id": 75,
    "key": "ab-wheel-rollouts",
    "name": "Ab Wheel Rollouts",
+   "aliases": [
+    "Ab Roller"
+   ],
    "target": "Core",
    "isIsometric": false,
    "usesWeight": false,
@@ -678,6 +883,9 @@
   {
    "key": "decline-dumbbell-press",
    "name": "Decline Dumbbell Press",
+   "aliases": [
+    "Decline Dumbbell Bench Press"
+   ],
    "target": "Chest",
    "isIsometric": false,
    "usesWeight": true,
@@ -694,6 +902,9 @@
   {
    "key": "smith-machine-incline-press",
    "name": "Smith Machine Incline Press",
+   "aliases": [
+    "Smith Machine Incline Bench Press"
+   ],
    "target": "Chest",
    "isIsometric": false,
    "usesWeight": true,
@@ -702,6 +913,9 @@
   {
    "key": "incline-machine-press",
    "name": "Incline Machine Press",
+   "aliases": [
+    "Incline Machine Chest Press"
+   ],
    "target": "Chest",
    "isIsometric": false,
    "usesWeight": true,
@@ -718,6 +932,9 @@
   {
    "key": "low-to-high-cable-flyes",
    "name": "Low-to-High Cable Flyes",
+   "aliases": [
+    "Low-to-High Cable Crossovers"
+   ],
    "target": "Chest",
    "isIsometric": false,
    "usesWeight": true,
@@ -750,6 +967,10 @@
   {
    "key": "seated-barbell-shoulder-press",
    "name": "Seated Barbell Shoulder Press",
+   "aliases": [
+    "Seated Military Press",
+    "Seated Barbell Overhead Press"
+   ],
    "target": "Shoulders",
    "isIsometric": false,
    "usesWeight": true,
@@ -766,6 +987,9 @@
   {
    "key": "smith-machine-shoulder-press",
    "name": "Smith Machine Shoulder Press",
+   "aliases": [
+    "Smith Machine Overhead Press"
+   ],
    "target": "Shoulders",
    "isIsometric": false,
    "usesWeight": true,
@@ -774,6 +998,9 @@
   {
    "key": "barbell-push-press",
    "name": "Push Press",
+   "aliases": [
+    "Barbell Push Press"
+   ],
    "target": "Shoulders",
    "isIsometric": false,
    "usesWeight": true,
@@ -822,6 +1049,11 @@
   {
    "key": "reverse-pec-deck",
    "name": "Reverse Pec Deck",
+   "aliases": [
+    "Rear Delt Machine",
+    "Rear Delt Fly Machine",
+    "Reverse Machine Fly"
+   ],
    "target": "Shoulders",
    "isIsometric": false,
    "usesWeight": true,
@@ -830,6 +1062,9 @@
   {
    "key": "cable-rear-delt-flyes",
    "name": "Cable Rear Delt Flyes",
+   "aliases": [
+    "Cable Reverse Flyes"
+   ],
    "target": "Shoulders",
    "isIsometric": false,
    "usesWeight": true,
@@ -886,6 +1121,9 @@
   {
    "key": "dumbbell-spider-curls",
    "name": "Spider Curls",
+   "aliases": [
+    "Dumbbell Spider Curls"
+   ],
    "target": "Biceps",
    "isIsometric": false,
    "usesWeight": true,
@@ -894,6 +1132,9 @@
   {
    "key": "dumbbell-zottman-curls",
    "name": "Zottman Curls",
+   "aliases": [
+    "Dumbbell Zottman Curls"
+   ],
    "target": "Biceps",
    "isIsometric": false,
    "usesWeight": true,
@@ -910,6 +1151,10 @@
   {
    "key": "barbell-reverse-curls",
    "name": "Reverse Curls",
+   "aliases": [
+    "Barbell Reverse Curls",
+    "Reverse-Grip Curls"
+   ],
    "target": "Biceps",
    "isIsometric": false,
    "usesWeight": true,
@@ -918,6 +1163,9 @@
   {
    "key": "dumbbell-wrist-curls",
    "name": "Wrist Curls",
+   "aliases": [
+    "Dumbbell Wrist Curls"
+   ],
    "target": "Biceps",
    "isIsometric": false,
    "usesWeight": true,
@@ -926,6 +1174,9 @@
   {
    "key": "dumbbell-reverse-wrist-curls",
    "name": "Reverse Wrist Curls",
+   "aliases": [
+    "Dumbbell Reverse Wrist Curls"
+   ],
    "target": "Biceps",
    "isIsometric": false,
    "usesWeight": true,
@@ -934,6 +1185,9 @@
   {
    "key": "straight-bar-pushdowns",
    "name": "Straight-Bar Pushdowns",
+   "aliases": [
+    "Straight-Bar Tricep Pushdowns"
+   ],
    "target": "Triceps",
    "isIsometric": false,
    "usesWeight": true,
@@ -942,6 +1196,9 @@
   {
    "key": "cable-overhead-tricep-extensions",
    "name": "Cable Overhead Extensions",
+   "aliases": [
+    "Cable Overhead Tricep Extensions"
+   ],
    "target": "Triceps",
    "isIsometric": false,
    "usesWeight": true,
@@ -950,6 +1207,9 @@
   {
    "key": "ez-bar-overhead-tricep-extensions",
    "name": "EZ-Bar Overhead Extensions",
+   "aliases": [
+    "EZ-Bar Overhead Tricep Extensions"
+   ],
    "target": "Triceps",
    "isIsometric": false,
    "usesWeight": true,
@@ -958,6 +1218,9 @@
   {
    "key": "dumbbell-skull-crushers",
    "name": "Dumbbell Skull-Crushers",
+   "aliases": [
+    "Dumbbell Lying Tricep Extensions"
+   ],
    "target": "Triceps",
    "isIsometric": false,
    "usesWeight": true,
@@ -990,6 +1253,9 @@
   {
    "key": "diamond-push-ups",
    "name": "Diamond Push-ups",
+   "aliases": [
+    "Triangle Push-ups"
+   ],
    "target": "Triceps",
    "isIsometric": false,
    "usesWeight": false,
@@ -998,6 +1264,10 @@
   {
    "key": "close-grip-lat-pulldowns",
    "name": "Close-Grip Lat Pull-down",
+   "aliases": [
+    "Close-Grip Lat Pulldowns",
+    "V-Bar Lat Pulldowns"
+   ],
    "target": "Lats",
    "isIsometric": false,
    "usesWeight": true,
@@ -1006,6 +1276,9 @@
   {
    "key": "single-arm-lat-pulldowns",
    "name": "Single-Arm Lat Pull-down",
+   "aliases": [
+    "Single-Arm Lat Pulldowns"
+   ],
    "target": "Lats",
    "isIsometric": false,
    "usesWeight": true,
@@ -1022,6 +1295,9 @@
   {
    "key": "neutral-grip-pull-ups",
    "name": "Neutral-Grip Pull-ups",
+   "aliases": [
+    "Hammer-Grip Pull-ups"
+   ],
    "target": "Lats",
    "isIsometric": false,
    "usesWeight": false,
@@ -1070,6 +1346,9 @@
   {
    "key": "machine-rows",
    "name": "Machine Rows",
+   "aliases": [
+    "Hammer Strength Rows"
+   ],
    "target": "UpperBack",
    "isIsometric": false,
    "usesWeight": true,
@@ -1086,6 +1365,10 @@
   {
    "key": "inverted-rows",
    "name": "Inverted Rows",
+   "aliases": [
+    "Australian Pull-ups",
+    "Bodyweight Rows"
+   ],
    "target": "UpperBack",
    "isIsometric": false,
    "usesWeight": false,
@@ -1102,6 +1385,10 @@
   {
    "key": "dumbbell-farmers-carry",
    "name": "Farmer's Carry",
+   "aliases": [
+    "Farmer's Walk",
+    "Dumbbell Farmer's Carry"
+   ],
    "target": "Traps",
    "isIsometric": true,
    "usesWeight": true,
@@ -1110,6 +1397,9 @@
   {
    "key": "trap-bar-deadlift",
    "name": "Trap Bar Deadlift",
+   "aliases": [
+    "Hex Bar Deadlift"
+   ],
    "target": "Quads",
    "isIsometric": false,
    "usesWeight": true,
@@ -1126,6 +1416,9 @@
   {
    "key": "dumbbell-walking-lunges",
    "name": "Walking Lunges",
+   "aliases": [
+    "Dumbbell Walking Lunges"
+   ],
    "target": "Quads",
    "isIsometric": false,
    "usesWeight": true,
@@ -1134,6 +1427,9 @@
   {
    "key": "dumbbell-reverse-lunges",
    "name": "Reverse Lunges",
+   "aliases": [
+    "Dumbbell Reverse Lunges"
+   ],
    "target": "Quads",
    "isIsometric": false,
    "usesWeight": true,
@@ -1142,6 +1438,9 @@
   {
    "key": "dumbbell-split-squats",
    "name": "Split Squats",
+   "aliases": [
+    "Dumbbell Split Squats"
+   ],
    "target": "Quads",
    "isIsometric": false,
    "usesWeight": true,
@@ -1150,6 +1449,9 @@
   {
    "key": "dumbbell-step-ups",
    "name": "Step-ups",
+   "aliases": [
+    "Dumbbell Step-ups"
+   ],
    "target": "Quads",
    "isIsometric": false,
    "usesWeight": true,
@@ -1166,6 +1468,9 @@
   {
    "key": "bodyweight-squats",
    "name": "Bodyweight Squats",
+   "aliases": [
+    "Air Squats"
+   ],
    "target": "Quads",
    "isIsometric": false,
    "usesWeight": false,
@@ -1182,6 +1487,9 @@
   {
    "key": "dumbbell-romanian-deadlift",
    "name": "Dumbbell Romanian Deadlift",
+   "aliases": [
+    "Dumbbell RDL"
+   ],
    "target": "Hamstrings",
    "isIsometric": false,
    "usesWeight": true,
@@ -1190,6 +1498,9 @@
   {
    "key": "dumbbell-single-leg-romanian-deadlift",
    "name": "Single-Leg Romanian Deadlift",
+   "aliases": [
+    "Single-Leg RDL"
+   ],
    "target": "Hamstrings",
    "isIsometric": false,
    "usesWeight": true,
@@ -1198,6 +1509,9 @@
   {
    "key": "standing-leg-curls",
    "name": "Standing Leg Curls",
+   "aliases": [
+    "Standing Hamstring Curls"
+   ],
    "target": "Hamstrings",
    "isIsometric": false,
    "usesWeight": true,
@@ -1206,6 +1520,9 @@
   {
    "key": "nordic-hamstring-curls",
    "name": "Nordic Curls",
+   "aliases": [
+    "Nordic Hamstring Curls"
+   ],
    "target": "Hamstrings",
    "isIsometric": false,
    "usesWeight": false,
@@ -1262,6 +1579,9 @@
   {
    "key": "back-extensions",
    "name": "Back Extensions",
+   "aliases": [
+    "Hyperextensions"
+   ],
    "target": "Glutes",
    "isIsometric": false,
    "usesWeight": false,
@@ -1270,6 +1590,11 @@
   {
    "key": "machine-hip-adductions",
    "name": "Hip Adductions",
+   "aliases": [
+    "Machine Hip Adductions",
+    "Seated Hip Adductions",
+    "Adductor Machine"
+   ],
    "target": "Glutes",
    "isIsometric": false,
    "usesWeight": true,
@@ -1286,6 +1611,9 @@
   {
    "key": "leg-press-calf-raises",
    "name": "Leg Press Calf Raises",
+   "aliases": [
+    "Calf Press"
+   ],
    "target": "Calves",
    "isIsometric": false,
    "usesWeight": true,
@@ -1318,6 +1646,9 @@
   {
    "key": "captains-chair-knee-raises",
    "name": "Captain's Chair Knee Raises",
+   "aliases": [
+    "Roman Chair Knee Raises"
+   ],
    "target": "Core",
    "isIsometric": false,
    "usesWeight": false,
@@ -1326,6 +1657,9 @@
   {
    "key": "toes-to-bar",
    "name": "Toes-to-Bar",
+   "aliases": [
+    "T2B"
+   ],
    "target": "Core",
    "isIsometric": false,
    "usesWeight": false,
@@ -1366,6 +1700,9 @@
   {
    "key": "machine-crunches",
    "name": "Machine Crunches",
+   "aliases": [
+    "Ab Crunch Machine"
+   ],
    "target": "Core",
    "isIsometric": false,
    "usesWeight": true,
@@ -1406,6 +1743,10 @@
   {
    "key": "cable-pallof-press",
    "name": "Pallof Press",
+   "aliases": [
+    "Cable Pallof Press",
+    "Anti-Rotation Press"
+   ],
    "target": "Core",
    "isIsometric": false,
    "usesWeight": true,
@@ -1414,6 +1755,9 @@
   {
    "key": "cable-woodchoppers",
    "name": "Cable Woodchoppers",
+   "aliases": [
+    "Cable Wood Chops"
+   ],
    "target": "Core",
    "isIsometric": false,
    "usesWeight": true,
@@ -1422,6 +1766,9 @@
   {
    "key": "dumbbell-side-bends",
    "name": "Side Bends",
+   "aliases": [
+    "Dumbbell Side Bends"
+   ],
    "target": "Core",
    "isIsometric": false,
    "usesWeight": true,
@@ -1502,6 +1849,9 @@
   {
    "key": "weighted-back-extensions",
    "name": "Weighted Back Extensions",
+   "aliases": [
+    "Weighted Hyperextensions"
+   ],
    "target": "Glutes",
    "isIsometric": false,
    "usesWeight": true,
@@ -1510,6 +1860,9 @@
   {
    "key": "barbell-floor-press",
    "name": "Floor Press",
+   "aliases": [
+    "Barbell Floor Press"
+   ],
    "target": "Chest",
    "isIsometric": false,
    "usesWeight": true,
@@ -1526,6 +1879,9 @@
   {
    "key": "dumbbell-y-raises",
    "name": "Y-Raises",
+   "aliases": [
+    "Dumbbell Y-Raises"
+   ],
    "target": "Shoulders",
    "isIsometric": false,
    "usesWeight": true,
@@ -1534,6 +1890,9 @@
   {
    "key": "dumbbell-lu-raises",
    "name": "Lu Raises",
+   "aliases": [
+    "Dumbbell Lu Raises"
+   ],
    "target": "Shoulders",
    "isIsometric": false,
    "usesWeight": true,
@@ -1542,6 +1901,10 @@
   {
    "key": "dumbbell-cross-body-hammer-curls",
    "name": "Cross-Body Hammer Curls",
+   "aliases": [
+    "Pinwheel Curls",
+    "Dumbbell Cross-Body Hammer Curls"
+   ],
    "target": "Biceps",
    "isIsometric": false,
    "usesWeight": true,
@@ -1550,6 +1913,9 @@
   {
    "key": "barbell-drag-curls",
    "name": "Drag Curls",
+   "aliases": [
+    "Barbell Drag Curls"
+   ],
    "target": "Biceps",
    "isIsometric": false,
    "usesWeight": true,
@@ -1566,6 +1932,9 @@
   {
    "key": "single-arm-cable-pushdowns",
    "name": "Single-Arm Cable Pushdowns",
+   "aliases": [
+    "Single-Arm Tricep Pushdowns"
+   ],
    "target": "Triceps",
    "isIsometric": false,
    "usesWeight": true,
@@ -1582,6 +1951,9 @@
   {
    "key": "machine-lat-pulldowns",
    "name": "Machine Lat Pull-down",
+   "aliases": [
+    "Machine Lat Pulldowns"
+   ],
    "target": "Lats",
    "isIsometric": false,
    "usesWeight": true,
@@ -1598,6 +1970,9 @@
   {
    "key": "machine-high-rows",
    "name": "Machine High Rows",
+   "aliases": [
+    "Hammer Strength High Rows"
+   ],
    "target": "UpperBack",
    "isIsometric": false,
    "usesWeight": true,
@@ -1646,6 +2021,9 @@
   {
    "key": "glute-ham-raises",
    "name": "Glute-Ham Raises",
+   "aliases": [
+    "GHR"
+   ],
    "target": "Hamstrings",
    "isIsometric": false,
    "usesWeight": false,
@@ -1662,6 +2040,9 @@
   {
    "key": "dumbbell-curtsy-lunges",
    "name": "Curtsy Lunges",
+   "aliases": [
+    "Dumbbell Curtsy Lunges"
+   ],
    "target": "Glutes",
    "isIsometric": false,
    "usesWeight": true,

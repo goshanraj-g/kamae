@@ -8,6 +8,7 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room3.Room
+import ca.gureet.kitae.database.ExerciseSearch
 import ca.gureet.kitae.database.KitaeDatabase
 import ca.gureet.kitae.database.KitaeDatabaseConstructor
 import ca.gureet.kitae.database.Seed
@@ -34,6 +35,9 @@ class AppContainer(context: Context) {
     private fun text(name: String) = assets.open(name).use { it.readBytes().decodeToString() }
 
     val seed: Seed by lazy { Seed.decode(text("Seed.json")) }
+
+    /** The exercise search, with the library's other names for its exercises from the seed. */
+    val exerciseSearch: ExerciseSearch by lazy { seed.exerciseSearch() }
 
     val muscles: ExerciseMuscles by lazy { ExerciseMuscles.decode(text("ExerciseMuscles.json")) }
 

@@ -7,11 +7,13 @@ import ca.gureet.kitae.database.Exercise
 import ca.gureet.kitae.database.ExerciseDraft
 import ca.gureet.kitae.database.ExerciseProgress
 import ca.gureet.kitae.database.ExerciseRecords
+import ca.gureet.kitae.database.ExerciseSearch
 import ca.gureet.kitae.database.ExerciseSession
 import ca.gureet.kitae.database.HistoryMonth
 import ca.gureet.kitae.database.MuscleGroup
 import ca.gureet.kitae.database.NewBest
 import ca.gureet.kitae.database.PlanWithDays
+import ca.gureet.kitae.database.SearchEntry
 import ca.gureet.kitae.database.SetDraft
 import ca.gureet.kitae.database.WorkoutExercise
 import ca.gureet.kitae.database.WorkoutSummary
@@ -34,8 +36,10 @@ data class WorkoutRecord(
 data class ExerciseList(
     val exercises: List<Exercise>,
     val lastSessions: Map<Long, ExerciseSession> = emptyMap(),
-    /** The exercises done most recently, newest first, for the picker. */
+    /** The exercises done most recently, newest first, for the picker and to break ties in a search. */
     val recentIds: List<Long> = emptyList(),
+    /** How a search finds them, with the library's other names for its exercises. */
+    val exerciseSearch: ExerciseSearch = ExerciseSearch.none,
 )
 
 /** What an exercise's page shows (the iPhone's `ExercisePage`). */
@@ -161,15 +165,44 @@ val muscleOrder = listOf(
 /** The exercises of one muscle, as a section of a list. [muscle] is null for ones Kamae doesn't know. */
 data class ExerciseGroup(val muscle: MuscleGroup?, val exercises: List<Exercise>)
 
-/** The exercises that match a search and a muscle, in sections by muscle. */
-fun exerciseGroups(exercises: List<Exercise>, muscle: MuscleGroup?, search: String): List<ExerciseGroup> {
+/** How many of the exercises done lately break ties between equally good matches in a search. */
+const val RECENT_IN_SEARCH = 50
+
+/**
+ * What a list of exercises shows for a search and a muscle (`ExerciseGroups.swift`): with no
+ * search, [groups] in sections by muscle; while searching, the [matches] best first; and when a
+ * search finds nothing, the [suggestions] whose names are close to it, if any.
+ */
+data class ExerciseResults(
+    val groups: List<ExerciseGroup> = emptyList(),
+    val matches: List<Exercise> = emptyList(),
+    val suggestions: List<Exercise> = emptyList(),
+) {
+    /** Nothing to list, not even a name close to the search: the screen only offers to make one. */
+    val isEmpty: Boolean
+        get() = groups.isEmpty() && matches.isEmpty() && suggestions.isEmpty()
+}
+
+/**
+ * The exercises of [list] that [muscle] narrows it to and [search] finds. A search ranks them in
+ * one list with the shared `ExerciseSearch`, the ones done lately first among equals.
+ */
+fun exerciseResults(list: ExerciseList, muscle: MuscleGroup?, search: String): ExerciseResults {
+    val exercises = list.exercises.filter { muscle == null || it.muscle == muscle }
     val query = search.trim()
-    val found = exercises.filter { exercise ->
-        (muscle == null || exercise.muscle == muscle) && (query.isEmpty() || exercise.name.contains(query, ignoreCase = true))
-    }
+    if (query.isEmpty()) return ExerciseResults(groups = exerciseGroups(exercises))
+    val entries = exercises.map { SearchEntry(it.id, it.name, it.libraryKey) }
+    val byId = exercises.associateBy { it.id }
+    val matches = list.exerciseSearch.rank(entries, query, list.recentIds).mapNotNull { byId[it] }
+    if (matches.isNotEmpty()) return ExerciseResults(matches = matches)
+    return ExerciseResults(suggestions = list.exerciseSearch.suggestions(entries, query).mapNotNull { byId[it] })
+}
+
+/** [exercises] in sections by muscle, in the chips' order, then the ones Kamae doesn't know. */
+fun exerciseGroups(exercises: List<Exercise>): List<ExerciseGroup> {
     val groups = muscleOrder.mapNotNull { group ->
-        found.filter { it.muscle == group }.takeIf { it.isNotEmpty() }?.let { ExerciseGroup(group, it) }
+        exercises.filter { it.muscle == group }.takeIf { it.isNotEmpty() }?.let { ExerciseGroup(group, it) }
     }
-    val others = found.filter { it.muscle == null }
+    val others = exercises.filter { it.muscle == null }
     return if (others.isEmpty()) groups else groups + ExerciseGroup(null, others)
 }

@@ -18,6 +18,7 @@ import ca.gureet.kitae.database.DayWithExercises
 import ca.gureet.kitae.database.DoneSet
 import ca.gureet.kitae.database.EpochDay
 import ca.gureet.kitae.database.ExerciseDraft
+import ca.gureet.kitae.database.ExerciseSearch
 import ca.gureet.kitae.database.FinishMode
 import ca.gureet.kitae.database.PlanSummary
 import ca.gureet.kitae.database.PlanWithDays
@@ -196,6 +197,9 @@ class AppModel(
 
     /** The muscle maps and animations, read off the main thread the first time. */
     private suspend fun library(): Library = withContext(Dispatchers.Default) { container.library }
+
+    /** Built from the seed the first time, off the main thread, like the [library]. */
+    private suspend fun exerciseSearch(): ExerciseSearch = withContext(Dispatchers.Default) { container.exerciseSearch }
 
     private fun today(now: Long = clock()) = EpochDay.of(Instant.fromEpochMilliseconds(now), timeZone())
 
@@ -479,6 +483,7 @@ class AppModel(
             exercises.all(),
             exercises.lastSessions(),
             if (recent > 0) exercises.recentIds(recent) else emptyList(),
+            exerciseSearch(),
         )
     }
 
