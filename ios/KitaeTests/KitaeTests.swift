@@ -5,19 +5,22 @@ import Foundation
 import Testing
 @testable import Kitae
 
-struct SetLabelTests {
-    @Test func standardSetsAreNumberedOnTheirOwn() {
-        #expect(setLabels(for: [.warmup, .standard, .standard, .failure]) == ["W1", "01", "02", "F1"])
+struct SetNameTests {
+    @Test func standardSetsAreCountedOnTheirOwn() {
+        #expect(setNames(for: [.warmup, .standard, .standard, .failure]) == ["Warm-up set 1", "Set 1", "Set 2", "Failure set 1"])
     }
 
     @Test func eachTypeHasItsOwnCount() {
-        #expect(setLabels(for: [.warmup, .warmup, .standard, .drop, .drop, .restPause]) == ["W1", "W2", "01", "D1", "D2", "R1"])
+        #expect(setNames(for: [.warmup, .warmup, .standard, .drop, .drop, .restPause])
+            == ["Warm-up set 1", "Warm-up set 2", "Set 1", "Drop set 1", "Drop set 2", "Rest-pause set 1"])
     }
 
     @Test func tenthStandardSetHasNoLeadingZero() {
-        let labels = setLabels(for: Array(repeating: .standard, count: 10))
-        #expect(labels.first == "01")
-        #expect(labels.last == "10")
+        #expect(setNames(for: Array(repeating: .standard, count: 10)).last == "Set 10")
+    }
+
+    @Test func onlyOtherTypesShowALetter() {
+        #expect(SetType.allCases.map(\.letter) == ["W", nil, "F", "D", "R"])
     }
 }
 

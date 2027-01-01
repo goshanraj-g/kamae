@@ -34,15 +34,15 @@ nonisolated enum SetType: String, CaseIterable, Identifiable, Hashable, Sendable
         self = SetType(rawValue: type.stored) ?? .standard
     }
 
-    /// The letter in a set's label, like the W in W1. Standard sets only have a number.
+    /// The letter its sets show, like W. Standard sets show none.
     var letter: String? { core.letter }
 }
 
-/// Labels sets the way Kitae does: W1, 01, 02, F1, D1, R1. Each type is counted on its
-/// own, so standard sets are numbered 01, 02… however many warm-ups come first. The shared
-/// module numbers them (`Sets.kt`).
-nonisolated func setLabels(for types: [SetType]) -> [String] {
-    SetsKt.setLabels(types: types.map(\.core))
+/// What VoiceOver calls each set: "Warm-up set 1", "Set 1", "Set 2", "Failure set 1". Each
+/// type is counted on its own, as sets show no numbers, only their type's letter. The shared
+/// module names them (`Sets.kt`).
+nonisolated func setNames(for types: [SetType]) -> [String] {
+    SetsKt.setNames(types: types.map(\.core))
 }
 
 /// The muscle an exercise mainly works. Raw values are how Kitae for Android stores them.

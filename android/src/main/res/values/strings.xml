@@ -86,9 +86,9 @@
     <string name="field_seconds">.seconds</string>
     <string name="field_weight">.weight</string>
     <string name="add_set_to">Add a set to %s</string>
-    <string name="set_options">Set %s options</string>
-    <string name="mark_set_done">Mark set %s done</string>
-    <string name="mark_set_not_done">Mark set %s not done</string>
+    <string name="set_options">%s options</string>
+    <string name="mark_set_done">Mark %s done</string>
+    <string name="mark_set_not_done">Mark %s not done</string>
     <string name="new_best">new best</string>
     <string name="keyboard_done">Done</string>
     <string name="all_remaining">All remaining</string>
@@ -111,7 +111,6 @@
     <string name="finish_workout">Finish workout</string>
 
     <!-- A set's options -->
-    <string name="set_caption">set %s</string>
     <string name="caption_set_type">.set type</string>
     <string name="set_type_warmup">Warm-up</string>
     <string name="set_type_standard">Standard</string>

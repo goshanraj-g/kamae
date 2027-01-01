@@ -80,7 +80,7 @@ import ca.gureet.kitae.database.SetDraft
 import ca.gureet.kitae.database.SetType
 import ca.gureet.kitae.database.WorkoutExercise
 import ca.gureet.kitae.database.WorkoutSet
-import ca.gureet.kitae.database.setLabels
+import ca.gureet.kitae.database.setNames
 import ca.gureet.kitae.exercises.ExerciseNoteSheet
 import ca.gureet.kitae.exercises.NoteRow
 import ca.gureet.kitae.model.AppSettings
@@ -533,7 +533,7 @@ private fun ExerciseSection(
                 }
             }
         }
-        val labels = setLabels(exercise.sets.map { SetType.fromStored(it.type) })
+        val names = setNames(exercise.sets.map { SetType.fromStored(it.type) })
         exercise.sets.forEachIndexed { index, set ->
             // A skipped exercise shows only what was done of it.
             if (isSkipped && !set.isDone) return@forEachIndexed
@@ -542,7 +542,7 @@ private fun ExerciseSection(
                 Swipeable(onSwiped = { actions.deleteSet(set.id) }, shape = RoundedCornerShape(18.dp), background = colors.paper) {
                     SetRow(
                         set,
-                        labels[index],
+                        names[index],
                         exercise.exercise,
                         formatter,
                         focused,

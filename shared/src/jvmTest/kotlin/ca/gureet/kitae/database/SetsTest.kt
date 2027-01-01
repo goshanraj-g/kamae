@@ -53,10 +53,18 @@ class SetsTest {
     }
 
     @Test
-    fun setsAreNumberedByType() {
+    fun setsAreNamedByTypeAndCountedByType() {
         val types = listOf(SetType.Warmup, SetType.Warmup, SetType.Standard, SetType.Standard, SetType.Failure, SetType.Drop, SetType.RestPause)
-        assertEquals(listOf("W1", "W2", "01", "02", "F1", "D1", "R1"), setLabels(types))
-        assertEquals("10", setLabels(List(10) { SetType.Standard }).last())
+        assertEquals(
+            listOf("Warm-up set 1", "Warm-up set 2", "Set 1", "Set 2", "Failure set 1", "Drop set 1", "Rest-pause set 1"),
+            setNames(types),
+        )
+        assertEquals("Set 10", setNames(List(10) { SetType.Standard }).last())
+    }
+
+    @Test
+    fun onlyOtherTypesShowALetter() {
+        assertEquals(listOf("W", null, "F", "D", "R"), SetType.entries.map { it.letter })
     }
 
     @Test

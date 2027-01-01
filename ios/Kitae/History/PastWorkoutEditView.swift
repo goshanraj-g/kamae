@@ -78,7 +78,7 @@ struct PastWorkoutEditView: View {
     // MARK: Exercises and sets
 
     private func exerciseSection(_ exercise: WorkoutExercise) -> some View {
-        let labels = setLabels(for: exercise.sets.map(\.type))
+        let names = setNames(for: exercise.sets.map(\.type))
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(exercise.exercise.name)
@@ -107,7 +107,7 @@ struct PastWorkoutEditView: View {
             ForEach(Array(exercise.sets.enumerated()), id: \.element.id) { index, set in
                 SetRow(
                     set: set,
-                    label: labels[index],
+                    name: names[index],
                     isIsometric: exercise.exercise.isIsometric,
                     usesWeight: exercise.exercise.usesWeight,
                     formatter: model.weightFormatter,

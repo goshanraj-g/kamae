@@ -121,10 +121,10 @@ final class SwipeSetTests: XCTestCase {
         return counts
     }
 
-    /// The label of one of the sets on screen, from the top, which opens the set's options.
+    /// The options button of one of the sets on screen, from the top.
     @MainActor
     private func row(_ index: Int) -> XCUIElement {
-        app.buttons.matching(NSPredicate(format: "label MATCHES 'Set .+ options'")).element(boundBy: index)
+        app.buttons.matching(identifier: "setOptions").element(boundBy: index)
     }
 
     /// The done sets and all sets, from under the workout's title.

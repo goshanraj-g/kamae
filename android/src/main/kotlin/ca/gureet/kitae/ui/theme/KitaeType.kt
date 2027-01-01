@@ -81,7 +81,7 @@ object KitaeType {
     /** Tile titles. */
     val tileTitle = display(20.sp, 22.sp)
 
-    /** Set labels: W1, 01, F1. */
+    /** Set type letters: W, F, D, R. */
     val setLabel = mono(26.sp, bold = true)
 
     /** Numbers in tiles. */

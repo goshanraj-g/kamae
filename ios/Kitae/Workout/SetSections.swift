@@ -16,7 +16,7 @@ struct SetTypeSection: View {
                     onSelect(type)
                 } label: {
                     HStack(spacing: 14) {
-                        Text(type.letter ?? "01")
+                        Text(type.letter ?? "")
                             .font(.kitaeMono(15, relativeTo: .body, bold: true))
                             .foregroundStyle(.inkSoft)
                             .frame(width: 30, alignment: .leading)
