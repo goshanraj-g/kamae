@@ -119,12 +119,22 @@ def main() -> None:
     db = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
     db.row_factory = sqlite3.Row
 
+    out = Path(__file__).resolve().parent.parent / "ios" / "Kitae" / "Database" / "Seed.json"
+    # The other names people search starters by are written in Seed.json by hand, so they're kept.
+    aliases = {}
+    if out.exists():
+        aliases = {e["key"]: e["aliases"] for e in json.loads(out.read_text())["exercises"] if "aliases" in e}
+
     exercises = []
     for row in db.execute("SELECT * FROM exercises ORDER BY id"):
         exercise = {
             "id": row["id"],
             "key": KEYS[row["id"]],
             "name": NAMES.get(KEYS[row["id"]], row["name"]),
+        }
+        if KEYS[row["id"]] in aliases:
+            exercise["aliases"] = aliases[KEYS[row["id"]]]
+        exercise |= {
             "target": row["target"],
             "isIsometric": bool(row["isIsometric"]),
             "usesWeight": KEYS[row["id"]] not in WEIGHTLESS,
@@ -170,7 +180,6 @@ def main() -> None:
         entry["days"] = days
         plans.append(entry)
 
-    out = Path(__file__).resolve().parent.parent / "ios" / "Kitae" / "Database" / "Seed.json"
     # Kitae's library: the exercises after the starters, which Kitae for Android's database
     # doesn't have. They're written in Seed.json by hand, without ids, and kept as they are.
     if out.exists():
