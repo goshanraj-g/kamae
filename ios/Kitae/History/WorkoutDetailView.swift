@@ -13,7 +13,8 @@ struct WorkoutRecord {
     var previousID: Int64?
 }
 
-/// A past workout: what was done, set by set, and the workout of the same day before it.
+/// A past workout: what was done, set by set, and the workout of the same day before it. Edit
+/// fixes its sets (`PastWorkoutEditView`); Edit {day} changes the plan instead.
 struct WorkoutDetailView: View {
     let id: Int64
 
@@ -22,6 +23,10 @@ struct WorkoutDetailView: View {
     @State private var record: WorkoutRecord?
     @State private var hasLoaded = false
     @State private var editing: PlanEditor?
+    /// The workout's sets, while they're being fixed.
+    @State private var fixing: PastWorkoutEditor?
+    /// How fixing ended, for once its screen has closed.
+    @State private var fixEnding: PastWorkoutEditor.Ending?
     @State private var confirmsDelete = false
 
     var body: some View {
@@ -58,6 +63,10 @@ struct WorkoutDetailView: View {
         .navigationDestination(item: $editing) { editor in
             PlanEditView(editor: editor)
         }
+        .fullScreenCover(item: $fixing, onDismiss: fixed) { editor in
+            PastWorkoutEditView(editor: editor) { fixEnding = $0 }
+                .environment(model)
+        }
         .confirmationDialog("Delete this workout?", isPresented: $confirmsDelete, titleVisibility: .visible) {
             Button("Delete workout", role: .destructive) {
                 model.deleteWorkout(id)
@@ -66,7 +75,24 @@ struct WorkoutDetailView: View {
         } message: {
             Text("It will be removed with its sets. Your plan stays the same.")
         }
-        .task(id: model.historyRevision) { load() }
+        .task(id: model.historyRevision) {
+            load()
+            await openDebugScreen()
+        }
+    }
+
+    /// Fixing has ended: everything is read again, so records, stats and You follow. A workout
+    /// whose sets were all deleted is gone, and so is its page.
+    private func fixed() {
+        model.pastWorkoutEdited()
+        if fixEnding == .deleted { dismiss() }
+        fixEnding = nil
+    }
+
+    /// Whether the workout can be fixed here: it's finished, so not the one in progress.
+    private var canFix: Bool {
+        guard let record else { return false }
+        return record.summary.isFinished && record.summary.id != model.workout?.id
     }
 
     private var today: Int { EpochDay.of(.now) }
@@ -150,6 +176,14 @@ struct WorkoutDetailView: View {
                 }
             }
         }
+        if canFix {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("Edit") {
+                    fixing = model.pastWorkoutEditor(for: id)
+                }
+                .accessibilityHint("Fixes this workout's sets")
+            }
+        }
         if let record {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -184,5 +218,15 @@ struct WorkoutDetailView: View {
             model.problem = "Couldn't read the workout. \(error.localizedDescription)"
         }
         hasLoaded = true
+    }
+
+    /// `-KitaeScreen workoutfix` and `workoutfixplan`: starts fixing the workout.
+    private func openDebugScreen() async {
+        #if DEBUG
+        guard let screen = DebugLaunch.screen, ["workoutfix", "workoutfixplan"].contains(screen), canFix,
+              DebugLaunch.consume(screen) else { return }
+        try? await Task.sleep(for: .milliseconds(500))
+        fixing = model.pastWorkoutEditor(for: id)
+        #endif
     }
 }
