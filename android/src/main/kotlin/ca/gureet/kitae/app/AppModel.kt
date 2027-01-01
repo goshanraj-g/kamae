@@ -137,6 +137,11 @@ data class WorkoutState(
     val dayName: String?,
     val exercises: List<WorkoutExercise>,
     val rest: RestTimer = RestTimer(),
+    /**
+     * The set whose tick started the rest that's going, so unticking it ends that rest. It isn't
+     * kept when Kamae closes, so after that an untick leaves the rest going.
+     */
+    val restStartedBy: Long? = null,
     /** The set deleted last, while Undo can still put it back. */
     val deleted: DeletedSet? = null,
 ) {
@@ -200,7 +205,9 @@ class AppModel(
             container.restNotifications.changed.collect {
                 val workout = state.workout ?: return@collect
                 val rest = container.rest.load(workout.id, clock())
-                if (rest != workout.rest) state = state.copy(workout = workout.copy(rest = rest))
+                if (rest != workout.rest) {
+                    state = state.copy(workout = workout.copy(rest = rest, restStartedBy = workout.restStartedBy.takeIf { rest.isActive }))
+                }
                 scheduleRestEnd()
             }
         }
@@ -228,6 +235,7 @@ class AppModel(
                 found.dayName,
                 workouts.exercises(found.workout.id, found.workout.dayId),
                 kept,
+                restStartedBy = same?.restStartedBy,
                 deleted = same?.deleted,
             )
         }
@@ -413,15 +421,21 @@ class AppModel(
     }
 
     /**
-     * Ticks a set off, or unticks it. Ticking starts the rest, unless it was the last set. A tick
-     * that couldn't be saved starts none.
+     * Ticks a set off, or unticks it. Ticking starts the rest, unless it was the last set.
+     * Unticking the set whose tick started the rest that's going ends that rest, as a tick taken
+     * back (`WorkoutProgress.untickingEndsRest`). A tick that couldn't be saved leaves the rest.
      */
     override fun toggleDone(setId: Long) = launch {
         val workout = state.workout ?: return@launch
         val set = workout.exercises.flatMap { it.sets }.firstOrNull { it.id == setId } ?: return@launch
         val rest = workout.progress.restAfterTicking(setId, settings.value.defaultRestSeconds)
+        val endsRest = workout.rest.isActive && workout.progress.untickingEndsRest(setId, workout.restStartedBy)
         if (!saveWorkout { database.workouts().setDone(setId, !set.isDone) }) return@launch
-        if (rest != null) changeRest { it.started(rest, clock()) }
+        if (rest != null) {
+            changeRest(startedBy = setId) { it.started(rest, clock()) }
+        } else if (endsRest) {
+            skipRest()
+        }
     }
 
     /** Changes a set's reps, weight, type or rest. */
@@ -474,10 +488,11 @@ class AppModel(
 
     override fun skipRest() = changeRest { RestTimer() }
 
-    private fun changeRest(change: (RestTimer) -> RestTimer) {
+    /** Changes the rest. [startedBy] is the set whose tick started it, kept while it's going. */
+    private fun changeRest(startedBy: Long? = state.workout?.restStartedBy, change: (RestTimer) -> RestTimer) {
         val workout = state.workout ?: return
         val rest = change(workout.rest)
-        state = state.copy(workout = workout.copy(rest = rest))
+        state = state.copy(workout = workout.copy(rest = rest, restStartedBy = startedBy.takeIf { rest.isActive }))
         container.rest.save(workout.id, rest)
         scheduleRestEnd()
         syncRest()
@@ -494,7 +509,7 @@ class AppModel(
             // Ends it for the notification too, which says "Rest over" when Kamae isn't on screen.
             container.restNotifications.handle(RestNotifications.ACTION_END, clock())
             container.rest.save(workout.id, RestTimer())
-            state = state.copy(workout = workout.copy(rest = RestTimer()), restsFinished = state.restsFinished + 1)
+            state = state.copy(workout = workout.copy(rest = RestTimer(), restStartedBy = null), restsFinished = state.restsFinished + 1)
         }
     }
     // The pages' data
