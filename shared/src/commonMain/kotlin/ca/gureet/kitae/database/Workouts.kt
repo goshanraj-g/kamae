@@ -263,6 +263,47 @@ abstract class Workouts(private val database: KitaeDatabase) {
     abstract suspend fun deleteSet(setId: Long)
 
     /**
+     * Deletes a set, as swiping it away does, and returns it as it was, so [restoreSet] can put
+     * it back if Undo is tapped. Null when there's no such set.
+     */
+    @Transaction
+    open suspend fun takeSet(setId: Long): WorkoutSet? {
+        val set = setRow(setId) ?: return null
+        deleteSet(setId)
+        return set
+    }
+
+    /**
+     * Puts back a set that [takeSet] deleted, as Undo does: with its id, place, reps, weight,
+     * type, rest and done state, still linked to its planned set if that's still there. Returns
+     * false and changes nothing once the workout is finished or gone, the exercise is gone, or
+     * the set is back already.
+     */
+    @Transaction
+    open suspend fun restoreSet(set: WorkoutSet): Boolean {
+        if (!isGoing(set.workoutId) || usesWeight(set.exerciseId) == null || setRow(set.id) != null) return false
+        val plannedSetId = set.plannedSetId?.takeIf { plannedSetExists(it) }
+        insertSet(set.copy(plannedSetId = plannedSetId))
+        groupWarmups(set.workoutId, set.exerciseId)
+        return true
+    }
+
+    /**
+     * Gives the set [setId]'s weight to the sets after it of its exercise that aren't done and are
+     * of its type, as "All remaining" does (`WorkoutProgress.remainingLike` lists them), and
+     * returns how many changed. Done sets and warm-ups keep theirs.
+     */
+    @Transaction
+    open suspend fun copyWeightToRemaining(setId: Long): Int {
+        val set = setRow(setId) ?: return 0
+        val sets = setsOfExercise(set.workoutId, set.exerciseId)
+        val changing = remainingOfType(sets, sets.indexOfFirst { it.id == setId }, { it.setType }, { it.isDone })
+            .filter { it.weightKg != set.weightKg }
+        for (other in changing) setWeight(other.id, set.weightKg)
+        return changing.size
+    }
+
+    /**
      * Takes an exercise out of a workout with all its sets, as an added exercise's ⋯ does. One of
      * the workout's day's would still be listed, without sets, so the apps offer it only for others.
      * For one swapped in, the day's exercise it stood in for shows again, without sets.
@@ -426,6 +467,15 @@ abstract class Workouts(private val database: KitaeDatabase) {
 
     @Query("SELECT `usesWeight` FROM `exercises` WHERE `id` = :exerciseId")
     protected abstract suspend fun usesWeight(exerciseId: Long): Boolean?
+
+    @Query("SELECT EXISTS (SELECT 1 FROM `sessions` WHERE `id` = :workoutId AND `isFinished` = 0)")
+    protected abstract suspend fun isGoing(workoutId: Long): Boolean
+
+    @Query("SELECT EXISTS (SELECT 1 FROM `routine_sets` WHERE `id` = :plannedSetId)")
+    protected abstract suspend fun plannedSetExists(plannedSetId: Long): Boolean
+
+    @Query("UPDATE `sets` SET `weight` = :weightKg WHERE `id` = :setId")
+    protected abstract suspend fun setWeight(setId: Long, weightKg: Double)
 
     @Query(
         """

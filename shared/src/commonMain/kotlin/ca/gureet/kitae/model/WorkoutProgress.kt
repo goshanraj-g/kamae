@@ -5,6 +5,7 @@ package ca.gureet.kitae.model
 import ca.gureet.kitae.database.Exercise
 import ca.gureet.kitae.database.WorkoutExercise
 import ca.gureet.kitae.database.WorkoutSet
+import ca.gureet.kitae.database.remainingOfType
 
 /**
  * A workout's sets as its screen counts them, and the rest that ticking one off starts, as the
@@ -61,6 +62,26 @@ class WorkoutProgress(
         if (set.isDone || toDo <= 1) return null
         val seconds = set.restSeconds ?: exercise.exercise.restSeconds ?: defaultRestSeconds
         return seconds.takeIf { it > 0 }
+    }
+
+    /**
+     * Whether ticking the set [setId] again ends the rest that's going: it does when ticking that
+     * same set started the rest ([restStartedBy]) and the set is still done, so the tick is being
+     * taken back. [restStartedBy] is null when no rest is going, or when the one going wasn't
+     * started by a tick, as after Kamae was closed.
+     */
+    fun untickingEndsRest(setId: Long, restStartedBy: Long?): Boolean {
+        if (restStartedBy == null || restStartedBy != setId) return false
+        return exercises.any { exercise -> exercise.sets.any { it.id == setId && it.isDone } }
+    }
+
+    /**
+     * The sets that "All remaining" gives the set [setId]'s weight to: those after it of its
+     * exercise that aren't done and are of its type. None for a warm-up.
+     */
+    fun remainingLike(setId: Long): List<WorkoutSet> {
+        val sets = exercises.firstOrNull { exercise -> exercise.sets.any { it.id == setId } }?.sets ?: return emptyList()
+        return remainingOfType(sets, sets.indexOfFirst { it.id == setId }, { it.setType }, { it.isDone })
     }
 
     /** A set to do next, with its exercise. */

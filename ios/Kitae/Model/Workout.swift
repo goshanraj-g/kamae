@@ -30,6 +30,13 @@ nonisolated struct WorkoutExercise: Identifiable, Hashable, Sendable {
     var replaces: Int64?
 }
 
+/// A set just deleted from the workout, as it was, which Undo can put back for a few seconds.
+struct DeletedSet: Identifiable {
+    /// Counts up with each deletion, so a new one gets its own few seconds.
+    let id: Int
+    let set: KitaeCore.WorkoutSet
+}
+
 /// A workout in progress: the day's sets, which are done, and the rest timer.
 ///
 /// Every change is saved straight away and the sets are read back, so the screen always
@@ -59,6 +66,11 @@ final class Workout: Identifiable {
     /// tell a new rest apart and the screen can tap the phone.
     private(set) var restsStarted = 0
     private(set) var restsFinished = 0
+    /// Goes up each time a change couldn't be saved, so the screen can say so.
+    private(set) var saveProblems = 0
+    /// The set deleted last, while Undo can still put it back.
+    private(set) var deleted: DeletedSet?
+    @ObservationIgnored private var deletions = 0
     var defaultRestSeconds: Int
     var defaultWeightKg: Double
     /// Called after every change, so the Lock Screen and alerts can follow.
@@ -67,6 +79,9 @@ final class Workout: Identifiable {
     private let database: KitaeDatabase
     private let restStore: RestTimerStore
     @ObservationIgnored private var restEnd: Task<Void, Never>?
+    /// The set whose tick started the rest that's going, so unticking it ends that rest. It isn't
+    /// kept when Kitae closes, so after a relaunch an untick leaves the rest going.
+    @ObservationIgnored private var restStartedBy: WorkoutSet.ID?
 
     private static let log = Logger(subsystem: "ca.gureet.kitae", category: "workout")
 
@@ -134,16 +149,34 @@ final class Workout: Identifiable {
         save { db in try Sessions.update(db, set: new) }
     }
 
+    /// The sets "All remaining" gives this set's weight to (`WorkoutProgress.remainingLike`): its
+    /// exercise's sets after it that aren't done and are of its type. None for a warm-up.
+    func remainingLike(_ id: WorkoutSet.ID) -> [WorkoutSet] {
+        progress.remainingLike(setId: id).map { WorkoutSet($0) }
+    }
+
+    /// Gives a set's weight to the sets `remainingLike` lists, as "All remaining" does.
+    func copyWeightToRemaining(_ id: WorkoutSet.ID) {
+        save { db in _ = try Sessions.copyWeightToRemaining(db, setID: id) }
+    }
+
     /// Ticks a set off, or unticks it. Ticking starts the rest timer, unless it was the last set.
+    /// Unticking the set whose tick started the rest that's going ends that rest, as a tick
+    /// taken back (`WorkoutProgress.untickingEndsRest`). A tick that couldn't be saved leaves
+    /// the rest as it was.
     func toggleDone(_ id: WorkoutSet.ID) {
         guard let set = set(id) else { return }
         if let exercise = exercise(containing: id) {
             skipped.remove(exercise.id)
         }
         let seconds = progress.restAfterTicking(setId: id, defaultRestSeconds: Int32(clamping: defaultRestSeconds))
-        save { db in try Sessions.setDone(db, setID: id, isDone: !set.isDone) }
+        let endsRest = rest.isActive && progress.untickingEndsRest(setId: id, restStartedBy: restStartedBy?.kotlin)
+        guard save({ db in try Sessions.setDone(db, setID: id, isDone: !set.isDone) }) else { return }
         if let seconds {
             startRest(seconds: seconds.intValue)
+            restStartedBy = id
+        } else if endsRest {
+            skipRest()
         }
     }
 
@@ -198,8 +231,28 @@ final class Workout: Identifiable {
         save { _ in }
     }
 
+    /// Deletes a set, keeping it so Undo can put it back (`AppModel.kt`'s `deleteSet` on
+    /// Android).
     func deleteSet(_ id: WorkoutSet.ID) {
-        save { db in try Sessions.deleteSet(db, setID: id) }
+        var taken: KitaeCore.WorkoutSet?
+        guard save({ db in taken = try Sessions.takeSet(db, setID: id) }) else { return }
+        if let taken {
+            deletions += 1
+            deleted = DeletedSet(id: deletions, set: taken)
+        }
+    }
+
+    /// Puts back the set deleted last, with its values, done state and place, as Undo does.
+    func undoDelete() {
+        guard let deleted else { return }
+        self.deleted = nil
+        save { db in _ = try Sessions.restoreSet(db, set: deleted.set) }
+    }
+
+    /// Stops offering Undo for the deletion `id` once its few seconds are up, unless another
+    /// set has been deleted since.
+    func forgetDeleted(_ id: DeletedSet.ID) {
+        if deleted?.id == id { deleted = nil }
     }
 
     /// Takes an exercise added to this workout out of it, with its sets.
@@ -213,11 +266,14 @@ final class Workout: Identifiable {
         save { _ in }
     }
 
-    /// Saves a change, then reads the sets back.
-    private func save(_ change: (Database) throws -> Void) {
+    /// Saves a change, then reads the sets back. Returns false when that failed, after counting
+    /// it in `saveProblems` so the screen says "Couldn't save that change" rather than nothing.
+    @discardableResult
+    private func save(_ change: (Database) throws -> Void) -> Bool {
         let sessionID = id
         let dayID = dayID
         let skipped = skipped
+        var saved = true
         do {
             try database.write(change)
             progress = try database.read { db in
@@ -225,11 +281,14 @@ final class Workout: Identifiable {
             }
             exercises = progress.exercises.map { WorkoutExercise($0) }
         } catch {
+            saved = false
+            saveProblems += 1
             Self.log.error("Couldn't save the workout: \(error.localizedDescription, privacy: .public)")
             assertionFailure("Couldn't save the workout: \(error)")
         }
         readLastTimes()
         onChange?()
+        return saved
     }
 
     /// Reads what the exercises were last time, for the ones it hasn't been read for yet: all of
@@ -254,6 +313,7 @@ final class Workout: Identifiable {
     // MARK: Rest timer
 
     func startRest(seconds: Int) {
+        restStartedBy = nil
         rest.start(seconds: seconds, at: .now)
         restsStarted += 1
         restChanged()
@@ -282,6 +342,7 @@ final class Workout: Identifiable {
     }
 
     private func restChanged() {
+        if !rest.isActive { restStartedBy = nil }
         scheduleRestEnd()
         restStore.save(rest, workoutID: id, workoutStartedAt: startedAt)
         onChange?()

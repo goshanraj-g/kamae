@@ -594,6 +594,87 @@ class WorkoutsTest : DatabaseFileTest() {
     }
 
     @Test
+    fun aDeletedSetComesBackAsItWas() = runBlocking {
+        val id = workouts.start(pushA.day.id, TODAY, TODAY * 86_400_000)
+        val middle = workouts.exercises(id, pushA.day.id).first().sets[1]
+        workouts.update(middle.id, SetDraft(reps = 6, weightKg = 27.5, type = SetType.Failure, restSeconds = 75))
+        workouts.setDone(middle.id, true)
+        val before = workouts.exercises(id, pushA.day.id).first().sets
+
+        val taken = assertNotNull(workouts.takeSet(middle.id))
+        assertEquals(before.filter { it.id != middle.id }, workouts.exercises(id, pushA.day.id).first().sets)
+        // Undo: the same id, place, values, done state and planned set.
+        assertTrue(workouts.restoreSet(taken))
+        assertEquals(before, workouts.exercises(id, pushA.day.id).first().sets)
+        // Only once.
+        assertFalse(workouts.restoreSet(taken))
+        assertNull(workouts.takeSet(-1))
+    }
+
+    @Test
+    fun aDeletedSetComesBackWithoutAPlannedSetThatsGone() = runBlocking {
+        val id = workouts.start(pushA.day.id, TODAY, TODAY * 86_400_000)
+        val first = workouts.exercises(id, pushA.day.id).first().sets.first()
+        val taken = assertNotNull(workouts.takeSet(first.id))
+        database.change("DELETE FROM routine_sets WHERE id = ${assertNotNull(first.plannedSetId)}")
+        assertTrue(workouts.restoreSet(taken))
+        val back = workouts.exercises(id, pushA.day.id).first().sets.first()
+        assertEquals(first.id, back.id)
+        assertNull(back.plannedSetId)
+        assertTrue(back.isAdded)
+    }
+
+    @Test
+    fun aDeletedSetDoesntComeBackOnceTheWorkoutIsFinished() = runBlocking {
+        val id = workouts.start(pushA.day.id, TODAY, TODAY * 86_400_000)
+        val sets = workouts.exercises(id, pushA.day.id).first().sets
+        workouts.setDone(sets[0].id, true)
+        val taken = assertNotNull(workouts.takeSet(sets[1].id))
+        workouts.finish(id, FinishMode.KeepSkipped, addNewSets = false, now = NOW)
+        assertFalse(workouts.restoreSet(taken))
+        assertEquals(14, sets(id).size)
+    }
+
+    @Test
+    fun allRemainingGivesTheWeightToTheUndoneSetsAfterIt() = runBlocking {
+        val id = workouts.start(pushA.day.id, TODAY, TODAY * 86_400_000)
+        val exerciseId = workouts.exercises(id, pushA.day.id).first().exercise.id
+        val warmup = workouts.addSet(id, exerciseId, SetDraft(reps = 15, weightKg = 10.0, type = SetType.Warmup))
+        val drop = workouts.addSet(id, exerciseId, SetDraft(reps = 10, weightKg = 12.5, type = SetType.Drop))
+        val (_, first, second, third) = workouts.exercises(id, pushA.day.id).first().sets
+        workouts.setDone(second.id, true)
+        workouts.update(first.id, SetDraft(first.reps, 30.0, first.setType, first.restSeconds))
+        val others = workouts.exercises(id, pushA.day.id).drop(1)
+
+        val progress = WorkoutProgress(workouts.exercises(id, pushA.day.id))
+        assertEquals(listOf(third.id), progress.remainingLike(first.id).map { it.id })
+        assertEquals(emptyList(), progress.remainingLike(warmup).map { it.id })
+        assertEquals(1, workouts.copyWeightToRemaining(first.id))
+
+        // Done sets, warm-ups and other types keep theirs, and so do the other exercises.
+        val weights = workouts.exercises(id, pushA.day.id).first().sets.associate { it.id to it.weightKg }
+        assertEquals(mapOf(warmup to 10.0, first.id to 30.0, second.id to second.weightKg, third.id to 30.0, drop to 12.5), weights)
+        assertEquals(others, workouts.exercises(id, pushA.day.id).drop(1))
+        // Nothing left to change, and a warm-up changes none.
+        assertEquals(0, workouts.copyWeightToRemaining(first.id))
+        assertEquals(0, workouts.copyWeightToRemaining(warmup))
+    }
+
+    @Test
+    fun untickingTheSetThatStartedTheRestEndsIt() = runBlocking {
+        val id = workouts.start(pushA.day.id, TODAY, TODAY * 86_400_000)
+        val (first, second) = workouts.exercises(id, pushA.day.id).first().sets
+        workouts.setDone(first.id, true)
+        val progress = WorkoutProgress(workouts.exercises(id, pushA.day.id))
+        assertTrue(progress.untickingEndsRest(first.id, restStartedBy = first.id))
+        // Not another set's rest, nor one that wasn't started by a tick.
+        assertFalse(progress.untickingEndsRest(first.id, restStartedBy = second.id))
+        assertFalse(progress.untickingEndsRest(first.id, restStartedBy = null))
+        // Ticking a set that isn't done starts a rest rather than ending one.
+        assertFalse(progress.untickingEndsRest(second.id, restStartedBy = second.id))
+    }
+
+    @Test
     fun aSkippedExerciseIsLeftForFinish() = runBlocking {
         val id = workouts.start(pushA.day.id, TODAY, NOW)
         val exercises = workouts.exercises(id, pushA.day.id)

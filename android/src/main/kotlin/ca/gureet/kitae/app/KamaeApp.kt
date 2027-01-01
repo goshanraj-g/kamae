@@ -226,7 +226,17 @@ fun KamaeRoot(
             Route.Settings -> SettingsScreen(settings, state.backup, version, actions, onBack = nav.back, textSize = textSize)
             Route.Body -> BodyScreen(state.bodyLog, formatter, today, actions, onBack = nav.back)
             Route.Workout -> state.workout?.let { workout ->
-                WorkoutScreen(workout, settings, actions, state.restsFinished, frozenNow, onOpen = nav.open, library = state.library, notes = state.notes)
+                WorkoutScreen(
+                    workout,
+                    settings,
+                    actions,
+                    state.restsFinished,
+                    frozenNow,
+                    saveProblems = state.saveProblems,
+                    onOpen = nav.open,
+                    library = state.library,
+                    notes = state.notes,
+                )
             }
             is Route.PastWorkout -> {
                 val record = rememberPage(route, state.revision) { pages.workoutRecord(route.id) }

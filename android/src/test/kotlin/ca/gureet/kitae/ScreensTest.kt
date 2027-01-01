@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import ca.gureet.kitae.app.AppState
+import ca.gureet.kitae.app.DeletedSet
 import ca.gureet.kitae.app.KamaeRoot
 import ca.gureet.kitae.app.Navigator
 import ca.gureet.kitae.app.Route
@@ -192,6 +193,34 @@ class ScreensTest {
         capture("workout-skipped")
         compose.onNodeWithText("Skipped · 3 sets").performClick()
         assertEquals(listOf("setSkipped ${skipped.exercise.id} false"), actions.calls)
+    }
+
+    /** The workout just after a set was deleted, as deletion [number], with its clock stopped to step through Undo. */
+    private fun showDeleted(number: Int) {
+        val set = Samples.workout.exercises[2].sets[1]
+        compose.mainClock.autoAdvance = false
+        show(Samples.inProgress.copy(workout = Samples.workout.copy(deleted = DeletedSet(number, set))))
+        compose.mainClock.advanceTimeBy(1_000)
+    }
+
+    /** Undo shows above the rest timer and Finish after a set is deleted, and puts the set back. */
+    @Test
+    fun undoAfterDeletingASet() {
+        showDeleted(1)
+        capture("workout-undo")
+        compose.onNodeWithText("Set deleted").assertExists()
+        compose.onNodeWithContentDescription("Skip rest").assertExists()
+        compose.onNodeWithText("Undo").performClick()
+        compose.mainClock.advanceTimeBy(1_000)
+        assertEquals(listOf("undoDelete"), actions.calls)
+    }
+
+    @Test
+    fun undoGoesAfterFiveSeconds() {
+        showDeleted(3)
+        compose.mainClock.advanceTimeBy(5_000)
+        assertEquals(listOf("forgetDeleted 3"), actions.calls)
+        compose.onNodeWithText("Set deleted").assertDoesNotExist()
     }
 
     @Test

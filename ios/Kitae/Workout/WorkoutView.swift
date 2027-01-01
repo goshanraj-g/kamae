@@ -21,6 +21,11 @@ struct WorkoutView: View {
     @State private var removing: WorkoutExercise?
     /// The exercise its ⋯ is swapping for another, for this workout only.
     @State private var replacing: WorkoutExercise?
+    /// Whether "Couldn't save that change" is showing.
+    @State private var showsSaveProblem = false
+    /// The set whose weight was changed last, which the keyboard bar offers to give to the
+    /// remaining sets.
+    @State private var changedWeight: WorkoutSet.ID?
 
     var body: some View {
         NavigationStack {
@@ -44,12 +49,18 @@ struct WorkoutView: View {
             .scrollIndicators(.hidden)
             .background(Color.paper)
             .safeAreaBar(edge: .bottom) {
-                // The bottom of the safe area sits on top of the keyboard while one is up.
-                if typing == nil {
-                    bottomBar
-                } else {
-                    keyboardBar
+                // The bottom of the safe area sits on top of the keyboard while one is up. Notices
+                // go above the bars, so they never cover the rest timer or Finish.
+                VStack(spacing: 8) {
+                    notices
+                    if typing == nil {
+                        bottomBar
+                    } else {
+                        keyboardBar
+                    }
                 }
+                .animation(.snappy, value: workout.deleted?.id)
+                .animation(.snappy, value: showsSaveProblem)
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { mainToolbar }
@@ -102,6 +113,8 @@ struct WorkoutView: View {
         }
         .sensoryFeedback(.success, trigger: workout.doneCount) { old, new in new > old }
         .sensoryFeedback(.warning, trigger: workout.restsFinished)
+        .sensoryFeedback(.error, trigger: workout.saveProblems)
+        .onChange(of: workout.saveProblems) { showsSaveProblem = true }
         .task { await openDebugScreen() }
     }
 
@@ -236,7 +249,10 @@ struct WorkoutView: View {
                     formatter: model.weightFormatter,
                     focus: $focus,
                     onReps: { reps in workout.update(set.id) { $0.reps = reps } },
-                    onWeight: { kg in workout.update(set.id) { $0.weightKg = kg } },
+                    onWeight: { kg in
+                        workout.update(set.id) { $0.weightKg = kg }
+                        changedWeight = set.id
+                    },
                     onToggleDone: {
                         focus = nil
                         workout.toggleDone(set.id)
@@ -316,6 +332,36 @@ struct WorkoutView: View {
         .padding(.top, 8)
     }
 
+    // MARK: Notices
+
+    /// Undo for the set deleted last, for 5 seconds, and a few seconds' word when a change
+    /// couldn't be saved (`WorkoutScreen.kt`'s snackbars on Android).
+    @ViewBuilder
+    private var notices: some View {
+        if showsSaveProblem {
+            NoticeBar(text: "Couldn't save that change")
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .task(id: workout.saveProblems) {
+                    AccessibilityNotification.Announcement("Couldn't save that change").post()
+                    guard (try? await Task.sleep(for: .seconds(4))) != nil else { return }
+                    showsSaveProblem = false
+                }
+        }
+        if let deleted = workout.deleted {
+            NoticeBar(text: "Set deleted") {
+                Button("Undo") { workout.undoDelete() }
+                    .accessibilityHint("Puts the set back")
+            }
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .task(id: deleted.id) {
+                AccessibilityNotification.Announcement("Set deleted").post()
+                // Leaving the workout keeps it, to count again when the workout's back.
+                guard (try? await Task.sleep(for: .seconds(5))) != nil else { return }
+                workout.forgetDeleted(deleted.id)
+            }
+        }
+    }
+
     // MARK: Bottom bar
 
     private var bottomBar: some View {
@@ -392,8 +438,20 @@ struct WorkoutView: View {
         }
     }
 
-    /// Steps for the field being typed in, and Done, just above the keyboard.
+    /// Steps for the field being typed in, and Done, just above the keyboard. Once a weight is
+    /// changed, All remaining above them gives it to the exercise's sets still to do.
     private var keyboardBar: some View {
+        VStack(alignment: .trailing, spacing: 8) {
+            if case .weight(let id)? = typing, offersAllRemaining(id) {
+                allRemainingButton(id)
+            }
+            keyboardSteps
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
+    }
+
+    private var keyboardSteps: some View {
         HStack(spacing: 8) {
             HStack(spacing: 0) {
                 switch typing {
@@ -430,8 +488,32 @@ struct WorkoutView: View {
             .buttonStyle(.plain)
             .glassEffect(.regular.interactive(), in: .capsule)
         }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 8)
+    }
+
+    /// Whether All remaining would change anything: the set's weight was just changed, and a set
+    /// it would go to has another weight.
+    private func offersAllRemaining(_ id: WorkoutSet.ID) -> Bool {
+        guard changedWeight == id, let set = workout.set(id) else { return false }
+        return workout.remainingLike(id).contains { abs($0.weightKg - set.weightKg) >= 0.0001 }
+    }
+
+    /// Gives the set's weight to its exercise's sets still to do of its type
+    /// (`WorkoutScreen.kt`'s `KeyboardBar` on Android).
+    private func allRemainingButton(_ id: WorkoutSet.ID) -> some View {
+        Button {
+            workout.copyWeightToRemaining(id)
+        } label: {
+            Label("All remaining", systemImage: "arrow.down.to.line")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.olive)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 44)
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: .capsule)
+        .accessibilityLabel("Use this weight for the remaining sets")
+        .accessibilityHint("Sets already done and warm-ups keep theirs")
     }
 
     private func stepButton(_ title: String, action: @escaping () -> Void) -> some View {
@@ -455,6 +537,7 @@ struct WorkoutView: View {
 
     private func changeWeight(_ id: WorkoutSet.ID, by step: Double) {
         let unit = model.weightFormatter.unit
+        changedWeight = id
         workout.update(id) { set in
             let shown = unit.fromKilograms(set.weightKg)
             set.weightKg = unit.toKilograms(max(shown + step, 0))
@@ -501,5 +584,38 @@ struct WorkoutView: View {
             break
         }
         #endif
+    }
+}
+
+/// A short message above the bottom bar, with an optional button, like Undo.
+private struct NoticeBar<Action: View>: View {
+    let text: String
+    @ViewBuilder var action: () -> Action
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(text)
+                .foregroundStyle(.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            action()
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.olive)
+                .buttonStyle(.plain)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(.rect)
+        }
+        .font(.subheadline)
+        .padding(.leading, 20)
+        .padding(.trailing, 12)
+        .frame(minHeight: 48)
+        .glassEffect(.regular, in: .capsule)
+        .padding(.horizontal, 16)
+        .accessibilityElement(children: .contain)
+    }
+}
+
+extension NoticeBar where Action == EmptyView {
+    init(text: String) {
+        self.init(text: text) { EmptyView() }
     }
 }

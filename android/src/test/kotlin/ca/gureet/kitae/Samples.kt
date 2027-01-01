@@ -328,6 +328,9 @@ class RecordedActions : AppActions {
     override fun replaceExercise(exerciseId: Long, replacementId: Long) { calls += "replaceExercise $exerciseId $replacementId" }
     override fun setSkipped(exerciseId: Long, skipped: Boolean) { calls += "setSkipped $exerciseId $skipped" }
     override fun deleteSet(setId: Long) { calls += "deleteSet $setId" }
+    override fun undoDelete() { calls += "undoDelete" }
+    override fun forgetDeleted(number: Int) { calls += "forgetDeleted $number" }
+    override fun copyWeightToRemaining(setId: Long) { calls += "copyWeightToRemaining $setId" }
     override fun removeExercise(exerciseId: Long) { calls += "removeExercise $exerciseId" }
     override fun pauseRest() { calls += "pauseRest" }
     override fun resumeRest() { calls += "resumeRest" }

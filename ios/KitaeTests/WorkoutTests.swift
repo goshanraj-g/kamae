@@ -583,6 +583,68 @@ struct AppModelTests {
         #expect(workout.rest.isActive == false)
     }
 
+    @Test func aDeletedSetCanBePutBack() throws {
+        let day = try #require(model.selectedDay)
+        model.startWorkout(day)
+        let workout = try #require(model.workout)
+        let set = try #require(workout.exercises.first?.sets[1])
+        workout.update(set.id) { $0.reps = 6; $0.weightKg = 27.5; $0.type = .failure; $0.restSeconds = 75 }
+        workout.toggleDone(set.id)
+        let before = try #require(workout.exercises.first?.sets)
+
+        workout.deleteSet(set.id)
+        #expect(workout.exercises.first?.sets.map(\.id) == before.map(\.id).filter { $0 != set.id })
+        let deleted = try #require(workout.deleted)
+        workout.undoDelete()
+        #expect(workout.deleted == nil)
+        // The same set, values, done state and place.
+        #expect(workout.exercises.first?.sets == before)
+
+        // An older deletion's seconds running out leave a newer one's Undo.
+        workout.deleteSet(set.id)
+        workout.forgetDeleted(deleted.id)
+        let newer = try #require(workout.deleted)
+        workout.forgetDeleted(newer.id)
+        #expect(workout.deleted == nil)
+    }
+
+    @Test func untickingTheSetThatStartedTheRestEndsIt() throws {
+        let day = try #require(model.selectedDay)
+        model.startWorkout(day)
+        let workout = try #require(model.workout)
+        let sets = try #require(workout.exercises.first?.sets)
+        workout.toggleDone(sets[0].id)
+        #expect(workout.rest.isActive)
+        workout.toggleDone(sets[0].id)
+        #expect(workout.doneCount == 0)
+        #expect(workout.rest.isActive == false)
+
+        // Unticking an earlier set leaves the rest a later tick started.
+        workout.toggleDone(sets[0].id)
+        workout.toggleDone(sets[1].id)
+        workout.toggleDone(sets[0].id)
+        #expect(workout.rest.isActive)
+        workout.toggleDone(sets[1].id)
+        #expect(workout.rest.isActive == false)
+    }
+
+    @Test func allRemainingGivesTheWeightToTheSetsStillToDo() throws {
+        let day = try #require(model.selectedDay)
+        model.startWorkout(day)
+        let workout = try #require(model.workout)
+        let exerciseID = try #require(workout.exercises.first?.id)
+        let sets = try #require(workout.exercises.first?.sets)
+        workout.toggleDone(sets[1].id)
+        workout.update(sets[0].id) { $0.weightKg = 30 }
+        #expect(workout.remainingLike(sets[0].id).map(\.id) == [sets[2].id])
+
+        workout.copyWeightToRemaining(sets[0].id)
+        let after = try #require(workout.exercises.first { $0.id == exerciseID }?.sets)
+        // The done set keeps what was lifted.
+        #expect(after.map(\.weightKg) == [30, sets[1].weightKg, 30])
+        #expect(workout.remainingLike(sets[0].id).allSatisfy { $0.weightKg == 30 })
+    }
+
     @Test func discardingKeepsTheSameDayUpNext() throws {
         let day = try #require(model.selectedDay)
         model.startWorkout(day)

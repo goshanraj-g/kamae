@@ -77,3 +77,16 @@ internal fun <T> warmupsFirst(items: List<T>, slot: (T) -> Int, isWarmup: (T) ->
     val wanted = items.filter(isWarmup) + items.filterNot(isWarmup)
     return wanted.mapIndexedNotNull { index, item -> if (slot(item) == slots[index]) null else item to slots[index] }
 }
+
+/**
+ * The sets a weight typed into the one at [index] carries to with "All remaining", in [items]
+ * (one exercise's sets, in order): those after it that aren't done and are of its type, so done
+ * sets keep what was lifted and a drop set's weight doesn't reach the standard sets. A warm-up's
+ * weight carries to none, so warm-ups are never changed this way.
+ */
+internal fun <T> remainingOfType(items: List<T>, index: Int, type: (T) -> SetType, isDone: (T) -> Boolean): List<T> {
+    val from = items.getOrNull(index) ?: return emptyList()
+    val ofType = type(from)
+    if (ofType == SetType.Warmup) return emptyList()
+    return items.drop(index + 1).filter { !isDone(it) && type(it) == ofType }
+}

@@ -28,6 +28,7 @@ import ca.gureet.kitae.database.SetType
 import ca.gureet.kitae.database.TrainingTotals
 import ca.gureet.kitae.database.Workout
 import ca.gureet.kitae.database.WorkoutExercise
+import ca.gureet.kitae.database.WorkoutSet
 import ca.gureet.kitae.database.WorkoutSummary
 import ca.gureet.kitae.database.historyMonths
 import ca.gureet.kitae.model.AppSettings
@@ -70,6 +71,8 @@ data class AppState(
     val isChoosingPlan: Boolean = false,
     /** Goes up each time a rest runs out, so the screen can tap the phone. */
     val restsFinished: Int = 0,
+    /** Goes up each time a change to the workout couldn't be saved, so the screen can say so. */
+    val saveProblems: Int = 0,
     /** Goes up each time what's saved is read again, so the pages read theirs again too. */
     val revision: Int = 0,
     val backup: BackupState = BackupState(),
@@ -147,6 +150,13 @@ data class WorkoutState(
      * not done for Finish to keep as skipped, but nothing waits for them. Kept while Kamae runs.
      */
     val skipped: Set<Long> = emptySet(),
+    /**
+     * The set whose tick started the rest that's going, so unticking it ends that rest. It isn't
+     * kept when Kamae closes, so after that an untick leaves the rest going.
+     */
+    val restStartedBy: Long? = null,
+    /** The set deleted last, while Undo can still put it back. */
+    val deleted: DeletedSet? = null,
 ) {
     val id: Long
         get() = workout.id
@@ -157,6 +167,12 @@ data class WorkoutState(
     val progress: WorkoutProgress
         get() = WorkoutProgress(exercises, hasDay = workout.dayId != null, skipped = skipped)
 }
+
+/**
+ * A set just deleted from the workout, as it was, which Undo can put back for a few seconds (the
+ * iPhone's `DeletedSet`). [number] counts up with each deletion, so a new one gets its own seconds.
+ */
+data class DeletedSet(val number: Int, val set: WorkoutSet)
 
 /**
  * Kamae's state and what people do with it: Today, the list of plans and the workout, the pages'
@@ -175,6 +191,7 @@ class AppModel(
     val settings: StateFlow<AppSettings> = container.settings.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
 
     private var restEnd: Job? = null
+    private var deletions = 0
 
     init {
         viewModelScope.launch {
@@ -201,7 +218,9 @@ class AppModel(
             container.restNotifications.changed.collect {
                 val workout = state.workout ?: return@collect
                 val rest = container.rest.load(workout.id, clock())
-                if (rest != workout.rest) state = state.copy(workout = workout.copy(rest = rest))
+                if (rest != workout.rest) {
+                    state = state.copy(workout = workout.copy(rest = rest, restStartedBy = workout.restStartedBy.takeIf { rest.isActive }))
+                }
                 scheduleRestEnd()
             }
         }
@@ -235,6 +254,8 @@ class AppModel(
                 kept,
                 lastTimes = lastTimes(found.workout.id, exercises, same?.lastTimes.orEmpty()),
                 skipped = same?.skipped.orEmpty(),
+                restStartedBy = same?.restStartedBy,
+                deleted = same?.deleted,
             )
         }
         state = state.copy(
@@ -408,6 +429,23 @@ class AppModel(
         return known + missing.associateWith { found[it] }
     }
 
+    /**
+     * Saves a change to the workout's sets and reads them again, and returns whether that
+     * worked. When it didn't, it counts in [AppState.saveProblems], for the screen to say
+     * "Couldn't save that change" as the iPhone's `Workout.save` does, rather than closing Kamae.
+     */
+    private suspend fun saveWorkout(change: suspend () -> Unit): Boolean =
+        try {
+            change()
+            reloadWorkout()
+            true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            state = state.copy(saveProblems = state.saveProblems + 1)
+            false
+        }
+
     /** Keeps the rest notification showing the rest going, with the sets done and the next one. */
     private fun syncRest() {
         val workout = state.workout
@@ -418,22 +456,29 @@ class AppModel(
         container.restNotifications.refresh(clock())
     }
 
-    /** Ticks a set off, or unticks it. Ticking starts the rest, unless it was the last set. */
+    /**
+     * Ticks a set off, or unticks it. Ticking starts the rest, unless it was the last set.
+     * Unticking the set whose tick started the rest that's going ends that rest, as a tick taken
+     * back (`WorkoutProgress.untickingEndsRest`). A tick that couldn't be saved leaves the rest.
+     */
     override fun toggleDone(setId: Long) = launch {
         val workout = state.workout ?: return@launch
         val exercise = workout.exercises.firstOrNull { exercise -> exercise.sets.any { it.id == setId } } ?: return@launch
         val set = exercise.sets.first { it.id == setId }
         val rest = workout.progress.restAfterTicking(setId, settings.value.defaultRestSeconds)
         unskip(exercise.exercise.id)
-        database.workouts().setDone(setId, !set.isDone)
-        reloadWorkout()
-        if (rest != null) changeRest { it.started(rest, clock()) }
+        val endsRest = workout.rest.isActive && workout.progress.untickingEndsRest(setId, workout.restStartedBy)
+        if (!saveWorkout { database.workouts().setDone(setId, !set.isDone) }) return@launch
+        if (rest != null) {
+            changeRest(startedBy = setId) { it.started(rest, clock()) }
+        } else if (endsRest) {
+            skipRest()
+        }
     }
 
     /** Changes a set's reps, weight, type or rest. */
     override fun updateSet(setId: Long, draft: SetDraft) = launch {
-        database.workouts().update(setId, draft)
-        reloadWorkout()
+        saveWorkout { database.workouts().update(setId, draft) }
     }
 
     /** Adds a set like the exercise's last one, as the + beside it does. */
@@ -441,8 +486,7 @@ class AppModel(
         val workout = state.workout ?: return@launch
         unskip(exerciseId)
         val defaultKg = if (settings.value.unit == WeightUnit.Pounds) WeightUnit.Pounds.toKilograms(45.0) else 20.0
-        database.workouts().addSetLikeLast(workout.id, exerciseId, workout.dayId, defaultKg)
-        reloadWorkout()
+        saveWorkout { database.workouts().addSetLikeLast(workout.id, exerciseId, workout.dayId, defaultKg) }
     }
 
     /**
@@ -451,13 +495,34 @@ class AppModel(
      */
     override fun addExercise(exerciseId: Long) = launch {
         val workout = state.workout ?: return@launch
-        database.workouts().addExercise(workout.id, exerciseId, workout.dayId, settings.value.unit.defaultWeightKg)
-        reloadWorkout()
+        saveWorkout { database.workouts().addExercise(workout.id, exerciseId, workout.dayId, settings.value.unit.defaultWeightKg) }
     }
 
+    /** Deletes a set, keeping it so Undo can put it back (the iPhone's `Workout.deleteSet`). */
     override fun deleteSet(setId: Long) = launch {
-        database.workouts().deleteSet(setId)
-        reloadWorkout()
+        var taken: WorkoutSet? = null
+        if (!saveWorkout { taken = database.workouts().takeSet(setId) }) return@launch
+        val set = taken ?: return@launch
+        deletions += 1
+        state = state.copy(workout = state.workout?.copy(deleted = DeletedSet(deletions, set)))
+    }
+
+    /** Puts back the set deleted last, with its values, done state and place, as Undo does. */
+    override fun undoDelete() = launch {
+        val deleted = state.workout?.deleted ?: return@launch
+        state = state.copy(workout = state.workout?.copy(deleted = null))
+        saveWorkout { database.workouts().restoreSet(deleted.set) }
+    }
+
+    /** Stops offering Undo for the deletion [number] once its seconds are up, unless there's a newer one. */
+    override fun forgetDeleted(number: Int) {
+        val workout = state.workout ?: return
+        if (workout.deleted?.number == number) state = state.copy(workout = workout.copy(deleted = null))
+    }
+
+    /** Gives a set's weight to its exercise's undone sets of its type after it, as All remaining does. */
+    override fun copyWeightToRemaining(setId: Long) = launch {
+        saveWorkout { database.workouts().copyWeightToRemaining(setId) }
     }
 
     /**
@@ -468,8 +533,7 @@ class AppModel(
     override fun replaceExercise(exerciseId: Long, replacementId: Long) = launch {
         val workout = state.workout ?: return@launch
         unskip(exerciseId)
-        database.workouts().replaceExercise(workout.id, exerciseId, replacementId, workout.dayId, settings.value.unit.defaultWeightKg)
-        reloadWorkout()
+        saveWorkout { database.workouts().replaceExercise(workout.id, exerciseId, replacementId, workout.dayId, settings.value.unit.defaultWeightKg) }
     }
 
     /** Skips one of the day's exercises for this workout, or brings it back. Its sets stay not done. */
@@ -488,8 +552,7 @@ class AppModel(
     /** Takes an exercise added during the workout out of it, with its sets, as its ⋮ does. */
     override fun removeExercise(exerciseId: Long) = launch {
         val workout = state.workout ?: return@launch
-        database.workouts().removeExercise(workout.id, exerciseId)
-        reloadWorkout()
+        saveWorkout { database.workouts().removeExercise(workout.id, exerciseId) }
     }
 
     // The rest
@@ -502,10 +565,11 @@ class AppModel(
 
     override fun skipRest() = changeRest { RestTimer() }
 
-    private fun changeRest(change: (RestTimer) -> RestTimer) {
+    /** Changes the rest. [startedBy] is the set whose tick started it, kept while it's going. */
+    private fun changeRest(startedBy: Long? = state.workout?.restStartedBy, change: (RestTimer) -> RestTimer) {
         val workout = state.workout ?: return
         val rest = change(workout.rest)
-        state = state.copy(workout = workout.copy(rest = rest))
+        state = state.copy(workout = workout.copy(rest = rest, restStartedBy = startedBy.takeIf { rest.isActive }))
         container.rest.save(workout.id, rest)
         scheduleRestEnd()
         syncRest()
@@ -522,7 +586,7 @@ class AppModel(
             // Ends it for the notification too, which says "Rest over" when Kamae isn't on screen.
             container.restNotifications.handle(RestNotifications.ACTION_END, clock())
             container.rest.save(workout.id, RestTimer())
-            state = state.copy(workout = workout.copy(rest = RestTimer()), restsFinished = state.restsFinished + 1)
+            state = state.copy(workout = workout.copy(rest = RestTimer(), restStartedBy = null), restsFinished = state.restsFinished + 1)
         }
     }
     // The pages' data
