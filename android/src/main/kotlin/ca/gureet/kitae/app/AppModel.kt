@@ -26,6 +26,7 @@ import ca.gureet.kitae.database.SetType
 import ca.gureet.kitae.database.TrainingTotals
 import ca.gureet.kitae.database.Workout
 import ca.gureet.kitae.database.WorkoutExercise
+import ca.gureet.kitae.database.WorkoutSet
 import ca.gureet.kitae.database.WorkoutSummary
 import ca.gureet.kitae.database.historyMonths
 import ca.gureet.kitae.model.AppSettings
@@ -136,6 +137,8 @@ data class WorkoutState(
     val dayName: String?,
     val exercises: List<WorkoutExercise>,
     val rest: RestTimer = RestTimer(),
+    /** The set deleted last, while Undo can still put it back. */
+    val deleted: DeletedSet? = null,
 ) {
     val id: Long
         get() = workout.id
@@ -146,6 +149,12 @@ data class WorkoutState(
     val progress: WorkoutProgress
         get() = WorkoutProgress(exercises, hasDay = workout.dayId != null)
 }
+
+/**
+ * A set just deleted from the workout, as it was, which Undo can put back for a few seconds (the
+ * iPhone's `DeletedSet`). [number] counts up with each deletion, so a new one gets its own seconds.
+ */
+data class DeletedSet(val number: Int, val set: WorkoutSet)
 
 /**
  * Kamae's state and what people do with it: Today, the list of plans and the workout, the pages'
@@ -164,6 +173,7 @@ class AppModel(
     val settings: StateFlow<AppSettings> = container.settings.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
 
     private var restEnd: Job? = null
+    private var deletions = 0
 
     init {
         viewModelScope.launch {
@@ -211,8 +221,15 @@ class AppModel(
         val history = database.history()
         val active = workouts.active(today)
         val workout = active?.let { found ->
-            val kept = state.workout?.takeIf { it.id == found.workout.id }?.rest ?: container.rest.load(found.workout.id, clock())
-            WorkoutState(found.workout, found.dayName, workouts.exercises(found.workout.id, found.workout.dayId), kept)
+            val same = state.workout?.takeIf { it.id == found.workout.id }
+            val kept = same?.rest ?: container.rest.load(found.workout.id, clock())
+            WorkoutState(
+                found.workout,
+                found.dayName,
+                workouts.exercises(found.workout.id, found.workout.dayId),
+                kept,
+                deleted = same?.deleted,
+            )
         }
         state = state.copy(
             loaded = true,
@@ -419,8 +436,26 @@ class AppModel(
         saveWorkout { database.workouts().addSetLikeLast(workout.id, exerciseId, workout.dayId, defaultKg) }
     }
 
+    /** Deletes a set, keeping it so Undo can put it back (the iPhone's `Workout.deleteSet`). */
     override fun deleteSet(setId: Long) = launch {
-        saveWorkout { database.workouts().deleteSet(setId) }
+        var taken: WorkoutSet? = null
+        if (!saveWorkout { taken = database.workouts().takeSet(setId) }) return@launch
+        val set = taken ?: return@launch
+        deletions += 1
+        state = state.copy(workout = state.workout?.copy(deleted = DeletedSet(deletions, set)))
+    }
+
+    /** Puts back the set deleted last, with its values, done state and place, as Undo does. */
+    override fun undoDelete() = launch {
+        val deleted = state.workout?.deleted ?: return@launch
+        state = state.copy(workout = state.workout?.copy(deleted = null))
+        saveWorkout { database.workouts().restoreSet(deleted.set) }
+    }
+
+    /** Stops offering Undo for the deletion [number] once its seconds are up, unless there's a newer one. */
+    override fun forgetDeleted(number: Int) {
+        val workout = state.workout ?: return
+        if (workout.deleted?.number == number) state = state.copy(workout = workout.copy(deleted = null))
     }
 
     /** Takes an exercise added during the workout out of it, with its sets, as its ⋮ does. */

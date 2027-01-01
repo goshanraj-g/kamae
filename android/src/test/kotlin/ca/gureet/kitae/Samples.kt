@@ -317,6 +317,8 @@ class RecordedActions : AppActions {
     override fun updateSet(setId: Long, draft: SetDraft) { calls += "updateSet $setId $draft" }
     override fun addSet(exerciseId: Long) { calls += "addSet $exerciseId" }
     override fun deleteSet(setId: Long) { calls += "deleteSet $setId" }
+    override fun undoDelete() { calls += "undoDelete" }
+    override fun forgetDeleted(number: Int) { calls += "forgetDeleted $number" }
     override fun removeExercise(exerciseId: Long) { calls += "removeExercise $exerciseId" }
     override fun pauseRest() { calls += "pauseRest" }
     override fun resumeRest() { calls += "resumeRest" }

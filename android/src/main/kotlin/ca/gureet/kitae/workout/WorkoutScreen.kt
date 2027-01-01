@@ -37,6 +37,7 @@ import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -93,6 +94,7 @@ import ca.gureet.kitae.ui.theme.KitaeType
 import ca.gureet.kitae.ui.theme.kitaeColors
 import java.text.DecimalFormatSymbols
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.TimeZone
 
 /** What the workout's screen does with the workout. */
@@ -104,6 +106,12 @@ interface WorkoutActions {
     fun updateSet(setId: Long, draft: SetDraft)
     fun addSet(exerciseId: Long)
     fun deleteSet(setId: Long)
+
+    /** Puts back the set deleted last, as Undo does. */
+    fun undoDelete()
+
+    /** Stops offering Undo for the deletion [number] once its seconds are up. */
+    fun forgetDeleted(number: Int)
 
     /** Takes an exercise added during the workout out of it, with its sets. */
     fun removeExercise(exerciseId: Long)
@@ -171,9 +179,24 @@ fun WorkoutScreen(
     val finishedBefore = remember { restsFinished }
     LaunchedEffect(restsFinished) { if (restsFinished > finishedBefore) haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
 
-    // Word of a change that couldn't be saved, as the iPhone's notice above its bottom bar.
+    // Undo for 5 seconds after a set is deleted, and word of a change that couldn't be saved, as the
+    // iPhone's notices above its bottom bar.
     val snackbars = remember { SnackbarHostState() }
+    val setDeleted = stringResource(R.string.set_deleted)
+    val undo = stringResource(R.string.undo)
     val couldntSave = stringResource(R.string.couldnt_save_change)
+    val deleted = workout.deleted
+    LaunchedEffect(deleted?.number) {
+        if (deleted == null) return@LaunchedEffect
+        val result = withTimeoutOrNull(UNDO_MILLIS) {
+            snackbars.showSnackbar(setDeleted, actionLabel = undo, duration = SnackbarDuration.Indefinite)
+        }
+        when (result) {
+            SnackbarResult.ActionPerformed -> actions.undoDelete()
+            null -> actions.forgetDeleted(deleted.number)
+            SnackbarResult.Dismissed -> Unit
+        }
+    }
     val problemsBefore = remember { saveProblems }
     LaunchedEffect(saveProblems) {
         if (saveProblems > problemsBefore) {
@@ -541,7 +564,7 @@ private fun BoxScope.KeyboardBar(
     }
 }
 
-/** The workout's snackbar, for changes that couldn't be saved, with room under it. */
+/** The workout's snackbars, for Undo and for changes that couldn't be saved, with room under them. */
 @Composable
 private fun WorkoutSnackbars(snackbars: SnackbarHostState, modifier: Modifier = Modifier) {
     SnackbarHost(snackbars, modifier) { data -> Snackbar(data, Modifier.padding(bottom = 8.dp)) }
@@ -579,3 +602,6 @@ private fun AddExerciseButton(onClick: () -> Unit) {
         }
     }
 }
+
+/** How long Undo stays after a set is deleted, as on the iPhone. */
+private const val UNDO_MILLIS = 5_000L

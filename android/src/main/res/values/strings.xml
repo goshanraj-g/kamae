@@ -87,6 +87,8 @@
     <string name="mark_set_done">Mark set %s done</string>
     <string name="mark_set_not_done">Mark set %s not done</string>
     <string name="keyboard_done">Done</string>
+    <string name="set_deleted">Set deleted</string>
+    <string name="undo">Undo</string>
     <string name="couldnt_save_change">Couldn\'t save that change</string>
     <string name="open_workout">Open the workout</string>
 
