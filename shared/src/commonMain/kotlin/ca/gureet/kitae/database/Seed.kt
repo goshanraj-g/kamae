@@ -36,8 +36,8 @@ class Seed(
         val restSeconds: Int? = null,
         val instructions: String? = null,
     ) {
-        /** Adds it to the `exercises` table, with its id if it has one. */
-        internal fun insert(connection: SQLiteConnection) {
+        /** Adds it to the `exercises` table, with its id if it has one, under [name] or another. */
+        internal fun insert(connection: SQLiteConnection, name: String = this.name) {
             connection.execute(
                 "INSERT INTO `exercises` (`id`, `name`, `target`, `reference`, `isIsometric`, `restSeconds`, " +
                     "`instructions`, `libraryKey`, `usesWeight`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",

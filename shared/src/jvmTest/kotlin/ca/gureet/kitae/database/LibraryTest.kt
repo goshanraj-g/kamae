@@ -143,6 +143,27 @@ class LibraryTest : DatabaseFileTest() {
     }
 
     @Test
+    fun anExercisePeopleGaveItsNameKeepsItAndItComesNumbered() = runBlocking {
+        val database = open()
+        // Someone renamed Curls to the name a later version gives a new exercise, and made an
+        // "Example Press (2)" of their own.
+        database.change("UPDATE exercises SET name = 'Example Press' WHERE libraryKey = 'dumbbell-curls'")
+        database.change("INSERT INTO exercises (name, target, isIsometric) VALUES ('example press (2)', 'Shoulders', 0)")
+        database.close()
+        val again = open(laterSeed)
+        assertEquals(listOf("Example Press"), again.texts("SELECT name FROM exercises WHERE libraryKey = 'dumbbell-curls'"))
+        assertEquals(listOf("Example Press (3)"), again.texts("SELECT name FROM exercises WHERE libraryKey = 'example-press'"))
+        assertEquals(1, again.number("SELECT COUNT(*) FROM exercises WHERE name = 'example press (2)' AND libraryKey IS NULL"))
+        assertEquals(seed.exercises.size + 2L, again.number("SELECT COUNT(*) FROM exercises"))
+        again.close()
+
+        // Opening it again changes nothing.
+        val third = open(laterSeed)
+        assertEquals(seed.exercises.size + 2L, third.number("SELECT COUNT(*) FROM exercises"))
+        third.close()
+    }
+
+    @Test
     fun renamedExercisesTakeTheirNewNames() = runBlocking {
         val database = open()
         // A database from before the rename, and an exercise someone renamed themselves.

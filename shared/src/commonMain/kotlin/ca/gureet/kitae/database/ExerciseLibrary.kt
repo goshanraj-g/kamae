@@ -36,8 +36,9 @@ internal object ExerciseLibrary {
     /**
      * Adds the library's exercises the database hasn't been given yet, with the next free ids.
      * An exercise people made with the same name becomes Kitae's (it gets the key, and so the
-     * animation) instead of being added twice. Then gives Kitae's exercises their new names and
-     * corrected details ([rename], [correct]).
+     * animation) instead of being added twice. If people gave one of Kitae's other exercises
+     * that name, the new one comes as "Name (2)", so no two exercises share a name. Then gives
+     * Kitae's exercises their new names and corrected details ([rename], [correct]).
      */
     fun sync(connection: SQLiteConnection, library: List<Seed.Exercise>) {
         val given = connection.texts("SELECT `key` FROM `exercise_library`").toSet()
@@ -52,12 +53,15 @@ internal object ExerciseLibrary {
                 }
                 when {
                     sameName == null -> exercise.insert(connection)
-                    // Someone's own exercise becomes Kitae's; one of Kitae's own keeps its key.
+                    // Someone's own exercise becomes Kitae's.
                     !sameName.hasKey -> connection.execute(
                         "UPDATE `exercises` SET `libraryKey` = ? WHERE `id` = ?",
                         exercise.key,
                         sameName.id,
                     )
+                    // One of Kitae's own that people renamed to this name keeps its key and their
+                    // name, and this one still comes, with a number after its name.
+                    else -> exercise.insert(connection, freeName(connection, exercise.name))
                 }
             }
             connection.execute("INSERT OR IGNORE INTO `exercise_library` (`key`) VALUES (?)", exercise.key)
@@ -139,6 +143,12 @@ internal object ExerciseLibrary {
             }
         }
     }
+
+    /** [name] followed by the first number from 2 that makes a name no exercise has, like "Name (2)". */
+    private fun freeName(connection: SQLiteConnection, name: String): String =
+        generateSequence(2) { it + 1 }
+            .map { "$name ($it)" }
+            .first { !connection.hasRow("SELECT 1 FROM `exercises` WHERE `name` = ? COLLATE NOCASE", it) }
 
     private class SameName(val id: Long, val hasKey: Boolean)
 }
