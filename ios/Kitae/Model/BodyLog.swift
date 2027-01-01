@@ -127,13 +127,3 @@ nonisolated struct HeightFormatter: Sendable {
         KitaeCore.HeightFormatter.Companion.shared.centimetres(feet: Int32(clamping: feet), inches: inches)
     }
 }
-
-/// "≈ 230 kcal", to the nearest 5.
-nonisolated func kilocaloriesLabel(_ kcal: Double) -> String {
-    BodyLogKt.kilocaloriesLabel(kcal: kcal)
-}
-
-/// To the nearest 5, as the estimates are shown.
-nonisolated func roundedKilocalories(_ kcal: Double) -> Int {
-    Int(BodyLogKt.roundedKilocalories(kcal: kcal))
-}

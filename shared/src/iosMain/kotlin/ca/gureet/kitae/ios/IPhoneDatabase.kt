@@ -39,7 +39,6 @@ import ca.gureet.kitae.model.BodyLog
 import ca.gureet.kitae.model.BodyProfile
 import ca.gureet.kitae.model.Sex
 import ca.gureet.kitae.model.WorkoutProgress
-import ca.gureet.kitae.model.doneSets
 import kotlin.concurrent.Volatile
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -221,11 +220,6 @@ class IPhoneDatabase(private val path: String, seed: String) {
     @Throws(Exception::class)
     fun workoutProgress(workoutId: Long, dayId: Long?, skipped: List<Long>): WorkoutProgress =
         blocking { WorkoutProgress(database.workouts().exercises(workoutId, dayId), hasDay = dayId != null, skipped = skipped.toSet()) }
-
-    /** The workout's done sets, for its energy. */
-    @Throws(Exception::class)
-    fun workoutDoneSets(workoutId: Long): List<DoneSet> =
-        blocking { database.workouts().exercises(workoutId, null).flatMap { it.doneSets } }
 
     @Throws(Exception::class)
     fun lastKnownSet(exerciseId: Long, dayId: Long?): SetDraft? = blocking { database.workouts().lastKnownSet(exerciseId, dayId) }

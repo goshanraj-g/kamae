@@ -71,7 +71,7 @@ abstract class History {
     )
     protected abstract suspend fun finishedSummaries(first: Long, last: Long): List<WorkoutSummary>
 
-    /** The done sets of the workouts from [first] to [last], by workout, for their energy and muscles. */
+    /** The done sets of the workouts from [first] to [last], by workout, for their muscles. */
     open suspend fun doneSets(first: Long, last: Long): Map<Long, List<DoneSet>> =
         doneSetRows(first, last).groupBy({ it.workoutId }, { it.doneSet })
 
@@ -169,7 +169,7 @@ fun historyMonths(workouts: List<WorkoutSummary>, activeId: Long?): List<History
     return months
 }
 
-/** A done set, as a workout's energy estimate and its muscles need it. */
+/** A done set, as a workout's muscles need it. */
 data class DoneSet(
     val exerciseId: Long,
     /** The exercise's library key, when it's one of Kitae's. */

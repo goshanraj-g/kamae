@@ -39,8 +39,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -52,8 +50,6 @@ import ca.gureet.kitae.R
 import ca.gureet.kitae.app.AppState
 import ca.gureet.kitae.database.DayWithExercises
 import ca.gureet.kitae.database.WorkoutSummary
-import ca.gureet.kitae.model.activeKilocalories
-import ca.gureet.kitae.model.roundedKilocalories
 import ca.gureet.kitae.ui.components.Caption
 import ca.gureet.kitae.ui.components.DayChip
 import ca.gureet.kitae.ui.components.DisplayText
@@ -257,11 +253,7 @@ private fun Day(
             Caption(stringResource(R.string.caption_done_today), Modifier.padding(start = 24.dp, top = 30.dp, bottom = 8.dp), style = KitaeType.smallCaption)
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (done in state.doneToday) {
-                    DoneTodayCard(
-                        done,
-                        state.bodyLog.activeKilocalories(done, state.doneTodaySets[done.workout.id].orEmpty()),
-                        onOpen = { onOpenWorkout(done.workout.id) },
-                    )
+                    DoneTodayCard(done, onOpen = { onOpenWorkout(done.workout.id) })
                 }
             }
         }
@@ -284,9 +276,9 @@ private fun Day(
     }
 }
 
-/** A workout finished today: its day, how long it took and its sets, and the energy it used. */
+/** A workout finished today: its day, how long it took and its sets. */
 @Composable
-private fun DoneTodayCard(summary: WorkoutSummary, kilocalories: Double?, onOpen: () -> Unit) {
+private fun DoneTodayCard(summary: WorkoutSummary, onOpen: () -> Unit) {
     val colors = kitaeColors
     Row(
         Modifier
@@ -302,14 +294,6 @@ private fun DoneTodayCard(summary: WorkoutSummary, kilocalories: Double?, onOpen
         Column(Modifier.weight(1f)) {
             Text(workoutTitle(summary), color = colors.ink, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold)
             Text(workoutDetails(summary), color = colors.inkSoft, fontSize = 13.sp, lineHeight = 18.sp)
-        }
-        if (kilocalories != null) {
-            val rounded = roundedKilocalories(kilocalories)
-            val spoken = stringResource(R.string.kcal_spoken, rounded)
-            Column(Modifier.clearAndSetSemantics { contentDescription = spoken }, horizontalAlignment = Alignment.End) {
-                Text(stringResource(R.string.kcal_about_short, rounded), color = colors.olive, style = KitaeType.tileNumber.copy(fontSize = 20.sp, lineHeight = 24.sp))
-                Text(stringResource(R.string.unit_kcal), color = colors.inkSoft, style = KitaeType.fieldCaption.copy(fontSize = 11.sp))
-            }
         }
         KamaeIcon(R.drawable.ic_chevron_forward, null, tint = colors.inkFaint, size = 20.dp)
     }

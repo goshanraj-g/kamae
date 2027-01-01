@@ -8,8 +8,8 @@ import androidx.sqlite.execSQL
 /**
  * Kitae's own exercises: the ones a database starts with and the ones later versions bring, as
  * on the iPhone (`ExerciseLibrary.swift`). Each has a library key ([Exercise.libraryKey], like
- * "barbell-bench-press") that never changes, by which Kitae finds its animation, muscles and
- * energy. Exercises people make have none.
+ * "barbell-bench-press") that never changes, by which Kitae finds its animation and muscles.
+ * Exercises people make have none.
  *
  * Which keys a database has been given is kept in Kitae's own table `exercise_library`, outside
  * Room's schema like [BodyTables], so a new version adds the exercises it brings once and never

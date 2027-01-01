@@ -8,7 +8,6 @@ import androidx.room3.ForeignKey
 import androidx.room3.Index
 import androidx.room3.PrimaryKey
 import androidx.room3.RoomWarnings
-import ca.gureet.kitae.model.ExerciseEnergy
 
 // The tables of version 10, as the iPhone has them in `ios/Kitae/Database/Schema.swift`. The
 // classes are named as the iPhone names what they hold, and keep the stored table and column
@@ -80,10 +79,10 @@ data class Exercise(
 
     /**
      * Whether the weight logged is an assisted machine's help, as on assisted dips, so less of it
-     * is better: Kitae's exercises whose energy takes it off the body's weight.
+     * is better: Kitae's exercises in [ASSISTED_KEYS].
      */
     val isAssisted: Boolean
-        get() = libraryKey?.let { ExerciseEnergy.starters[it] }?.isAssisted ?: false
+        get() = libraryKey?.let { it in ASSISTED_KEYS } ?: false
 
     /** The instructions as steps, without numbers typed in front of them. */
     val steps: List<String>
@@ -104,8 +103,11 @@ data class Exercise(
             return if ('.' in host) reference else null
         }
 
-    private companion object {
-        val typedNumber = Regex("""^\d+[.)]\s*""")
+    companion object {
+        /** Kitae's exercises whose weight logged is an assisted machine's help, by library key. */
+        val ASSISTED_KEYS: Set<String> = setOf("assisted-dips", "assisted-pull-ups")
+
+        private val typedNumber = Regex("""^\d+[.)]\s*""")
     }
 }
 

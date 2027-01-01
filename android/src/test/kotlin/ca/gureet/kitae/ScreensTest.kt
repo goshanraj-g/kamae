@@ -573,7 +573,7 @@ class ScreensTest {
 
     @Test
     fun todayAfterAWorkout() {
-        show(Samples.today.copy(doneToday = listOf(Samples.history[1]), doneTodaySets = mapOf(6L to Samples.pullSets())))
+        show(Samples.today.copy(doneToday = listOf(Samples.history[1])))
         compose.onNodeWithText(".done today").performScrollTo()
         compose.waitForIdle()
         capture("today-done")
@@ -597,13 +597,6 @@ class ScreensTest {
         show(Samples.today.copy(finishedWorkoutId = 6), AppTheme.Dark)
         compose.waitForIdle()
         capture("summary-dark")
-    }
-
-    @Test
-    fun summaryWithoutAWeight() {
-        show(Samples.today.copy(finishedWorkoutId = 6, bodyLog = BodyLog()))
-        compose.waitForIdle()
-        capture("summary-no-weight")
     }
 
     @Test

@@ -86,11 +86,6 @@ nonisolated enum Sessions {
         Set(int64s(try db.core.workoutBestSetIds(workoutId: sessionID, exercises: exercises)))
     }
 
-    /// A workout's done sets, for its energy.
-    static func doneSets(_ db: Database, sessionID: Int64) throws -> [DoneSet] {
-        try db.core.workoutDoneSets(workoutId: sessionID).map { DoneSet($0) }
-    }
-
     /// What a new set of an exercise starts as when there's nothing to copy in the workout:
     /// the day's last planned set, or the last set ever done, or nil.
     static func lastKnownSet(_ db: Database, exerciseID: Int64, dayID: Int64?) throws -> SetDraft? {

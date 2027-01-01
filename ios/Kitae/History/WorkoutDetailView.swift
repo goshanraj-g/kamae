@@ -7,8 +7,6 @@ import SwiftUI
 struct WorkoutRecord {
     var summary: WorkoutSummary
     var exercises: [WorkoutExercise]
-    /// Its done sets, for the energy it used.
-    var doneSets: [DoneSet]
     /// The workout before it of the same day.
     var previousID: Int64?
 }
@@ -97,12 +95,6 @@ struct WorkoutDetailView: View {
 
     private var today: Int { EpochDay.of(.now) }
 
-    /// The energy the workout used, from its done sets.
-    private var kilocalories: Double? {
-        guard let record else { return nil }
-        return model.activeKilocalories(record.summary, sets: record.doneSets)
-    }
-
     private func header(_ summary: WorkoutSummary) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(summary.title)
@@ -113,7 +105,7 @@ struct WorkoutDetailView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
             Caption(HistoryDates.long(summary.date, today: today))
-            Caption(summary.isSkipped ? ".skipped" : workoutDetails(summary, kilocalories: kilocalories))
+            Caption(summary.isSkipped ? ".skipped" : workoutDetails(summary))
         }
     }
 
@@ -210,7 +202,6 @@ struct WorkoutDetailView: View {
                 return WorkoutRecord(
                     summary: summary,
                     exercises: try Sessions.exercises(db, sessionID: id, dayID: nil),
-                    doneSets: try Sessions.doneSets(db, sessionID: id),
                     previousID: try Sessions.previousID(db, before: id, dayID: summary.dayID, date: summary.date)
                 )
             }

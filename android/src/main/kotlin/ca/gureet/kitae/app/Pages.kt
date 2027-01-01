@@ -63,7 +63,7 @@ data class ExerciseDetails(
 
 /** Where the pages' data comes from: the database, or samples in the screen tests. */
 interface PageSource {
-    /** Every workout, by month, and their done sets for the energy each used. */
+    /** Every workout, by month. */
     suspend fun history(): HistoryPage
 
     suspend fun workoutRecord(id: Long): WorkoutRecord?
@@ -82,8 +82,8 @@ interface PageSource {
     suspend fun workoutDone(id: Long, withBests: Boolean): WorkoutDone?
 }
 
-/** History's workouts, by month, and their done sets for the energy each used. */
-data class HistoryPage(val months: List<HistoryMonth>, val sets: Map<Long, List<DoneSet>> = emptyMap())
+/** History's workouts, by month. */
+data class HistoryPage(val months: List<HistoryMonth>)
 
 /** A finished workout's summary (the iPhone's `WorkoutDoneView`): its done sets and the records it beat. */
 data class WorkoutDone(val summary: WorkoutSummary, val sets: List<DoneSet>, val bests: List<NewBest> = emptyList())

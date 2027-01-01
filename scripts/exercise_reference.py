@@ -127,8 +127,8 @@ def main() -> None:
         f"This page lists all {len(seed)} of Kamae's own exercises by muscle group, in the order of the "
         "apps' chips. \"Works most\" and \"Helps\" name the muscles that the exercise page's map shades.",
         "",
-        "The key is the exercise's permanent ID. The apps find an exercise's animation, muscles, and "
-        "energy by its key, so a key never changes, even when the exercise is renamed.",
+        "The key is the exercise's permanent ID. The apps find an exercise's animation and muscles by "
+        "its key, so a key never changes, even when the exercise is renamed.",
         "",
         "The sources are the pages that the steps and muscles were checked against. ExRx blocks "
         "automated reads, so the few ExRx links come from search results, not from reading the pages.",

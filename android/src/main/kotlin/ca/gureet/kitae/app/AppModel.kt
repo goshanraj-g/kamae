@@ -15,7 +15,6 @@ import ca.gureet.kitae.backup.Backups
 import ca.gureet.kitae.database.ActivityWeeks
 import ca.gureet.kitae.database.DatabaseFiles
 import ca.gureet.kitae.database.DayWithExercises
-import ca.gureet.kitae.database.DoneSet
 import ca.gureet.kitae.database.EpochDay
 import ca.gureet.kitae.database.ExerciseDraft
 import ca.gureet.kitae.database.ExerciseSearch
@@ -89,9 +88,8 @@ data class AppState(
     val bodyLog: BodyLog = BodyLog(),
     /** The workout just finished, while its summary shows. */
     val finishedWorkoutId: Long? = null,
-    /** Today's finished workouts, newest first, and their done sets. */
+    /** Today's finished workouts, newest first. */
     val doneToday: List<WorkoutSummary> = emptyList(),
-    val doneTodaySets: Map<Long, List<DoneSet>> = emptyMap(),
     /** Whether the welcome is showing. */
     val isWelcoming: Boolean = false,
 ) {
@@ -126,13 +124,12 @@ data class BackupState(
 /** A checked backup, and the name of its file. */
 class PendingRestore(val name: String, val contents: BackupContents)
 
-/** You's totals, activity, this week's workouts and their sets, and the muscles worked in the last 7 days. */
+/** You's totals, activity, this week's workouts, and the muscles worked in the last 7 days. */
 data class YouData(
     val totals: TrainingTotals,
     val weeks: ActivityWeeks,
     val muscles: MuscleVolume = MuscleVolume(),
     val week: List<WorkoutSummary> = emptyList(),
-    val weekSets: Map<Long, List<DoneSet>> = emptyMap(),
 )
 
 /** The workout in progress, its exercises and sets as the screen shows them, and its rest. */
@@ -277,7 +274,6 @@ class AppModel(
             isWorkoutPresented = state.isWorkoutPresented && workout != null,
             revision = state.revision + 1,
             doneToday = history.finished(today, today),
-            doneTodaySets = history.doneSets(today, today),
         )
         scheduleRestEnd()
         syncRest()
@@ -606,11 +602,8 @@ class AppModel(
 
     override suspend fun history(): HistoryPage {
         val activeId = state.workout?.id
-        val history = database.history()
-        val workouts = history.workouts(activeId)
-        val dates = workouts.map { it.workout.date }
-        val sets = if (dates.isEmpty()) emptyMap() else history.doneSets(dates.min(), dates.max())
-        return HistoryPage(historyMonths(workouts, activeId), sets)
+        val workouts = database.history().workouts(activeId)
+        return HistoryPage(historyMonths(workouts, activeId))
     }
 
     override suspend fun workoutDone(id: Long, withBests: Boolean): WorkoutDone? {
@@ -801,7 +794,6 @@ class AppModel(
             stats.activity(today, firstWeekday),
             MuscleVolume(stats.exerciseSets(today - 6, today), library().muscles),
             history.finished(weekStart, today),
-            history.doneSets(weekStart, today),
         )
     }
 

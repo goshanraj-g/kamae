@@ -88,7 +88,7 @@ nonisolated struct AppSettings: Equatable, Sendable {
     /// Only on this phone, like the iPhone's own text size.
     var textSize: TextSize = .iPhone
     var backUpAfterWorkouts = IPhoneSettings.shared.defaults.backUpAfterWorkouts
-    /// Whether a summary opens after finishing a workout: its time, sets, energy and muscles.
+    /// Whether a summary opens after finishing a workout: its time, sets and muscles.
     var showsWorkoutSummary = IPhoneSettings.shared.defaults.showsWorkoutSummary
     /// Whether that summary lists the records the workout's sets beat.
     var showsNewBests = IPhoneSettings.shared.defaults.showsNewBests

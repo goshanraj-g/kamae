@@ -12,9 +12,8 @@ struct TodayView: View {
     @State private var finishQuestion: FinishQuestion?
     /// The plan being edited, pushed over Today.
     @State private var editing: PlanEditor?
-    /// Workouts finished today, and their done sets for the energy they used.
+    /// Workouts finished today.
     @State private var doneToday: [WorkoutSummary] = []
-    @State private var doneTodaySets: [Int64: [DoneSet]] = [:]
 
     var body: some View {
         NavigationStack {
@@ -203,7 +202,7 @@ struct TodayView: View {
         .buttonStyle(.plain)
     }
 
-    /// Today's finished workouts: how long they took, their sets, and the energy they used.
+    /// Today's finished workouts: how long they took and their sets.
     private var doneTodayList: some View {
         VStack(alignment: .leading, spacing: 8) {
             Caption(".done today")
@@ -220,18 +219,6 @@ struct TodayView: View {
                                 .foregroundStyle(.inkSoft)
                         }
                         Spacer(minLength: 8)
-                        if let kilocalories = model.activeKilocalories(workout, sets: doneTodaySets[workout.id] ?? []) {
-                            VStack(alignment: .trailing, spacing: 0) {
-                                Text("≈ \(roundedKilocalories(kilocalories))")
-                                    .font(.kitaeMono(20, relativeTo: .title3, bold: true))
-                                    .foregroundStyle(.olive)
-                                Text("kcal")
-                                    .font(.kitaeMono(11, relativeTo: .caption2))
-                                    .foregroundStyle(.inkSoft)
-                            }
-                            .accessibilityElement(children: .ignore)
-                            .accessibilityLabel("About \(roundedKilocalories(kilocalories)) kilocalories")
-                        }
                         Image(systemName: "chevron.forward")
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(.inkFaint)
@@ -249,11 +236,7 @@ struct TodayView: View {
 
     private func loadDoneToday() {
         let today = EpochDay.of(.now)
-        let loaded = try? model.database.read { db in
-            (try Sessions.finished(db, from: today, to: today), try Sessions.doneSets(db, from: today, to: today))
-        }
-        doneToday = loaded?.0 ?? []
-        doneTodaySets = loaded?.1 ?? [:]
+        doneToday = (try? model.database.read { db in try Sessions.finished(db, from: today, to: today) }) ?? []
     }
 
     private func exerciseList(_ day: TrainingDay) -> some View {

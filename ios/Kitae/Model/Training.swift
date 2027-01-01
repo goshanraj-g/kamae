@@ -36,6 +36,9 @@ nonisolated enum SetType: String, CaseIterable, Identifiable, Hashable, Sendable
 
     /// The letter in a set's label, like the W in W1. Standard sets only have a number.
     var letter: String? { core.letter }
+
+    /// The shared module's own.
+    var core: KitaeCore.SetType { KitaeCore.SetType.Companion.shared.fromStored(stored: rawValue) }
 }
 
 /// Labels sets the way Kitae does: W1, 01, 02, F1, D1, R1. Each type is counted on its
@@ -92,7 +95,7 @@ nonisolated struct Exercise: Identifiable, Hashable, Sendable {
     /// How to do it, one step per line.
     var instructions: String?
     /// One of Kitae's own exercises' lasting name, like "barbell-bench-press", by which its
-    /// animation, muscles and energy are found. People's own exercises have none.
+    /// animation and muscles are found. People's own exercises have none.
     var libraryKey: String?
 
     var muscle: MuscleGroup? { MuscleGroup(rawValue: target) }
@@ -105,7 +108,7 @@ nonisolated struct Exercise: Identifiable, Hashable, Sendable {
     }
 
     /// Whether the weight logged is an assisted machine's help, as on assisted dips, so less of
-    /// it is better: Kitae's exercises whose energy takes it off the body's weight.
+    /// it is better.
     var isAssisted: Bool { core.isAssisted }
 
     /// The instructions as steps, without numbers typed in front of them. Kitae for

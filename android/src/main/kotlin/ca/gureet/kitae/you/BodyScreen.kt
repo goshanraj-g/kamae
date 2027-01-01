@@ -560,7 +560,7 @@ private fun HeightSheet(profile: BodyProfile, formatter: HeightFormatter, action
     }
 }
 
-/** Asks for a date of birth, from 1900 to five years ago, for the age energy estimates use. */
+/** Asks for a date of birth, from 1900 to five years ago, for the age shown under About you. */
 @Composable
 private fun BirthDateDialog(profile: BodyProfile, today: Long, actions: BodyActions, onDismiss: () -> Unit) {
     val latest = LocalDate.ofEpochDay(today).minusYears(5).toEpochDay()
