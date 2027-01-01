@@ -3,8 +3,8 @@ name: iPhone preview
 # Builds the preview branch's iPhone app on one of GitHub's Macs, opens it in the simulator on
 # the debug screens' example data (DebugLaunch.swift), and commits the pictures to the
 # preview-screenshots branch, so they can be read without downloading an artifact.
-# Upstream's own iPhone workflows run on a runner label only its account has (xcode-27), so this
-# one uses GitHub's hosted Mac and picks the newest Xcode on it.
+# It runs on the same xcode-27 runner as the iPhone workflow, since GitHub's macos-26 image
+# tops out at Xcode 26.
 
 on:
   push:
@@ -21,7 +21,7 @@ concurrency:
 jobs:
   screens:
     name: Build and take screenshots
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -32,15 +32,8 @@ jobs:
           java-version: 17
           cache: gradle
 
-      - name: Pick the newest Xcode
-        run: |
-          ls -d /Applications/Xcode*.app
-          newest="$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
-          sudo xcode-select -s "$newest"
-          xcodebuild -version
-          # The project needs Xcode 27 (README), so say so plainly instead of failing deep in the build.
-          major="$(xcodebuild -version | awk 'NR==1 { split($2, v, "."); print v[1] }')"
-          if [ "$major" -lt 27 ]; then echo "::error::This Mac has Xcode $major; the project needs Xcode 27."; exit 1; fi
+      - name: Show the Xcode version
+        run: xcodebuild -version
 
       - name: Pick a simulator
         id: simulator
