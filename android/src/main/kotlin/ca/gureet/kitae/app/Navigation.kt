@@ -38,6 +38,9 @@ sealed interface Route {
 
     /** Picks an exercise to add to the workout in progress. */
     data object WorkoutPicker : Route
+
+    /** Picks an exercise to swap in for [exerciseId] in the workout in progress. */
+    data class ReplacePicker(val exerciseId: Long) : Route
 }
 
 /** How a page moves: it opens pages on its own stack, and goes back. */
@@ -120,6 +123,7 @@ private fun Route.encoded(): String = when (this) {
     is Route.PlanEditor -> "plan:$planId:${dayId ?: ""}"
     is Route.Picker -> "picker:$planId:$dayId"
     Route.WorkoutPicker -> "workout-picker"
+    is Route.ReplacePicker -> "replace-picker:$exerciseId"
 }
 
 private fun decodeRoute(text: String): Route? {
@@ -128,6 +132,7 @@ private fun decodeRoute(text: String): Route? {
         "home" -> parts.getOrNull(1)?.let { name -> Tab.entries.firstOrNull { it.name == name } }?.let(Route::Home)
         "workout" -> Route.Workout
         "workout-picker" -> Route.WorkoutPicker
+        "replace-picker" -> parts.getOrNull(1)?.toLongOrNull()?.let(Route::ReplacePicker)
         "settings" -> Route.Settings
         "body" -> Route.Body
         "past" -> parts.getOrNull(1)?.toLongOrNull()?.let(Route::PastWorkout)

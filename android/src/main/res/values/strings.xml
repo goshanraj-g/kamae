@@ -129,6 +129,7 @@
         <item quantity="one">You added 1 set. Add it to %2$s for next time?</item>
         <item quantity="other">You added %1$d sets. Add them to %2$s for next time?</item>
     </plurals>
+    <string name="swaps_take_places">Exercises you swapped in take the place of the ones they replaced.</string>
     <plurals name="sets_not_done_no_day">
         <item quantity="one">1 set isn\'t done. Keep it as skipped, or remove it from this workout?</item>
         <item quantity="other">%1$d sets aren\'t done. Keep them as skipped, or remove them from this workout?</item>
@@ -143,6 +144,15 @@
     </plurals>
     <string name="add_to_day">Add to %s</string>
     <string name="only_this_workout">Only this workout</string>
+    <string name="replace">Replace</string>
+    <string name="replace_named">Replace %1$s</string>
+    <string name="skip_exercise">Skip</string>
+    <string name="dont_skip">Don\'t skip</string>
+    <plurals name="skipped_sets">
+        <item quantity="one">Skipped · 1 set</item>
+        <item quantity="other">Skipped · %1$d sets</item>
+    </plurals>
+    <string name="brings_sets_back">Bring its sets back</string>
 
     <!-- Tabs that come in the next pull requests -->
 

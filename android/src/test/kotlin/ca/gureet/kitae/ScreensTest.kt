@@ -154,8 +154,42 @@ class ScreensTest {
         compose.onNodeWithContentDescription("15 seconds more").performClick()
         compose.onAllNodesWithContentDescription("Mark set 01 done")[0].performClick()
         assertEquals(listOf("pauseRest", "addRest 15", "toggleDone 106"), actions.calls)
-        // The day's exercises are changed in the plan, so they have no ⋮ to take them out.
-        compose.onAllNodesWithContentDescription("More for Incline Bench").assertCountEquals(0)
+        // The day's exercises can be replaced or skipped, but not taken out: that's for the plan.
+        compose.onNodeWithContentDescription("More for Incline Bench").performClick()
+        compose.onNodeWithText("Replace").assertExists()
+        compose.onNodeWithText("Skip").assertExists()
+        compose.onAllNodesWithText("Remove from workout").assertCountEquals(0)
+    }
+
+    @Test
+    fun replacingAnExercise() {
+        val navigator = Navigator()
+        show(Samples.inProgress, navigator = navigator)
+        compose.onNodeWithContentDescription("More for Incline Bench").performClick()
+        compose.onNodeWithText("Replace").performClick()
+        compose.waitForIdle()
+        assertEquals(Route.ReplacePicker(1), navigator.workoutStack.last())
+        capture("workout-replace")
+        compose.onNodeWithText("Replace Incline Bench").assertExists()
+        compose.onAllNodesWithText("Pec Dec")[0].performClick()
+        assertEquals(listOf("replaceExercise 1 102"), actions.calls)
+    }
+
+    @Test
+    fun skippingAnExercise() {
+        show(Samples.inProgress)
+        compose.onNodeWithContentDescription("More for Incline Bench").performClick()
+        compose.onNodeWithText("Skip").performClick()
+        assertEquals(listOf("setSkipped 1 true"), actions.calls)
+    }
+
+    @Test
+    fun aSkippedExerciseShowsOnlyWhatWasDone() {
+        val skipped = Samples.workout.exercises[2]
+        show(Samples.inProgress.copy(workout = Samples.workout.copy(skipped = setOf(skipped.exercise.id))))
+        capture("workout-skipped")
+        compose.onNodeWithText("Skipped · 3 sets").performClick()
+        assertEquals(listOf("setSkipped ${skipped.exercise.id} false"), actions.calls)
     }
 
     @Test
