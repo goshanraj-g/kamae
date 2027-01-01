@@ -226,7 +226,7 @@ fun WorkoutScreen(
                 if (question == null) actions.finish(FinishMode.KeepSkipped, false)
             })
         } else {
-            KeyboardBar(workout, focused!!, formatter, actions, onDone = { focusManager.clearFocus() })
+            KeyboardBar(workout.exercises, focused!!, formatter, actions::updateSet, onDone = { focusManager.clearFocus() })
         }
     }
 
@@ -478,17 +478,21 @@ private fun FinishButton(onClick: () -> Unit, modifier: Modifier, showsText: Boo
     }
 }
 
-/** Above the keyboard: −5, −2.5, +2.5 and +5 for a weight, −1 and +1 for reps, and Done. */
+/**
+ * Above the keyboard: −5, −2.5, +2.5 and +5 for a weight, −1 and +1 for reps, and Done (the
+ * iPhone's `SetKeyboardBar`). For the workout, and for a past one being fixed ([exercises] are its
+ * sets, [onChange] saves one).
+ */
 @Composable
-private fun BoxScope.KeyboardBar(
-    workout: WorkoutState,
+internal fun BoxScope.KeyboardBar(
+    exercises: List<WorkoutExercise>,
     focused: FieldKey,
     formatter: WeightFormatter,
-    actions: WorkoutActions,
+    onChange: (Long, SetDraft) -> Unit,
     onDone: () -> Unit,
 ) {
     val colors = kitaeColors
-    val set = workout.exercises.flatMap { it.sets }.firstOrNull { it.id == focused.setId }
+    val set = exercises.flatMap { it.sets }.firstOrNull { it.id == focused.setId }
     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().imePadding()) {
         Hairline(start = 0.dp)
         Row(
@@ -501,12 +505,12 @@ private fun BoxScope.KeyboardBar(
                     for (step in listOf(-5.0, -2.5, 2.5, 5.0)) {
                         StepButton(formatter.step(step)) {
                             val shown = maxOf(formatter.unit.fromKilograms(set.weightKg) + step, 0.0)
-                            actions.updateSet(set.id, set.draft(weightKg = formatter.unit.toKilograms(shown)))
+                            onChange(set.id, set.draft(weightKg = formatter.unit.toKilograms(shown)))
                         }
                     }
                 } else {
                     for (step in listOf(-1, 1)) {
-                        StepButton(if (step < 0) "−1" else "+1") { actions.updateSet(set.id, set.draft(reps = maxOf(set.reps + step, 0))) }
+                        StepButton(if (step < 0) "−1" else "+1") { onChange(set.id, set.draft(reps = maxOf(set.reps + step, 0))) }
                     }
                 }
             }
