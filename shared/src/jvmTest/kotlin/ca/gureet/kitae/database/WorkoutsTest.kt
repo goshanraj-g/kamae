@@ -151,6 +151,34 @@ class WorkoutsTest : DatabaseFileTest() {
     }
 
     @Test
+    fun anAddedExerciseCopiesAllOfLastTimesSets() = runBlocking {
+        // Face Pulls in Pull A: a warm-up and a working set done, the third set not.
+        val pull = start(pullA)
+        val facePulls = exercises(pull, pullA).first { it.exercise.name == "Face Pulls" }
+        val (warmup, working) = facePulls.sets
+        workouts.update(warmup.id, SetDraft(reps = 15, weightKg = 7.5, type = SetType.Warmup))
+        workouts.update(working.id, SetDraft(reps = 12, weightKg = 15.0, restSeconds = 60))
+        workouts.setDone(warmup.id, true)
+        workouts.setDone(working.id, true)
+        workouts.finish(pull, FinishMode.Discard, addNewSets = false, now = NOW)
+
+        // Added to Push A, it starts with both, not done, rather than one set.
+        val push = start(pushA)
+        assertEquals(2, workouts.addExercise(push, facePulls.exercise.id, pushA.day.id, defaultWeightKg = 20.0).size)
+        val added = exercises(push, pushA).last()
+        assertEquals(facePulls.exercise.id, added.exercise.id)
+        assertEquals(listOf(SetType.Warmup, SetType.Standard), added.sets.map { it.setType })
+        assertEquals(listOf(15 to 7.5, 12 to 15.0), added.sets.map { it.reps to it.weightKg })
+        assertEquals(listOf(null, 60), added.sets.map { it.restSeconds })
+        assertTrue(added.sets.all { it.isAdded && !it.isDone })
+
+        // One never done gets three sets of 12 reps of the default weight.
+        val squats = plan.days[2].exercises[0].exercise.id
+        workouts.addExercise(push, squats, pushA.day.id, defaultWeightKg = 20.0)
+        assertEquals(List(3) { 12 to 20.0 }, exercises(push, pushA).last().sets.map { it.reps to it.weightKg })
+    }
+
+    @Test
     fun aDaysExercisesAreMarkedAsItsOwn() = runBlocking {
         val id = start(pushA)
         val dayExercises = pushA.exercises.map { it.exercise.id }

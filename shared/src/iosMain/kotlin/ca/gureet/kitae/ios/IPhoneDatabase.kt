@@ -236,6 +236,11 @@ class IPhoneDatabase(private val path: String, seed: String) {
     fun addSetLikeLast(workoutId: Long, exerciseId: Long, dayId: Long?, defaultWeightKg: Double): Long =
         blocking { database.workouts().addSetLikeLast(workoutId, exerciseId, dayId, defaultWeightKg) }
 
+    /** Adds an exercise to the workout with the sets done the last time it was trained. */
+    @Throws(Exception::class)
+    fun addWorkoutExercise(workoutId: Long, exerciseId: Long, dayId: Long?, defaultWeightKg: Double): List<Long> =
+        blocking { database.workouts().addExercise(workoutId, exerciseId, dayId, defaultWeightKg) }
+
     @Throws(Exception::class)
     fun deleteSet(setId: Long) = blocking { database.workouts().deleteSet(setId) }
 

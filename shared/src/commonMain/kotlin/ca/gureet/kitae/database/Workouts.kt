@@ -186,9 +186,24 @@ abstract class Workouts(private val database: KitaeDatabase) {
         val last = setsOfExercise(workoutId, exerciseId).lastOrNull()?.let {
             SetDraft(it.reps, it.weightKg, SetType.fromStored(it.type), it.restSeconds)
         }
-        val set = last ?: lastKnownSet(exerciseId, dayId) ?: SetDraft(reps = 12, weightKg = defaultWeightKg)
+        val set = last ?: newSetOf(exerciseId, dayId, defaultWeightKg)
         return addSet(workoutId, exerciseId, if (set.type == SetType.Warmup) set.copy(type = SetType.Standard) else set)
     }
+
+    /** A new set of an exercise with nothing to copy: like [lastKnownSet], or 12 reps of [defaultWeightKg]. */
+    private suspend fun newSetOf(exerciseId: Long, dayId: Long?, defaultWeightKg: Double): SetDraft =
+        lastKnownSet(exerciseId, dayId) ?: SetDraft(reps = 12, weightKg = defaultWeightKg)
+
+    /**
+     * Adds an exercise to a workout with the sets done the last time it was trained, not done yet,
+     * as Add exercise does. These are the sets the plan editor starts it with
+     * (`PlanEdits.suggestedSets`), so never done, it gets three like the day's planned sets of it,
+     * or of 12 reps of [defaultWeightKg]. Returns the new sets' ids.
+     */
+    @Transaction
+    open suspend fun addExercise(workoutId: Long, exerciseId: Long, dayId: Long?, defaultWeightKg: Double): List<Long> =
+        database.planEdits().suggestedSets(exerciseId, newSetOf(exerciseId, dayId, defaultWeightKg))
+            .map { addSet(workoutId, exerciseId, it) }
 
     @Query("DELETE FROM `sets` WHERE `id` = :setId")
     abstract suspend fun deleteSet(setId: Long)
