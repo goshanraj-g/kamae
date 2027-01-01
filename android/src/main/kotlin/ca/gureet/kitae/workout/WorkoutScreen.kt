@@ -33,6 +33,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -148,6 +152,7 @@ fun WorkoutScreen(
     onOpen: (Route) -> Unit = {},
     library: Library? = null,
     notes: Map<Long, String> = emptyMap(),
+    saveProblems: Int = 0,
 ) {
     val colors = kitaeColors
     var noteFor by remember { mutableStateOf<Exercise?>(null) }
@@ -165,6 +170,17 @@ fun WorkoutScreen(
     LaunchedEffect(list.isScrollInProgress) { if (list.isScrollInProgress) focusManager.clearFocus() }
     val finishedBefore = remember { restsFinished }
     LaunchedEffect(restsFinished) { if (restsFinished > finishedBefore) haptics.performHapticFeedback(HapticFeedbackType.LongPress) }
+
+    // Word of a change that couldn't be saved, as the iPhone's notice above its bottom bar.
+    val snackbars = remember { SnackbarHostState() }
+    val couldntSave = stringResource(R.string.couldnt_save_change)
+    val problemsBefore = remember { saveProblems }
+    LaunchedEffect(saveProblems) {
+        if (saveProblems > problemsBefore) {
+            haptics.performHapticFeedback(HapticFeedbackType.Reject)
+            snackbars.showSnackbar(couldntSave, duration = SnackbarDuration.Short)
+        }
+    }
     BackHandler(enabled = focused == null) { actions.minimize() }
 
     BoxWithConstraints(
@@ -221,12 +237,12 @@ fun WorkoutScreen(
             }
         }
         if (focused == null) {
-            BottomBar(workout, now, narrow, actions, onFinish = {
+            BottomBar(workout, now, narrow, actions, snackbars, onFinish = {
                 question = FinishQuestion.first(workout.progress, startingAnotherDay = false)
                 if (question == null) actions.finish(FinishMode.KeepSkipped, false)
             })
         } else {
-            KeyboardBar(workout, focused!!, formatter, actions, onDone = { focusManager.clearFocus() })
+            KeyboardBar(workout, focused!!, formatter, actions, snackbars, onDone = { focusManager.clearFocus() })
         }
     }
 
@@ -445,6 +461,7 @@ private fun BoxScope.BottomBar(
     now: Long,
     narrow: Boolean,
     actions: WorkoutActions,
+    snackbars: SnackbarHostState,
     onFinish: () -> Unit,
 ) {
     val colors = kitaeColors
@@ -458,12 +475,16 @@ private fun BoxScope.BottomBar(
         contentAlignment = Alignment.BottomCenter,
     ) {
         val rest = workout.rest
-        Row(Modifier.widthIn(max = 600.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (rest.isActive) {
-                RestBar(rest, now, actions::pauseRest, actions::resumeRest, actions::addRest, actions::skipRest, Modifier.weight(1f))
-                FinishButton(onFinish, Modifier.width(if (narrow) 58.dp else 96.dp), showsText = false)
-            } else {
-                FinishButton(onFinish, Modifier.weight(1f), showsText = true)
+        // The snackbar goes above the rest timer and Finish, so it never covers them.
+        Column(Modifier.widthIn(max = 600.dp).fillMaxWidth()) {
+            WorkoutSnackbars(snackbars)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (rest.isActive) {
+                    RestBar(rest, now, actions::pauseRest, actions::resumeRest, actions::addRest, actions::skipRest, Modifier.weight(1f))
+                    FinishButton(onFinish, Modifier.width(if (narrow) 58.dp else 96.dp), showsText = false)
+                } else {
+                    FinishButton(onFinish, Modifier.weight(1f), showsText = true)
+                }
             }
         }
     }
@@ -485,11 +506,13 @@ private fun BoxScope.KeyboardBar(
     focused: FieldKey,
     formatter: WeightFormatter,
     actions: WorkoutActions,
+    snackbars: SnackbarHostState,
     onDone: () -> Unit,
 ) {
     val colors = kitaeColors
     val set = workout.exercises.flatMap { it.sets }.firstOrNull { it.id == focused.setId }
     Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().imePadding()) {
+        WorkoutSnackbars(snackbars, Modifier.padding(horizontal = 16.dp))
         Hairline(start = 0.dp)
         Row(
             Modifier.fillMaxWidth().height(56.dp).background(colors.card).padding(horizontal = 12.dp),
@@ -516,6 +539,12 @@ private fun BoxScope.KeyboardBar(
             }
         }
     }
+}
+
+/** The workout's snackbar, for changes that couldn't be saved, with room under it. */
+@Composable
+private fun WorkoutSnackbars(snackbars: SnackbarHostState, modifier: Modifier = Modifier) {
+    SnackbarHost(snackbars, modifier) { data -> Snackbar(data, Modifier.padding(bottom = 8.dp)) }
 }
 
 @Composable

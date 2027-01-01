@@ -68,6 +68,8 @@ data class AppState(
     val isChoosingPlan: Boolean = false,
     /** Goes up each time a rest runs out, so the screen can tap the phone. */
     val restsFinished: Int = 0,
+    /** Goes up each time a change to the workout couldn't be saved, so the screen can say so. */
+    val saveProblems: Int = 0,
     /** Goes up each time what's saved is read again, so the pages read theirs again too. */
     val revision: Int = 0,
     val backup: BackupState = BackupState(),
@@ -366,6 +368,23 @@ class AppModel(
         syncRest()
     }
 
+    /**
+     * Saves a change to the workout's sets and reads them again, and returns whether that
+     * worked. When it didn't, it counts in [AppState.saveProblems], for the screen to say
+     * "Couldn't save that change" as the iPhone's `Workout.save` does, rather than closing Kamae.
+     */
+    private suspend fun saveWorkout(change: suspend () -> Unit): Boolean =
+        try {
+            change()
+            reloadWorkout()
+            true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            state = state.copy(saveProblems = state.saveProblems + 1)
+            false
+        }
+
     /** Keeps the rest notification showing the rest going, with the sets done and the next one. */
     private fun syncRest() {
         val workout = state.workout
@@ -376,40 +395,38 @@ class AppModel(
         container.restNotifications.refresh(clock())
     }
 
-    /** Ticks a set off, or unticks it. Ticking starts the rest, unless it was the last set. */
+    /**
+     * Ticks a set off, or unticks it. Ticking starts the rest, unless it was the last set. A tick
+     * that couldn't be saved starts none.
+     */
     override fun toggleDone(setId: Long) = launch {
         val workout = state.workout ?: return@launch
         val set = workout.exercises.flatMap { it.sets }.firstOrNull { it.id == setId } ?: return@launch
         val rest = workout.progress.restAfterTicking(setId, settings.value.defaultRestSeconds)
-        database.workouts().setDone(setId, !set.isDone)
-        reloadWorkout()
+        if (!saveWorkout { database.workouts().setDone(setId, !set.isDone) }) return@launch
         if (rest != null) changeRest { it.started(rest, clock()) }
     }
 
     /** Changes a set's reps, weight, type or rest. */
     override fun updateSet(setId: Long, draft: SetDraft) = launch {
-        database.workouts().update(setId, draft)
-        reloadWorkout()
+        saveWorkout { database.workouts().update(setId, draft) }
     }
 
     /** Adds a set like the exercise's last one, as the + beside it does. */
     override fun addSet(exerciseId: Long) = launch {
         val workout = state.workout ?: return@launch
         val defaultKg = if (settings.value.unit == WeightUnit.Pounds) WeightUnit.Pounds.toKilograms(45.0) else 20.0
-        database.workouts().addSetLikeLast(workout.id, exerciseId, workout.dayId, defaultKg)
-        reloadWorkout()
+        saveWorkout { database.workouts().addSetLikeLast(workout.id, exerciseId, workout.dayId, defaultKg) }
     }
 
     override fun deleteSet(setId: Long) = launch {
-        database.workouts().deleteSet(setId)
-        reloadWorkout()
+        saveWorkout { database.workouts().deleteSet(setId) }
     }
 
     /** Takes an exercise added during the workout out of it, with its sets, as its ⋮ does. */
     override fun removeExercise(exerciseId: Long) = launch {
         val workout = state.workout ?: return@launch
-        database.workouts().removeExercise(workout.id, exerciseId)
-        reloadWorkout()
+        saveWorkout { database.workouts().removeExercise(workout.id, exerciseId) }
     }
 
     // The rest
