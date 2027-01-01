@@ -9,6 +9,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 
 /**
  * Kitae's library as it's written in `Seed.json` and beside it: that its keys, ids, names and
@@ -89,15 +92,33 @@ class CatalogTest {
             // A new exercise with an old name would never arrive where the old one still has it.
             for (former in formers) assertTrue(former.lowercase() !in names, former)
         }
-        for ((key, formers) in ExerciseLibrary.formerTargets) {
-            val exercise = assertNotNull(byKey[key], key)
-            for (former in formers) assertTrue(former != exercise.target, key)
+        for (exercise in exercises) {
+            val key = exercise.key
+            // A former value that's the current one would do nothing, and twice would do it twice.
+            assertTrue(exercise.target !in exercise.formerTargets, key)
+            assertEquals(exercise.formerTargets.distinct(), exercise.formerTargets, key)
+            if (exercise.formerInstructions.isNotEmpty()) assertNotNull(exercise.instructions, key)
+            assertTrue(exercise.instructions !in exercise.formerInstructions, key)
+            assertEquals(exercise.formerInstructions.distinct(), exercise.formerInstructions, key)
+            for (former in exercise.formerInstructions) assertTrue(former.isNotBlank(), key)
         }
-        for ((key, formers) in ExerciseLibrary.formerInstructions) {
-            val exercise = assertNotNull(byKey[key], key)
-            assertNotNull(exercise.instructions, key)
-            for (former in formers) assertTrue(former != exercise.instructions, key)
-        }
+    }
+
+    @Test
+    fun theFormerDetailsAreThoseOfKitaesExercises() {
+        // Read from the file as it is, so a misspelt field, which decoding skips, fails here.
+        val fields = Json.parseToJsonElement(File(System.getProperty("kitae.seed")).readText())
+            .jsonObject.getValue("exercises").jsonArray.flatMap { it.jsonObject.keys }.toSet()
+        val known = setOf(
+            "id", "key", "name", "aliases", "target", "isIsometric", "usesWeight", "reference", "restSeconds",
+            "instructions", "formerTargets", "formerInstructions",
+        )
+        assertEquals(emptySet(), fields - known)
+        // Deadlift and Lunges were moved before, and every exercise's instructions were rewritten.
+        assertEquals(listOf("UpperBack"), byKey.getValue("barbell-deadlift").formerTargets)
+        assertEquals(listOf("Glutes"), byKey.getValue("dumbbell-lunges").formerTargets)
+        assertEquals(listOf("Glutes"), byKey.getValue("machine-hip-abductions").formerTargets)
+        assertTrue(exercises.count { it.formerInstructions.isNotEmpty() } >= 200)
     }
 
     @Test
@@ -111,8 +132,8 @@ class CatalogTest {
         for (key in ExerciseLibrary.formerNames.keys.filter { it in starters }) {
             assertEquals(starters.getValue(key).name, names[key], key)
         }
-        for (key in ExerciseLibrary.formerTargets.keys.filter { it in starters }) {
-            assertEquals(starters.getValue(key).target, targets[key], key)
+        for (starter in starters.values.filter { it.formerTargets.isNotEmpty() }) {
+            assertEquals(starter.target, targets[starter.key], starter.key)
         }
         for ((key, name) in names) assertEquals(name, starters[key]?.name, key)
         for ((key, target) in targets) assertEquals(target, starters[key]?.target, key)

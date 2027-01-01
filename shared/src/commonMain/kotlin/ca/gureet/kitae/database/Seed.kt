@@ -40,6 +40,16 @@ class Seed(
          * by too ([ExerciseSearch]).
          */
         val aliases: List<String> = emptyList(),
+        /**
+         * The muscle groups earlier versions filed it under. Opening a database moves it from one
+         * of them to [target] ([ExerciseLibrary.correct]).
+         */
+        val formerTargets: List<String> = emptyList(),
+        /**
+         * Its instructions in earlier versions, exactly. Where it still has one of them, opening a
+         * database gives it [instructions], so instructions people wrote themselves stay.
+         */
+        val formerInstructions: List<String> = emptyList(),
     ) {
         /** Adds it to the `exercises` table, with its id if it has one, under [name] or another. */
         internal fun insert(connection: SQLiteConnection, name: String = this.name) {

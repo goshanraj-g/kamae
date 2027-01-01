@@ -113,10 +113,11 @@ NAMES = {
 }
 
 # Starter exercises Kitae files under another muscle group than Kitae for Android's database, by
-# key. `ExerciseLibrary.formerTargets` in the shared module moves them in existing databases.
+# key. Their `formerTargets` in Seed.json move them in existing databases (`ExerciseLibrary`).
 TARGETS = {
     "barbell-deadlift": "Glutes",
     "dumbbell-lunges": "Quads",
+    "machine-hip-abductions": "Abductors",
 }
 
 

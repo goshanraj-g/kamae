@@ -98,33 +98,17 @@ internal object ExerciseLibrary {
     }
 
     /**
-     * Kitae's exercises that were filed under another muscle group, by library key: the groups
-     * ([Exercise.target]) they had before. Up to 1.0 (7) and Android 0.9.4, Deadlift was under
-     * UpperBack, though it mainly works the glutes and lower back, and Lunges were under Glutes,
-     * where every other lunge and split squat is under Quads.
-     */
-    val formerTargets: Map<String, List<String>> = mapOf(
-        "barbell-deadlift" to listOf("UpperBack"),
-        "dumbbell-lunges" to listOf("Glutes"),
-    )
-
-    /** Kitae's exercises whose instructions were corrected, by library key: the ones they had before. None yet. */
-    val formerInstructions: Map<String, List<String>> = emptyMap()
-
-    /**
      * Gives Kitae's exercises their corrected muscle group and instructions, as [rename] does
      * their names: only where the exercise still has a former one, so what people changed
-     * themselves stays theirs. Whether an exercise uses weight or is held is never corrected
-     * this way, as that would change how the sets already done with it read.
+     * themselves stays theirs. The former ones are in `Seed.json` beside each exercise
+     * ([Seed.Exercise.formerTargets], [Seed.Exercise.formerInstructions]): up to 1.0 (7) and
+     * Android 0.9.4, Deadlift was under UpperBack and Lunges under Glutes, and every exercise's
+     * instructions were rewritten after that. Whether an exercise uses weight or is held is never
+     * corrected this way, as that would change how the sets already done with it read.
      */
-    internal fun correct(
-        connection: SQLiteConnection,
-        library: List<Seed.Exercise>,
-        targets: Map<String, List<String>> = formerTargets,
-        instructions: Map<String, List<String>> = formerInstructions,
-    ) {
+    internal fun correct(connection: SQLiteConnection, library: List<Seed.Exercise>) {
         for (exercise in library) {
-            for (former in targets[exercise.key].orEmpty()) {
+            for (former in exercise.formerTargets) {
                 connection.execute(
                     "UPDATE `exercises` SET `target` = ? WHERE `libraryKey` = ? AND `target` = ?",
                     exercise.target,
@@ -133,7 +117,7 @@ internal object ExerciseLibrary {
                 )
             }
             val steps = exercise.instructions ?: continue
-            for (former in instructions[exercise.key].orEmpty()) {
+            for (former in exercise.formerInstructions) {
                 connection.execute(
                     "UPDATE `exercises` SET `instructions` = ? WHERE `libraryKey` = ? AND `instructions` = ?",
                     steps,

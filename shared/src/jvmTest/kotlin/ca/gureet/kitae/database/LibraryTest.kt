@@ -23,6 +23,8 @@ class LibraryTest : DatabaseFileTest() {
         isIsometric = false,
         usesWeight = true,
         instructions = "Hold the handle at your shoulder.\nPress it up and forward.",
+        formerTargets = listOf("Chest"),
+        formerInstructions = listOf("Hold the handle.\nPress it."),
     )
 
     /** The seed of a later version that brings [examplePress]. */
@@ -38,13 +40,10 @@ class LibraryTest : DatabaseFileTest() {
         instructions = "Hold the handle.\nPress it.",
     )
 
-    /** Corrects the database file's exercises as opening it does, from these former values. */
-    private fun correct(
-        targets: Map<String, List<String>> = mapOf("example-press" to listOf("Chest")),
-        instructions: Map<String, List<String>> = mapOf("example-press" to listOf("Hold the handle.\nPress it.")),
-    ) {
+    /** Corrects the database file's exercises as opening it with [laterSeed] does. */
+    private fun correct() {
         BundledSQLiteDriver().open(file.toString()).use { connection ->
-            ExerciseLibrary.correct(connection, laterSeed.exercises, targets, instructions)
+            ExerciseLibrary.correct(connection, laterSeed.exercises)
         }
     }
 
@@ -266,6 +265,48 @@ class LibraryTest : DatabaseFileTest() {
         assertEquals("Hamstrings", again.details("Lunges").first)
         again.close()
     }
+
+    @Test
+    fun movedAndRewrittenExercisesReachDatabasesThatStillHaveTheFormerDetails() = runBlocking {
+        val database = open()
+        val abductions = seed.exercises.single { it.key == "machine-hip-abductions" }
+        val wristCurls = seed.exercises.single { it.key == "dumbbell-wrist-curls" }
+        val squats = seed.exercises.single { it.key == "barbell-back-squats" }
+        assertEquals("Abductors" to abductions.instructions, database.detailsOf(abductions.key))
+        assertEquals("Forearms", database.detailsOf(wristCurls.key).first)
+        // A database from before: a starter and a later exercise under their former groups, with
+        // their former instructions, and Squats with instructions someone wrote themselves.
+        database.change(
+            "UPDATE exercises SET target = 'Glutes', instructions = '${abductions.formerInstructions.single().sql}' " +
+                "WHERE libraryKey = '${abductions.key}'",
+        )
+        database.change(
+            "UPDATE exercises SET target = 'Biceps', instructions = '${wristCurls.formerInstructions.single().sql}' " +
+                "WHERE libraryKey = '${wristCurls.key}'",
+        )
+        database.change("UPDATE exercises SET instructions = 'My squats' WHERE libraryKey = '${squats.key}'")
+        database.close()
+        val again = open()
+        assertEquals("Abductors" to abductions.instructions, again.detailsOf(abductions.key))
+        assertEquals("Forearms" to wristCurls.instructions, again.detailsOf(wristCurls.key))
+        assertEquals("Quads" to "My squats", again.detailsOf(squats.key))
+        // Filed somewhere else by hand, it stays there.
+        again.change("UPDATE exercises SET target = 'Core' WHERE libraryKey = '${abductions.key}'")
+        again.close()
+        val third = open()
+        assertEquals("Core", third.detailsOf(abductions.key).first)
+        third.close()
+    }
+
+    /** The target and instructions of the exercise with the library key [key]. */
+    private suspend fun KitaeDatabase.detailsOf(key: String): Pair<String, String?> =
+        rows("SELECT target, instructions FROM exercises WHERE libraryKey = '$key'") {
+            it.getText(0) to (if (it.isNull(1)) null else it.getText(1))
+        }.single()
+
+    /** Text as it goes between quotes in SQL. */
+    private val String.sql: String
+        get() = replace("'", "''")
 
     private companion object {
         const val VERSION_10_HASH = "a8dd8c0661148678f11cce771546f37e"
