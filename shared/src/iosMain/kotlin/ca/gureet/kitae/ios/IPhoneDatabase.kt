@@ -29,6 +29,7 @@ import ca.gureet.kitae.database.Seed
 import ca.gureet.kitae.database.SetDraft
 import ca.gureet.kitae.database.TrainingTotals
 import ca.gureet.kitae.database.WorkoutExercise
+import ca.gureet.kitae.database.WorkoutSet
 import ca.gureet.kitae.database.WorkoutSummary
 import ca.gureet.kitae.database.WorkoutWithDay
 import ca.gureet.kitae.database.buildKitaeDatabase
@@ -238,6 +239,14 @@ class IPhoneDatabase(private val path: String, seed: String) {
 
     @Throws(Exception::class)
     fun deleteSet(setId: Long) = blocking { database.workouts().deleteSet(setId) }
+
+    /** Deletes a set and returns it as it was, for Undo. */
+    @Throws(Exception::class)
+    fun takeSet(setId: Long): WorkoutSet? = blocking { database.workouts().takeSet(setId) }
+
+    /** Puts back a set [takeSet] deleted; false when it can't go back. */
+    @Throws(Exception::class)
+    fun restoreSet(set: WorkoutSet): Boolean = blocking { database.workouts().restoreSet(set) }
 
     /** Takes an exercise that isn't one of the day's out of the workout, with its sets. */
     @Throws(Exception::class)
