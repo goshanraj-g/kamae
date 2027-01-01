@@ -5,8 +5,8 @@ import SwiftUI
 
 /// The order of the muscle chips, and of the sections of exercises.
 nonisolated let muscleOrder: [MuscleGroup] = [
-    .chest, .upperBack, .lats, .shoulders, .biceps, .triceps,
-    .traps, .core, .quads, .hamstrings, .glutes, .calves,
+    .chest, .upperBack, .lats, .shoulders, .biceps, .triceps, .forearms,
+    .traps, .lowerBack, .core, .quads, .hamstrings, .glutes, .adductors, .abductors, .calves,
 ]
 
 /// The exercises of one muscle, as a section of a list.

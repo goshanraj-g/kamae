@@ -281,7 +281,10 @@ data class DoneSetRow(
         get() = SetDraft(reps, weight, SetType.fromStored(type), restSeconds)
 }
 
-/** The muscle an exercise mainly works. The stored names are Kitae for Android's. */
+/**
+ * The muscle an exercise mainly works. The stored names are Kitae for Android's, and the last four
+ * are Kitae's own. A version that doesn't know one of them files the exercise under "Other".
+ */
 enum class MuscleGroup(val stored: String) {
     Biceps("Biceps"),
     Triceps("Triceps"),
@@ -295,6 +298,10 @@ enum class MuscleGroup(val stored: String) {
     Traps("Traps"),
     Lats("Lats"),
     UpperBack("UpperBack"),
+    Forearms("Forearms"),
+    LowerBack("LowerBack"),
+    Adductors("Adductors"),
+    Abductors("Abductors"),
     ;
 
     companion object {

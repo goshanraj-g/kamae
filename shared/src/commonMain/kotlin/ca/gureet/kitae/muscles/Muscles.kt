@@ -63,6 +63,10 @@ val MuscleGroup.muscles: List<Muscle>
         MuscleGroup.Traps -> listOf(Muscle.Traps)
         MuscleGroup.Lats -> listOf(Muscle.Lats)
         MuscleGroup.UpperBack -> listOf(Muscle.UpperBack)
+        MuscleGroup.Forearms -> listOf(Muscle.Forearms)
+        MuscleGroup.LowerBack -> listOf(Muscle.LowerBack)
+        MuscleGroup.Adductors -> listOf(Muscle.Adductors)
+        MuscleGroup.Abductors -> listOf(Muscle.Abductors)
     }
 
 /**

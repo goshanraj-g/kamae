@@ -338,13 +338,16 @@ data class ExerciseEnergy(
             if (key != null) starters[key]?.let { return it }
             if (isIsometric) return ExerciseEnergy(perKilogram = 0.0, bodyShare = 0.0, holdMETs = 3.5)
             return when (MuscleGroup.fromStored(target)) {
-                MuscleGroup.Biceps, MuscleGroup.Triceps -> ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.02)
+                MuscleGroup.Biceps, MuscleGroup.Triceps, MuscleGroup.Forearms -> ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.02)
                 MuscleGroup.Shoulders -> ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.04)
                 MuscleGroup.Chest, MuscleGroup.Lats, MuscleGroup.UpperBack -> ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.05)
                 MuscleGroup.Traps -> ExerciseEnergy(perKilogram = 0.007, bodyShare = 0.0)
                 MuscleGroup.Quads -> ExerciseEnergy(perKilogram = SQUAT, bodyShare = 0.4)
                 MuscleGroup.Glutes -> ExerciseEnergy(perKilogram = 0.007, bodyShare = 0.3)
                 MuscleGroup.Hamstrings -> ExerciseEnergy(perKilogram = 0.009, bodyShare = 0.2)
+                // Like Back Extensions and the hip machines.
+                MuscleGroup.LowerBack -> ExerciseEnergy(perKilogram = HINGE, bodyShare = 0.5)
+                MuscleGroup.Adductors, MuscleGroup.Abductors -> ExerciseEnergy(perKilogram = 0.006, bodyShare = 0.0)
                 MuscleGroup.Calves -> ExerciseEnergy(perKilogram = CALF, bodyShare = 0.5)
                 MuscleGroup.Core -> ExerciseEnergy(perKilogram = CORE, bodyShare = 0.35)
                 null -> ExerciseEnergy(perKilogram = 0.01, bodyShare = 0.2)

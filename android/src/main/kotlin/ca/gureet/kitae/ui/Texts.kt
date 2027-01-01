@@ -64,11 +64,15 @@ fun muscleName(muscle: MuscleGroup?): String = stringResource(
         MuscleGroup.Shoulders -> R.string.muscle_shoulders
         MuscleGroup.Biceps -> R.string.muscle_biceps
         MuscleGroup.Triceps -> R.string.muscle_triceps
+        MuscleGroup.Forearms -> R.string.muscle_forearms
         MuscleGroup.Traps -> R.string.muscle_traps
+        MuscleGroup.LowerBack -> R.string.muscle_lower_back
         MuscleGroup.Core -> R.string.muscle_core
         MuscleGroup.Quads -> R.string.muscle_quads
         MuscleGroup.Hamstrings -> R.string.muscle_hamstrings
         MuscleGroup.Glutes -> R.string.muscle_glutes
+        MuscleGroup.Adductors -> R.string.muscle_adductors
+        MuscleGroup.Abductors -> R.string.muscle_abductors
         MuscleGroup.Calves -> R.string.muscle_calves
         null -> R.string.muscle_other
     },

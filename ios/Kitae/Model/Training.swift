@@ -59,12 +59,18 @@ nonisolated enum MuscleGroup: String, CaseIterable, Identifiable, Hashable, Send
     case traps = "Traps"
     case lats = "Lats"
     case upperBack = "UpperBack"
+    // Kitae's own, which Kitae for Android's data doesn't have (`MuscleGroup` in `Exercises.kt`).
+    case forearms = "Forearms"
+    case lowerBack = "LowerBack"
+    case adductors = "Adductors"
+    case abductors = "Abductors"
 
     var id: Self { self }
 
     var name: String {
         switch self {
         case .upperBack: "Back"
+        case .lowerBack: "Lower back"
         default: rawValue
         }
     }

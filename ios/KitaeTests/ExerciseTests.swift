@@ -326,6 +326,13 @@ struct ExerciseTests {
         #expect(other.map(\.title) == ["Other"])
     }
 
+    @Test func everyMuscleHasAChip() {
+        // A muscle without one would leave its exercises out of every list.
+        #expect(Set(muscleOrder) == Set(MuscleGroup.allCases))
+        #expect(muscleOrder.count == MuscleGroup.allCases.count)
+        #expect(MuscleGroup.lowerBack.name == "Lower back")
+    }
+
     /// The names of what a search finds, best first, through the shared module's search with
     /// the starter exercises' other names, as the Exercises tab and the picker search.
     private func found(_ search: String, muscle: MuscleGroup? = nil, recentIDs: [Int64] = []) throws -> [String] {

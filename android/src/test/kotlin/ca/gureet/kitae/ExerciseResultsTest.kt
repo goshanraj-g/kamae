@@ -4,6 +4,7 @@ package ca.gureet.kitae
 
 import ca.gureet.kitae.app.ExerciseList
 import ca.gureet.kitae.app.exerciseResults
+import ca.gureet.kitae.app.muscleOrder
 import ca.gureet.kitae.database.Exercise
 import ca.gureet.kitae.database.ExerciseSearch
 import ca.gureet.kitae.database.MuscleGroup
@@ -21,6 +22,13 @@ class ExerciseResultsTest {
         assertEquals(listOf(MuscleGroup.Chest, MuscleGroup.UpperBack, MuscleGroup.Lats), results.groups.map { it.muscle })
         assertTrue(results.matches.isEmpty())
         assertEquals(listOf(MuscleGroup.UpperBack), exerciseResults(list, MuscleGroup.UpperBack, "").groups.map { it.muscle })
+    }
+
+    @Test
+    fun everyMuscleHasAChip() {
+        // A muscle without one would leave its exercises out of every list.
+        assertEquals(MuscleGroup.entries.toSet(), muscleOrder.toSet())
+        assertEquals(MuscleGroup.entries.size, muscleOrder.size)
     }
 
     @Test

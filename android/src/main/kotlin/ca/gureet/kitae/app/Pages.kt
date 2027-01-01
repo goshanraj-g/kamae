@@ -167,8 +167,9 @@ interface EditActions {
 /** The order of the muscle chips, and of the sections of exercises (`ExerciseGroups.swift`). */
 val muscleOrder = listOf(
     MuscleGroup.Chest, MuscleGroup.UpperBack, MuscleGroup.Lats, MuscleGroup.Shoulders,
-    MuscleGroup.Biceps, MuscleGroup.Triceps, MuscleGroup.Traps, MuscleGroup.Core,
-    MuscleGroup.Quads, MuscleGroup.Hamstrings, MuscleGroup.Glutes, MuscleGroup.Calves,
+    MuscleGroup.Biceps, MuscleGroup.Triceps, MuscleGroup.Forearms, MuscleGroup.Traps, MuscleGroup.LowerBack,
+    MuscleGroup.Core, MuscleGroup.Quads, MuscleGroup.Hamstrings, MuscleGroup.Glutes, MuscleGroup.Adductors,
+    MuscleGroup.Abductors, MuscleGroup.Calves,
 )
 
 /** The exercises of one muscle, as a section of a list. [muscle] is null for ones Kamae doesn't know. */

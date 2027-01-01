@@ -235,11 +235,15 @@
     <string name="muscle_shoulders">Shoulders</string>
     <string name="muscle_biceps">Biceps</string>
     <string name="muscle_triceps">Triceps</string>
+    <string name="muscle_forearms">Forearms</string>
     <string name="muscle_traps">Traps</string>
+    <string name="muscle_lower_back">Lower back</string>
     <string name="muscle_core">Core</string>
     <string name="muscle_quads">Quads</string>
     <string name="muscle_hamstrings">Hamstrings</string>
     <string name="muscle_glutes">Glutes</string>
+    <string name="muscle_adductors">Adductors</string>
+    <string name="muscle_abductors">Abductors</string>
     <string name="muscle_calves">Calves</string>
     <string name="muscle_other">Other</string>
     <string name="no_exercise_found">No “%s”</string>
