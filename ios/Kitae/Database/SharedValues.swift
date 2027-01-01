@@ -221,6 +221,7 @@ nonisolated extension NewBest {
     init(_ best: KitaeCore.NewBest) {
         let record: Record = switch best.record.name {
         case "LeastHelp": .leastHelp
+        case "EstimatedMax": .estimatedMax
         case "MostReps": .mostReps
         case "LongestHold": .longestHold
         default: .heaviest

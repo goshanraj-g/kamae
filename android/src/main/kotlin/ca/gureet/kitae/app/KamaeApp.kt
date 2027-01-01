@@ -236,6 +236,7 @@ fun KamaeRoot(
                     onOpen = nav.open,
                     library = state.library,
                     notes = state.notes,
+                    bestsReached = state.bestsReached,
                 )
             }
             is Route.PastWorkout -> {

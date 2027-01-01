@@ -224,6 +224,19 @@ class ScreensTest {
     }
 
     @Test
+    fun aNewBestIsMarkedOnItsSet() {
+        show(Samples.emptyWorkoutDone.copy(workout = Samples.emptyWorkoutDone.workout!!.copy(bestSetIds = setOf(200))))
+        compose.onNodeWithText("new best").assertExists()
+        capture("workout-new-best")
+    }
+
+    @Test
+    fun aSetThatIsntABestHasNoMark() {
+        show(Samples.emptyWorkoutDone)
+        compose.onAllNodesWithText("new best").assertCountEquals(0)
+    }
+
+    @Test
     fun removingAnExerciseFromAnEmptyWorkout() {
         show(Samples.emptyWorkoutDone)
         compose.onNodeWithContentDescription("More for Incline Bench").performClick()
@@ -434,6 +447,22 @@ class ScreensTest {
     fun exercisePageDark() {
         show(Samples.today, AppTheme.Dark, on(Tab.Exercises, Route.ExercisePage(101)))
         capture("exercise-dark")
+    }
+
+    @Test
+    fun exercisePageCharts() {
+        show(Samples.today, navigator = on(Tab.Exercises, Route.ExercisePage(101)))
+        // It opens on three months, and switches to the estimated one-rep max and to a month.
+        compose.onNodeWithText(".heaviest set").assertExists()
+        compose.onNodeWithText("Est. 1RM").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(".estimated 1RM").assertExists()
+        compose.onNodeWithText("1M").performClick()
+        compose.waitForIdle()
+        capture("exercise-estimated-max")
+        // Incline Bench's best at ten and at twelve reps.
+        compose.onNodeWithText("10 reps").assertExists()
+        compose.onNodeWithText("12 reps").assertExists()
     }
 
     @Test

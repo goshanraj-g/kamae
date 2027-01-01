@@ -73,6 +73,8 @@ data class AppState(
     val restsFinished: Int = 0,
     /** Goes up each time a change to the workout couldn't be saved, so the screen can say so. */
     val saveProblems: Int = 0,
+    /** Goes up each time ticking a set makes it a new best, so the workout can tap the phone. */
+    val bestsReached: Int = 0,
     /** Goes up each time what's saved is read again, so the pages read theirs again too. */
     val revision: Int = 0,
     val backup: BackupState = BackupState(),
@@ -157,6 +159,11 @@ data class WorkoutState(
     val restStartedBy: Long? = null,
     /** The set deleted last, while Undo can still put it back. */
     val deleted: DeletedSet? = null,
+    /**
+     * The done sets that hold a new best so far, marked on their rows, as Finish will list them:
+     * each exercise's heaviest set, or least help, or estimated one-rep max.
+     */
+    val bestSetIds: Set<Long> = emptySet(),
 ) {
     val id: Long
         get() = workout.id
@@ -256,6 +263,7 @@ class AppModel(
                 skipped = same?.skipped.orEmpty(),
                 restStartedBy = same?.restStartedBy,
                 deleted = same?.deleted,
+                bestSetIds = database.exercises().bestSetIds(found.workout.id, exercises).toSet(),
             )
         }
         state = state.copy(
@@ -409,7 +417,8 @@ class AppModel(
         val workout = state.workout ?: return
         val exercises = database.workouts().exercises(workout.id, workout.dayId)
         val lastTimes = lastTimes(workout.id, exercises, workout.lastTimes)
-        state = state.copy(workout = state.workout?.copy(exercises = exercises, lastTimes = lastTimes))
+        val bests = database.exercises().bestSetIds(workout.id, exercises).toSet()
+        state = state.copy(workout = state.workout?.copy(exercises = exercises, lastTimes = lastTimes, bestSetIds = bests))
         syncRest()
     }
 
@@ -469,6 +478,9 @@ class AppModel(
         unskip(exercise.exercise.id)
         val endsRest = workout.rest.isActive && workout.progress.untickingEndsRest(setId, workout.restStartedBy)
         if (!saveWorkout { database.workouts().setDone(setId, !set.isDone) }) return@launch
+        if (!set.isDone && setId !in workout.bestSetIds && setId in state.workout?.bestSetIds.orEmpty()) {
+            state = state.copy(bestsReached = state.bestsReached + 1)
+        }
         if (rest != null) {
             changeRest(startedBy = setId) { it.started(rest, clock()) }
         } else if (endsRest) {

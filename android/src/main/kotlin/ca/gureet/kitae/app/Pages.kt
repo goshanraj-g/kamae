@@ -48,8 +48,17 @@ data class ExerciseDetails(
     /** Newest first. */
     val history: List<ExerciseSession>,
 ) {
+    /** Every workout's best, which decides what the page shows around the chart. */
     val progress = ExerciseProgress(history, exercise.isIsometric, exercise.usesWeight, exercise.isAssisted)
     val records = ExerciseRecords(history, exercise.isAssisted)
+
+    /** The chart's line: [metric] over [range], counted back from [today]. */
+    fun chart(metric: ExerciseProgress.Metric, range: ExerciseProgress.Range, today: Long) =
+        ExerciseProgress(history, exercise.isIsometric, exercise.usesWeight, exercise.isAssisted, metric, range, today)
+
+    /** Lifts with weight show their best weight at each rep count; holds and reps alone don't. */
+    val showsRepRecords: Boolean
+        get() = progress.measure.isWeight && !exercise.isIsometric && records.byReps.isNotEmpty()
 }
 
 /** Where the pages' data comes from: the database, or samples in the screen tests. */

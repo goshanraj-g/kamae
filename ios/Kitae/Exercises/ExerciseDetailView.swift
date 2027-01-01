@@ -10,15 +10,31 @@ struct ExercisePage {
     var exercise: Exercise
     /// Newest first.
     var history: [ExerciseSession]
-    var progress: ExerciseProgress
+    /// Every workout's best, which decides what the page shows around the chart.
+    var overall: ExerciseProgress
     var records: ExerciseRecords
+    /// The range the chart opens on: three months, or further back when that has too few
+    /// workouts for a line.
+    var openingRange: ExerciseProgress.Range
 
-    init(exercise: Exercise, history: [ExerciseSession]) {
+    init(exercise: Exercise, history: [ExerciseSession], today: Int) {
         self.exercise = exercise
         self.history = history
-        progress = ExerciseProgress(history: history, isIsometric: exercise.isIsometric, usesWeight: exercise.usesWeight,
-                                    assisted: exercise.isAssisted)
+        overall = ExerciseProgress(history: history, isIsometric: exercise.isIsometric, usesWeight: exercise.usesWeight,
+                                   assisted: exercise.isAssisted)
         records = ExerciseRecords(history: history, assisted: exercise.isAssisted)
+        openingRange = ExerciseProgress.openingRange(history: history, today: today)
+    }
+
+    /// The chart's line: `metric` over `range`, counted back from `today`.
+    func progress(_ metric: ExerciseProgress.Metric, _ range: ExerciseProgress.Range, today: Int) -> ExerciseProgress {
+        ExerciseProgress(history: history, isIsometric: exercise.isIsometric, usesWeight: exercise.usesWeight,
+                         assisted: exercise.isAssisted, metric: metric, range: range, today: today)
+    }
+
+    /// Lifts with weight show their best weight at each rep count; holds and reps alone don't.
+    var showsRepRecords: Bool {
+        overall.measure.isWeight && !exercise.isIsometric && !records.byReps.isEmpty
     }
 }
 
@@ -33,6 +49,9 @@ struct ExerciseDetailView: View {
     @State private var hasLoaded = false
     @State private var isEditing = false
     @State private var isWritingNote = false
+    /// What the chart follows, and how far back; nil opens on the page's own range.
+    @State private var metric: ExerciseProgress.Metric = .best
+    @State private var range: ExerciseProgress.Range?
 
     /// How many of the exercise's workouts are listed.
     private static let recentCount = 10
@@ -42,13 +61,17 @@ struct ExerciseDetailView: View {
             if let page {
                 VStack(alignment: .leading, spacing: 0) {
                     header(page.exercise)
-                    if page.progress.points.count > 1 {
+                    if page.overall.points.count > 1 {
                         progressCard(page)
                             .padding(.top, 24)
                     }
                     if !page.history.isEmpty {
                         recordTiles(page)
-                            .padding(.top, page.progress.points.count > 1 ? 10 : 24)
+                            .padding(.top, page.overall.points.count > 1 ? 10 : 24)
+                    }
+                    if page.showsRepRecords {
+                        repRecords(page)
+                            .padding(.top, 10)
                     }
                     howTo(page.exercise)
                         .padding(.top, 32)
@@ -147,32 +170,59 @@ struct ExerciseDetailView: View {
     // MARK: Progress
 
     private func progressCard(_ page: ExercisePage) -> some View {
-        let progress = page.progress
+        let today = EpochDay.of(.now)
+        let shown = range ?? page.openingRange
+        let progress = page.progress(metric, shown, today: today)
         let values = progress.points.map { display($0.value, progress.measure) }
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Caption(caption(progress.measure), size: 12)
+                Caption(caption(progress), size: 12)
                 Spacer(minLength: 8)
                 Text(changeLabel(progress))
                     .font(.footnote.weight(.semibold))
                     .foregroundStyle(.olive)
             }
-            ProgressChart(values: values, minimumStep: progress.measure.isWeight ? 0.5 : 1) { value in
-                axisLabel(value, progress.measure)
+            if progress.metrics.count > 1 {
+                ChoiceBar(
+                    title: "Chart",
+                    selection: Binding(get: { progress.metric }, set: { metric = $0 }),
+                    choices: progress.metrics,
+                    name: { $0 == .estimatedMax ? "Est. 1RM" : "Heaviest set" },
+                    spokenName: { $0 == .estimatedMax ? "Estimated one-rep max" : "Heaviest set" }
+                )
             }
-            .frame(height: 132)
-            .accessibilityElement()
-            .accessibilityLabel(chartDescription(progress))
-            if let first = progress.points.first, let last = progress.points.last {
-                HStack {
-                    Text(HistoryDates.dayAndMonth(first.date))
-                    Spacer()
-                    Text(HistoryDates.dayAndMonth(last.date))
+            if progress.points.count > 1 {
+                // Placed by their days, so a gap in training shows as one.
+                ProgressChart(values: values, minimumStep: progress.measure.isWeight ? 0.5 : 1,
+                              positions: progress.points.map { Double($0.date) }) { value in
+                    axisLabel(value, progress)
                 }
-                .font(.kitaeMono(10, relativeTo: .caption2))
-                .foregroundStyle(.inkSoft)
-                .accessibilityHidden(true)
+                .frame(height: 132)
+                .accessibilityElement()
+                .accessibilityLabel(chartDescription(progress))
+                if let first = progress.points.first, let last = progress.points.last {
+                    HStack {
+                        Text(HistoryDates.dayAndMonth(first.date))
+                        Spacer()
+                        Text(HistoryDates.dayAndMonth(last.date))
+                    }
+                    .font(.kitaeMono(10, relativeTo: .caption2))
+                    .foregroundStyle(.inkSoft)
+                    .accessibilityHidden(true)
+                }
+            } else {
+                Text("Too few workouts in this range to draw a line.")
+                    .font(.callout)
+                    .foregroundStyle(.inkSoft)
+                    .frame(maxWidth: .infinity, minHeight: 132)
             }
+            ChoiceBar(
+                title: "Range",
+                selection: Binding(get: { shown }, set: { range = $0 }),
+                choices: ExerciseProgress.Range.allCases,
+                name: rangeName,
+                spokenName: spokenRange
+            )
         }
         .padding(.horizontal, 16)
         .padding(.top, 16)
@@ -181,13 +231,33 @@ struct ExerciseDetailView: View {
         .padding(.horizontal, 16)
     }
 
-    private func caption(_ measure: ExerciseProgress.Measure) -> String {
-        ".\(measureName(measure))"
+    private func rangeName(_ range: ExerciseProgress.Range) -> String {
+        switch range {
+        case .oneMonth: "1M"
+        case .threeMonths: "3M"
+        case .sixMonths: "6M"
+        case .oneYear: "1Y"
+        case .all: "All"
+        }
     }
 
-    private func measureName(_ measure: ExerciseProgress.Measure) -> String {
-        switch measure {
-        case .weight: "heaviest set"
+    private func spokenRange(_ range: ExerciseProgress.Range) -> String {
+        switch range {
+        case .oneMonth: "One month"
+        case .threeMonths: "Three months"
+        case .sixMonths: "Six months"
+        case .oneYear: "One year"
+        case .all: "All time"
+        }
+    }
+
+    private func caption(_ progress: ExerciseProgress) -> String {
+        ".\(measureName(progress))"
+    }
+
+    private func measureName(_ progress: ExerciseProgress) -> String {
+        switch progress.measure {
+        case .weight: progress.metric == .estimatedMax ? "estimated 1RM" : "heaviest set"
         case .help: "least help"
         case .reps: "most reps"
         case .seconds: "longest hold"
@@ -199,22 +269,27 @@ struct ExerciseDetailView: View {
         measure.isWeight ? model.weightFormatter.unit.fromKilograms(value) : value
     }
 
-    private func axisLabel(_ value: Double, _ measure: ExerciseProgress.Measure) -> String {
-        if measure == .seconds { return "\(Int(value.rounded()))s" }
+    private func axisLabel(_ value: Double, _ progress: ExerciseProgress) -> String {
+        if progress.measure == .seconds { return "\(Int(value.rounded()))s" }
         if value == value.rounded() { return "\(Int(value))" }
+        // An estimate is only good to a tenth.
+        if progress.metric == .estimatedMax { return model.weightFormatter.tenthsOrWhole(value) }
         return model.weightFormatter.number(value)
     }
 
     /// "+7.5 kg since August", or on an assisted machine "5 kg less help since August".
     private func changeLabel(_ progress: ExerciseProgress) -> String {
-        guard let first = progress.points.first, let last = progress.points.last else { return "" }
+        guard let first = progress.points.first, let last = progress.points.last, progress.points.count > 1 else { return "" }
         let since = sinceLabel(first.date, last.date)
         let change = display(progress.change, progress.measure)
         guard abs(change) >= 0.01 else { return "No change since \(since)" }
         let amount: String
         switch progress.measure {
         case .weight, .help:
-            amount = "\(model.weightFormatter.number(abs(change))) \(model.weightFormatter.unit.symbol)"
+            let number = progress.metric == .estimatedMax
+                ? model.weightFormatter.tenthsOrWhole(abs(change))
+                : model.weightFormatter.number(abs(change))
+            amount = "\(number) \(model.weightFormatter.unit.symbol)"
         case .reps:
             amount = counted(Int(abs(change).rounded()), "rep", "reps")
         case .seconds:
@@ -240,9 +315,9 @@ struct ExerciseDetailView: View {
     private func chartDescription(_ progress: ExerciseProgress) -> String {
         guard let first = progress.points.first, let last = progress.points.last else { return "" }
         let unit = progress.measure.isWeight ? " \(model.weightFormatter.unit.symbol)" : ""
-        let from = axisLabel(display(first.value, progress.measure), progress.measure)
-        let to = axisLabel(display(last.value, progress.measure), progress.measure)
-        return "Your \(measureName(progress.measure)) went from \(from)\(unit) on \(HistoryDates.dayAndMonth(first.date)) to \(to)\(unit) on \(HistoryDates.dayAndMonth(last.date))"
+        let from = axisLabel(display(first.value, progress.measure), progress)
+        let to = axisLabel(display(last.value, progress.measure), progress)
+        return "Your \(measureName(progress)) went from \(from)\(unit) on \(HistoryDates.dayAndMonth(first.date)) to \(to)\(unit) on \(HistoryDates.dayAndMonth(last.date))"
     }
 
     // MARK: Best sets
@@ -252,10 +327,10 @@ struct ExerciseDetailView: View {
         let isIsometric = page.exercise.isIsometric
         let records = page.records
         return HStack(spacing: 10) {
-            switch page.progress.measure {
+            switch page.overall.measure {
             case .weight, .help:
                 if let best = records.best {
-                    let isHelp = page.progress.measure == .help
+                    let isHelp = page.overall.measure == .help
                     tile(
                         isHelp ? "Least help" : "Heaviest set",
                         formatter.weightFirst(reps: best.reps, kilograms: best.weightKg, isIsometric: isIsometric),
@@ -305,6 +380,36 @@ struct ExerciseDetailView: View {
     private func bodyWeightNote(_ kilograms: Double, on day: Int?) -> String? {
         guard kilograms > 0, let day, let body = model.bodyLog.weightKg(on: day), body > 0 else { return nil }
         return "\(model.weightFormatter.number(kilograms / body)) × body weight"
+    }
+
+    /// ".best by reps": the heaviest working set at each rep count done, three to a row, as
+    /// Kitae for Android's page has it.
+    private func repRecords(_ page: ExercisePage) -> some View {
+        let formatter = model.weightFormatter
+        let isHelp = page.overall.measure == .help
+        return VStack(alignment: .leading, spacing: 10) {
+            Caption(isHelp ? ".least help by reps" : ".best by reps", size: 12)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .leading), count: 3),
+                      alignment: .leading, spacing: 12) {
+                ForEach(page.records.byReps, id: \.reps) { set in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(counted(set.reps, "rep", "reps"))
+                            .font(.footnote)
+                            .foregroundStyle(.inkSoft)
+                        Text("\(formatter.string(kilograms: set.weightKg)) \(formatter.unit.symbol)")
+                            .font(.kitaeMono(15, relativeTo: .subheadline, bold: true))
+                            .foregroundStyle(.ink)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.card, in: .rect(cornerRadius: 22))
+        .padding(.horizontal, 16)
     }
 
     // MARK: How to do it
@@ -430,7 +535,7 @@ struct ExerciseDetailView: View {
         do {
             page = try model.database.read { db -> ExercisePage? in
                 guard let exercise = try Exercises.exercise(db, id: id) else { return nil }
-                return ExercisePage(exercise: exercise, history: try Exercises.history(db, exerciseID: id))
+                return ExercisePage(exercise: exercise, history: try Exercises.history(db, exerciseID: id), today: EpochDay.of(.now))
             }
         } catch {
             model.problem = "Couldn't read the exercise. \(error.localizedDescription)"

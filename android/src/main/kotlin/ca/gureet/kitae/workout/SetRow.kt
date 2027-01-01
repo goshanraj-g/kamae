@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import ca.gureet.kitae.R
@@ -66,7 +67,8 @@ fun WorkoutSet.draft(reps: Int = this.reps, weightKg: Double = this.weightKg) =
  * A set as the workout shows it (the iPhone's `SetRow`), at least 60 tall: its label, which opens
  * its options; its reps, or seconds for a hold; its weight, left out for exercises without weight;
  * and its done button. Typing goes straight into the fields and is saved as it's typed; a field
- * left empty goes back to what it was.
+ * left empty goes back to what it was. A done set that's a new best ([isBest]) says so, small, over
+ * its weight.
  */
 @Composable
 fun SetRow(
@@ -79,6 +81,7 @@ fun SetRow(
     onOptions: () -> Unit,
     onChange: (SetDraft) -> Unit,
     onToggleDone: () -> Unit,
+    isBest: Boolean = false,
 ) {
     val colors = kitaeColors
     val haptics = LocalHapticFeedback.current
@@ -123,6 +126,7 @@ fun SetRow(
                 parse = formatter::kilograms,
                 onValue = { kg -> if (formatter.string(kg) != formatter.string(set.weightKg)) onChange(set.draft(weightKg = kg)) },
                 modifier = Modifier.weight(1f),
+                badge = if (isBest && set.isDone) stringResource(R.string.new_best) else null,
             )
         }
         val doneLabel = stringResource(if (set.isDone) R.string.mark_set_not_done else R.string.mark_set_done, label)
@@ -148,7 +152,8 @@ fun SetRow(
 
 /**
  * A number typed in place: Field, or OliveSoft once the set is done, with a 2 dp olive border
- * while typing. [parse] reads what's typed; [onValue] gets each value that can be read.
+ * while typing. [parse] reads what's typed; [onValue] gets each value that can be read. [badge]
+ * shows at the end of the caption, after a small star.
  */
 @Composable
 internal fun <T> NumberField(
@@ -162,6 +167,7 @@ internal fun <T> NumberField(
     onValue: (T) -> Unit,
     modifier: Modifier = Modifier,
     unit: String? = null,
+    badge: String? = null,
 ) {
     val colors = kitaeColors
     val focusManager = LocalFocusManager.current
@@ -180,7 +186,13 @@ internal fun <T> NumberField(
             .padding(horizontal = 14.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        Text(caption, color = ink, style = KitaeType.fieldCaption)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(caption, Modifier.weight(1f), color = ink, style = KitaeType.fieldCaption, maxLines = 1)
+            if (badge != null) {
+                KamaeIcon(R.drawable.ic_star, null, Modifier.padding(end = 3.dp), tint = ink, size = 10.dp)
+                Text(badge, color = ink, style = KitaeType.fieldCaption.copy(fontWeight = FontWeight.Bold), maxLines = 1)
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             BasicTextField(
                 value = text,

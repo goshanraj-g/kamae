@@ -177,6 +177,7 @@ fun WorkoutScreen(
     library: Library? = null,
     notes: Map<Long, String> = emptyMap(),
     saveProblems: Int = 0,
+    bestsReached: Int = 0,
 ) {
     val colors = kitaeColors
     var noteFor by remember { mutableStateOf<Exercise?>(null) }
@@ -222,6 +223,9 @@ fun WorkoutScreen(
             snackbars.showSnackbar(couldntSave, duration = SnackbarDuration.Short)
         }
     }
+    // A light tap after the tick's own when the set ticked is a new best, marked on its row.
+    val reachedBefore = remember { bestsReached }
+    LaunchedEffect(bestsReached) { if (bestsReached > reachedBefore) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick) }
     BackHandler(enabled = focused == null) { actions.minimize() }
 
     BoxWithConstraints(
@@ -251,6 +255,7 @@ fun WorkoutScreen(
                 items(workout.exercises, key = { it.exercise.id }) { exercise ->
                     ExerciseSection(
                         exercise,
+                        workout.bestSetIds,
                         formatter,
                         focused,
                         onFocus = { focused = it },
@@ -420,6 +425,7 @@ private fun Header(
 @Composable
 private fun ExerciseSection(
     exercise: WorkoutExercise,
+    bestSetIds: Set<Long>,
     formatter: WeightFormatter,
     focused: FieldKey?,
     onFocus: (FieldKey?) -> Unit,
@@ -544,6 +550,7 @@ private fun ExerciseSection(
                             actions.updateSet(set.id, it)
                         },
                         onToggleDone = { actions.toggleDone(set.id) },
+                        isBest = set.id in bestSetIds,
                     )
                 }
             }

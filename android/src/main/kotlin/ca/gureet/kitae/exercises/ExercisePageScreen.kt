@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,6 +50,7 @@ import ca.gureet.kitae.model.WeightFormatter
 import ca.gureet.kitae.model.restLabel
 import ca.gureet.kitae.motion.ExerciseMotionCard
 import ca.gureet.kitae.muscles.MuscleMapCard
+import ca.gureet.kitae.settings.ChoiceBar
 import ca.gureet.kitae.ui.Dates
 import ca.gureet.kitae.ui.components.BarTextButton
 import ca.gureet.kitae.ui.components.Caption
@@ -70,8 +72,9 @@ private const val RECENT_COUNT = 10
 
 /**
  * An exercise's page, as the Kamae canvas draws it (the iPhone's `ExerciseDetailView`): its name
- * and chips, how its heaviest set has gone, its best sets, how to do it, and the workouts it was
- * in. Edit opens the editor.
+ * and chips, how its heaviest set or estimated one-rep max has gone over a range of time, its
+ * best sets and its best at each rep count, how to do it, and the workouts it was in. Edit opens
+ * the editor.
  */
 @Composable
 fun ExercisePageScreen(
@@ -95,6 +98,9 @@ fun ExercisePageScreen(
     val colors = kitaeColors
     var isEditing by remember { mutableStateOf(false) }
     var isWritingNote by remember { mutableStateOf(false) }
+    // What the chart follows, and how far back; null opens on the page's own range.
+    var metric by rememberSaveable { mutableStateOf(ExerciseProgress.Metric.Best) }
+    var range by rememberSaveable { mutableStateOf<ExerciseProgress.Range?>(null) }
     Column(modifier.fillMaxSize()) {
         PageTopBar(onBack) {
             if (details != null) BarTextButton(stringResource(R.string.edit), onClick = { isEditing = true })
@@ -128,10 +134,24 @@ fun ExercisePageScreen(
                 NoteRow(note, onClick = { isWritingNote = true }, Modifier.padding(top = 8.dp))
             }
             if (progress.points.size > 1) {
-                ProgressCard(progress, formatter, today, Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp))
+                val opening = remember(details, today) { ExerciseProgress.openingRange(details.history, today) }
+                val shown = range ?: opening
+                val chart = remember(details, metric, shown, today) { details.chart(metric, shown, today) }
+                ProgressCard(
+                    chart,
+                    shown,
+                    formatter,
+                    today,
+                    onMetric = { metric = it },
+                    onRange = { range = it },
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp),
+                )
             }
             if (details.history.isNotEmpty()) {
                 RecordTiles(details, formatter, bodyLog, Modifier.padding(start = 16.dp, end = 16.dp, top = if (progress.points.size > 1) 12.dp else 24.dp))
+            }
+            if (details.showsRepRecords) {
+                RepRecords(details, formatter, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp))
             }
             HowTo(details, library, figureAt, Modifier.padding(top = 28.dp))
             Recent(details, formatter, today, onOpen, Modifier.padding(top = 32.dp))
@@ -165,11 +185,12 @@ private fun Chip(text: String) {
     }
 }
 
-/** The measure's name in a caption: ".heaviest set". */
+/** The measure's name in a caption: ".heaviest set", or ".estimated 1RM". */
 @Composable
-private fun measureCaption(measure: ExerciseProgress.Measure): String = stringResource(
-    when (measure) {
-        ExerciseProgress.Measure.Weight -> R.string.caption_heaviest_set
+private fun measureCaption(progress: ExerciseProgress): String = stringResource(
+    when (progress.measure) {
+        ExerciseProgress.Measure.Weight ->
+            if (progress.metric == ExerciseProgress.Metric.EstimatedMax) R.string.caption_estimated_max else R.string.caption_heaviest_set
         ExerciseProgress.Measure.Help -> R.string.caption_least_help
         ExerciseProgress.Measure.Reps -> R.string.caption_most_reps
         ExerciseProgress.Measure.Seconds -> R.string.caption_longest_hold
@@ -177,9 +198,10 @@ private fun measureCaption(measure: ExerciseProgress.Measure): String = stringRe
 )
 
 @Composable
-private fun measureName(measure: ExerciseProgress.Measure): String = stringResource(
-    when (measure) {
-        ExerciseProgress.Measure.Weight -> R.string.measure_heaviest_set
+private fun measureName(progress: ExerciseProgress): String = stringResource(
+    when (progress.measure) {
+        ExerciseProgress.Measure.Weight ->
+            if (progress.metric == ExerciseProgress.Metric.EstimatedMax) R.string.measure_estimated_max else R.string.measure_heaviest_set
         ExerciseProgress.Measure.Help -> R.string.measure_least_help
         ExerciseProgress.Measure.Reps -> R.string.measure_most_reps
         ExerciseProgress.Measure.Seconds -> R.string.measure_longest_hold
@@ -190,9 +212,11 @@ private fun measureName(measure: ExerciseProgress.Measure): String = stringResou
 private fun display(value: Double, measure: ExerciseProgress.Measure, formatter: WeightFormatter) =
     if (measure.isWeight) formatter.unit.fromKilograms(value) else value
 
-private fun axisLabel(value: Double, measure: ExerciseProgress.Measure, formatter: WeightFormatter): String = when {
-    measure == ExerciseProgress.Measure.Seconds -> "${value.roundToInt()}s"
+private fun axisLabel(value: Double, progress: ExerciseProgress, formatter: WeightFormatter): String = when {
+    progress.measure == ExerciseProgress.Measure.Seconds -> "${value.roundToInt()}s"
     value == value.roundToInt().toDouble() -> "${value.roundToInt()}"
+    // An estimate is only good to a tenth.
+    progress.metric == ExerciseProgress.Metric.EstimatedMax -> formatter.tenthsOrWhole(value)
     else -> formatter.number(value)
 }
 
@@ -207,13 +231,17 @@ private fun sinceLabel(first: Long, last: Long, today: Long): String {
 /** "+7.5 kg since August", or on an assisted machine "5 kg less help since August". */
 @Composable
 private fun changeLabel(progress: ExerciseProgress, formatter: WeightFormatter, today: Long): String {
-    val first = progress.points.firstOrNull() ?: return ""
+    if (progress.points.size < 2) return ""
+    val first = progress.points.first()
     val last = progress.points.last()
     val since = sinceLabel(first.date, last.date, today)
     val change = display(progress.change, progress.measure, formatter)
     if (abs(change) < 0.01) return stringResource(R.string.no_change_since, since)
     val amount = when (progress.measure) {
-        ExerciseProgress.Measure.Weight, ExerciseProgress.Measure.Help -> "${formatter.number(abs(change))} ${formatter.unit.symbol}"
+        ExerciseProgress.Measure.Weight, ExerciseProgress.Measure.Help -> {
+            val number = if (progress.metric == ExerciseProgress.Metric.EstimatedMax) formatter.tenthsOrWhole(abs(change)) else formatter.number(abs(change))
+            "$number ${formatter.unit.symbol}"
+        }
         ExerciseProgress.Measure.Reps -> abs(change).roundToInt().let { pluralStringResource(R.plurals.reps, it, it) }
         ExerciseProgress.Measure.Seconds -> "${abs(change).roundToInt()}s"
     }
@@ -223,37 +251,77 @@ private fun changeLabel(progress: ExerciseProgress, formatter: WeightFormatter, 
     return stringResource(R.string.change_since, (if (change > 0) "+" else "−") + amount, since)
 }
 
-/** The card with the line of the last 12 workouts' best, as the canvas draws it. */
+/**
+ * The card with the line of [progress], as the canvas draws it, placed by the workouts' days: a
+ * switch between the heaviest set and the estimated one-rep max where it's offered, and the
+ * [range] of time under it.
+ */
 @Composable
-private fun ProgressCard(progress: ExerciseProgress, formatter: WeightFormatter, today: Long, modifier: Modifier = Modifier) {
+private fun ProgressCard(
+    progress: ExerciseProgress,
+    range: ExerciseProgress.Range,
+    formatter: WeightFormatter,
+    today: Long,
+    onMetric: (ExerciseProgress.Metric) -> Unit,
+    onRange: (ExerciseProgress.Range) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val colors = kitaeColors
     val values = progress.points.map { display(it.value, progress.measure, formatter) }
     val unit = if (progress.measure.isWeight) " ${formatter.unit.symbol}" else ""
-    val first = progress.points.first()
-    val last = progress.points.last()
-    val description = stringResource(
-        R.string.chart_description,
-        measureName(progress.measure),
-        axisLabel(values.first(), progress.measure, formatter) + unit,
-        Dates.dayAndMonth(first.date),
-        axisLabel(values.last(), progress.measure, formatter) + unit,
-        Dates.dayAndMonth(last.date),
-    )
-    Column(modifier.fillMaxWidth().background(colors.card, RoundedCornerShape(24.dp)).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp)) {
+    Column(
+        modifier.fillMaxWidth().background(colors.card, RoundedCornerShape(24.dp)).padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
         Row(verticalAlignment = Alignment.Bottom) {
-            Text(measureCaption(progress.measure), Modifier.weight(1f).alignByBaseline(), color = colors.inkSoft, style = KitaeType.sectionCaption)
+            Text(measureCaption(progress), Modifier.weight(1f).alignByBaseline(), color = colors.inkSoft, style = KitaeType.sectionCaption)
             Text(changeLabel(progress, formatter, today), Modifier.alignByBaseline(), color = colors.olive, fontSize = 13.sp, fontWeight = FontWeight.Medium)
         }
-        ProgressChart(
-            values,
-            minimumStep = if (progress.measure.isWeight) 0.5 else 1.0,
-            label = { axisLabel(it, progress.measure, formatter) },
-            modifier = Modifier.padding(top = 10.dp).fillMaxWidth().height(132.dp).clearAndSetSemantics { contentDescription = description },
-        )
-        Row(Modifier.padding(top = 6.dp).clearAndSetSemantics {}) {
-            Text(Dates.dayAndMonth(first.date), Modifier.weight(1f), color = colors.inkSoft, style = KitaeType.fieldCaption)
-            Text(Dates.dayAndMonth(last.date), color = colors.inkSoft, style = KitaeType.fieldCaption)
+        if (progress.metrics.size > 1) {
+            val names = mapOf(
+                ExerciseProgress.Metric.Best to stringResource(R.string.tile_heaviest_set),
+                ExerciseProgress.Metric.EstimatedMax to stringResource(R.string.metric_estimated_max),
+            )
+            ChoiceBar(progress.metrics.map { it to names.getValue(it) }, progress.metric, onSelect = onMetric)
         }
+        if (progress.points.size > 1) {
+            val first = progress.points.first()
+            val last = progress.points.last()
+            val description = stringResource(
+                R.string.chart_description,
+                measureName(progress),
+                axisLabel(values.first(), progress, formatter) + unit,
+                Dates.dayAndMonth(first.date),
+                axisLabel(values.last(), progress, formatter) + unit,
+                Dates.dayAndMonth(last.date),
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                ProgressChart(
+                    values,
+                    minimumStep = if (progress.measure.isWeight) 0.5 else 1.0,
+                    label = { axisLabel(it, progress, formatter) },
+                    modifier = Modifier.fillMaxWidth().height(132.dp).clearAndSetSemantics { contentDescription = description },
+                    // Placed by their days, so a gap in training shows as one.
+                    positions = progress.points.map { it.date.toDouble() },
+                )
+                Row(Modifier.clearAndSetSemantics {}) {
+                    Text(Dates.dayAndMonth(first.date), Modifier.weight(1f), color = colors.inkSoft, style = KitaeType.fieldCaption)
+                    Text(Dates.dayAndMonth(last.date), color = colors.inkSoft, style = KitaeType.fieldCaption)
+                }
+            }
+        } else {
+            Box(Modifier.fillMaxWidth().height(132.dp), contentAlignment = Alignment.Center) {
+                Text(stringResource(R.string.too_few_in_range), color = colors.inkSoft, fontSize = 16.sp)
+            }
+        }
+        val ranges = listOf(
+            ExerciseProgress.Range.OneMonth to stringResource(R.string.range_one_month),
+            ExerciseProgress.Range.ThreeMonths to stringResource(R.string.range_three_months),
+            ExerciseProgress.Range.SixMonths to stringResource(R.string.range_six_months),
+            ExerciseProgress.Range.OneYear to stringResource(R.string.range_one_year),
+            ExerciseProgress.Range.All to stringResource(R.string.range_all),
+        )
+        ChoiceBar(ranges, range, onSelect = onRange)
     }
 }
 
@@ -287,6 +355,43 @@ private fun RecordTiles(details: ExerciseDetails, formatter: WeightFormatter, bo
                     Tile(mostTitle, setSummary(formatter, most.reps, exercise.weight(most.weightKg), isIsometric), Modifier.weight(1f))
                 }
                 Tile(stringResource(R.string.tile_workouts), "${records.workoutCount}", Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+/**
+ * ".best by reps": the heaviest working set at each rep count done, three to a row (the iPhone's
+ * `repRecords`).
+ */
+@Composable
+private fun RepRecords(details: ExerciseDetails, formatter: WeightFormatter, modifier: Modifier = Modifier) {
+    val colors = kitaeColors
+    val isHelp = details.progress.measure == ExerciseProgress.Measure.Help
+    Column(
+        modifier.fillMaxWidth().background(colors.card, RoundedCornerShape(22.dp)).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            stringResource(if (isHelp) R.string.caption_least_help_by_reps else R.string.caption_best_by_reps),
+            color = colors.inkSoft,
+            style = KitaeType.sectionCaption,
+        )
+        for (row in details.records.byReps.chunked(3)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (set in row) {
+                    Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(pluralStringResource(R.plurals.reps, set.reps, set.reps), color = colors.inkSoft, fontSize = 13.sp, lineHeight = 18.sp)
+                        Text(
+                            "${formatter.string(set.weightKg)} ${formatter.unit.symbol}",
+                            color = colors.ink,
+                            style = KitaeType.step.copy(fontWeight = FontWeight.Bold),
+                            maxLines = 1,
+                        )
+                    }
+                }
+                // Short rows keep their cells in the same columns as the rows above.
+                repeat(3 - row.size) { Box(Modifier.weight(1f)) }
             }
         }
     }
