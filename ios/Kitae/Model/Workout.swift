@@ -66,6 +66,9 @@ final class Workout: Identifiable {
     private let database: KitaeDatabase
     private let restStore: RestTimerStore
     @ObservationIgnored private var restEnd: Task<Void, Never>?
+    /// The set whose tick started the rest that's going, so unticking it ends that rest. It isn't
+    /// kept when Kitae closes, so after a relaunch an untick leaves the rest going.
+    @ObservationIgnored private var restStartedBy: WorkoutSet.ID?
 
     private static let log = Logger(subsystem: "ca.gureet.kitae", category: "workout")
 
@@ -129,12 +132,18 @@ final class Workout: Identifiable {
     }
 
     /// Ticks a set off, or unticks it. Ticking starts the rest timer, unless it was the last set.
+    /// Unticking the set whose tick started the rest that's going ends that rest, as a tick
+    /// taken back (`WorkoutProgress.untickingEndsRest`).
     func toggleDone(_ id: WorkoutSet.ID) {
         guard let set = set(id) else { return }
         let seconds = progress.restAfterTicking(setId: id, defaultRestSeconds: Int32(clamping: defaultRestSeconds))
+        let endsRest = rest.isActive && progress.untickingEndsRest(setId: id, restStartedBy: restStartedBy?.kotlin)
         save { db in try Sessions.setDone(db, setID: id, isDone: !set.isDone) }
         if let seconds {
             startRest(seconds: seconds.intValue)
+            restStartedBy = id
+        } else if endsRest {
+            skipRest()
         }
     }
 
@@ -216,6 +225,7 @@ final class Workout: Identifiable {
     // MARK: Rest timer
 
     func startRest(seconds: Int) {
+        restStartedBy = nil
         rest.start(seconds: seconds, at: .now)
         restsStarted += 1
         restChanged()
@@ -244,6 +254,7 @@ final class Workout: Identifiable {
     }
 
     private func restChanged() {
+        if !rest.isActive { restStartedBy = nil }
         scheduleRestEnd()
         restStore.save(rest, workoutID: id, workoutStartedAt: startedAt)
         onChange?()

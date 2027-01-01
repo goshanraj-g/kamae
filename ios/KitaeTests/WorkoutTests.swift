@@ -473,6 +473,26 @@ struct AppModelTests {
         #expect(workout.deleted == nil)
     }
 
+    @Test func untickingTheSetThatStartedTheRestEndsIt() throws {
+        let day = try #require(model.selectedDay)
+        model.startWorkout(day)
+        let workout = try #require(model.workout)
+        let sets = try #require(workout.exercises.first?.sets)
+        workout.toggleDone(sets[0].id)
+        #expect(workout.rest.isActive)
+        workout.toggleDone(sets[0].id)
+        #expect(workout.doneCount == 0)
+        #expect(workout.rest.isActive == false)
+
+        // Unticking an earlier set leaves the rest a later tick started.
+        workout.toggleDone(sets[0].id)
+        workout.toggleDone(sets[1].id)
+        workout.toggleDone(sets[0].id)
+        #expect(workout.rest.isActive)
+        workout.toggleDone(sets[1].id)
+        #expect(workout.rest.isActive == false)
+    }
+
     @Test func discardingKeepsTheSameDayUpNext() throws {
         let day = try #require(model.selectedDay)
         model.startWorkout(day)
