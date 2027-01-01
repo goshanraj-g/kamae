@@ -285,7 +285,9 @@ struct ExerciseTests {
         #expect(estimated.measure == .weight)
         // The workout of only warm-ups has no estimate.
         #expect(estimated.points.map(\.id) == [1, 3])
-        #expect(estimated.points.map(\.value) == [100 * (1 + 5 / 30.0), 90 * (1 + 10 / 30.0)])
+        let first: Double = 100 * (1 + 5 / 30.0)
+        let third: Double = 90 * (1 + 10 / 30.0)
+        #expect(estimated.points.map(\.value) == [first, third])
         #expect(ExerciseProgress(history: sessions, isIsometric: true, metric: .estimatedMax).metric == .best)
     }
 
