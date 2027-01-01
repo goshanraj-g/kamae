@@ -1,0 +1,206 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Every library key Kamae has shipped, the starters with their ids. Keys never change or go
+# away (CatalogTest), so add new ones at the end and never edit a line.
+1 dumbbell-curls
+2 barbell-curls
+3 ez-bar-preacher-curls
+4 incline-dumbbell-curls
+5 tricep-pushdowns
+6 ez-bar-skull-crushers
+7 dumbbell-overhead-tricep-extensions
+8 dumbbell-lateral-raises
+9 dumbbell-shoulder-press
+10 face-pulls
+11 barbell-back-squats
+12 leg-press
+13 hack-squats
+14 barbell-stiff-legged-deadlift
+15 lying-leg-curls
+16 standing-calf-raises
+17 barbell-hip-thrusts
+18 dumbbell-lunges
+19 sit-ups
+20 lying-leg-raises
+21 barbell-bench-press
+22 barbell-incline-bench-press
+23 pec-deck
+24 dumbbell-flyes
+25 dumbbell-shrugs
+26 lat-pulldowns
+27 pull-ups
+28 lat-prayers
+29 barbell-bent-over-rows
+30 chest-supported-dumbbell-rows
+31 leg-extensions
+32 behind-the-back-cable-curls
+33 smith-machine-squats
+34 cable-lateral-raises
+35 barbell-upright-rows
+36 dumbbell-bench-press
+37 incline-dumbbell-press
+38 barbell-decline-bench-press
+39 cable-crossovers
+40 push-ups
+41 machine-chest-press
+42 chin-ups
+43 straight-arm-pulldowns
+44 seated-cable-rows
+45 single-arm-dumbbell-rows
+46 t-bar-rows
+47 barbell-deadlift
+48 barbell-overhead-press
+49 arnold-press
+50 dumbbell-front-raises
+51 dumbbell-rear-delt-flyes
+52 hammer-curls
+53 cable-curls
+54 concentration-curls
+55 dips
+56 close-grip-bench-press
+57 dumbbell-tricep-kickbacks
+58 barbell-front-squats
+59 dumbbell-bulgarian-split-squats
+60 goblet-squats
+61 wall-sit
+62 barbell-romanian-deadlift
+63 seated-leg-curls
+64 good-mornings
+65 glute-bridges
+66 cable-glute-kickbacks
+67 machine-hip-abductions
+68 seated-calf-raises
+69 plank
+70 side-plank
+71 crunches
+72 cable-crunches
+73 russian-twists
+74 hanging-leg-raises
+75 ab-wheel-rollouts
+decline-dumbbell-press
+smith-machine-bench-press
+smith-machine-incline-press
+incline-machine-press
+incline-dumbbell-flyes
+low-to-high-cable-flyes
+incline-push-ups
+decline-push-ups
+chest-dips
+seated-barbell-shoulder-press
+machine-shoulder-press
+smith-machine-shoulder-press
+barbell-push-press
+landmine-press
+pike-push-ups
+machine-lateral-raises
+cable-front-raises
+plate-front-raises
+reverse-pec-deck
+cable-rear-delt-flyes
+band-pull-aparts
+dumbbell-upright-rows
+cable-upright-rows
+ez-bar-curls
+dumbbell-preacher-curls
+machine-preacher-curls
+dumbbell-spider-curls
+dumbbell-zottman-curls
+cable-hammer-curls
+barbell-reverse-curls
+dumbbell-wrist-curls
+dumbbell-reverse-wrist-curls
+straight-bar-pushdowns
+cable-overhead-tricep-extensions
+ez-bar-overhead-tricep-extensions
+dumbbell-skull-crushers
+cable-tricep-kickbacks
+bench-dips
+assisted-dips
+diamond-push-ups
+close-grip-lat-pulldowns
+single-arm-lat-pulldowns
+assisted-pull-ups
+neutral-grip-pull-ups
+dumbbell-pullovers
+barbell-rack-pulls
+dumbbell-bent-over-rows
+barbell-pendlay-rows
+barbell-seal-rows
+machine-rows
+single-arm-cable-rows
+inverted-rows
+barbell-shrugs
+dumbbell-farmers-carry
+trap-bar-deadlift
+barbell-lunges
+dumbbell-walking-lunges
+dumbbell-reverse-lunges
+dumbbell-split-squats
+dumbbell-step-ups
+dumbbell-squats
+bodyweight-squats
+barbell-box-squats
+dumbbell-romanian-deadlift
+dumbbell-single-leg-romanian-deadlift
+standing-leg-curls
+nordic-hamstring-curls
+barbell-sumo-deadlift
+machine-hip-thrusts
+single-leg-hip-thrusts
+barbell-glute-bridges
+cable-pull-throughs
+kettlebell-swings
+back-extensions
+machine-hip-adductions
+cable-hip-abductions
+leg-press-calf-raises
+single-leg-calf-raises
+smith-machine-calf-raises
+hanging-knee-raises
+captains-chair-knee-raises
+toes-to-bar
+decline-sit-ups
+v-ups
+bicycle-crunches
+reverse-crunches
+machine-crunches
+dead-bugs
+bird-dogs
+hollow-body-hold
+mountain-climbers
+cable-pallof-press
+cable-woodchoppers
+dumbbell-side-bends
+weighted-pull-ups
+weighted-chin-ups
+weighted-dips
+weighted-push-ups
+weighted-plank
+weighted-sit-ups
+weighted-crunches
+weighted-decline-sit-ups
+weighted-hanging-leg-raises
+weighted-back-extensions
+barbell-floor-press
+plate-svend-press
+dumbbell-y-raises
+dumbbell-lu-raises
+dumbbell-cross-body-hammer-curls
+barbell-drag-curls
+barbell-jm-press
+single-arm-cable-pushdowns
+machine-pullovers
+machine-lat-pulldowns
+landmine-meadows-rows
+machine-high-rows
+smith-machine-shrugs
+cable-shrugs
+pendulum-squats
+belt-squats
+sissy-squats
+glute-ham-raises
+smith-machine-hip-thrusts
+dumbbell-curtsy-lunges
+donkey-calf-raises
+dragon-flags
+l-sit
+copenhagen-plank
