@@ -126,6 +126,17 @@ data class KitaeColors(
             error = Color(0xFFFFB4AB),
             isDark = true,
         )
+
+        /**
+         * Dark with true black behind everything, for OLED screens: cards and fields a step or
+         * two above it, the rest as [Dark] has it. Text stays at 7:1 or more on every surface.
+         */
+        val Black = Dark.copy(
+            paper = Color(0xFF000000),
+            card = Color(0xFF111110),
+            field = Color(0xFF1E1D19),
+            dayOff = Color(0xFF26251F),
+        )
     }
 }
 

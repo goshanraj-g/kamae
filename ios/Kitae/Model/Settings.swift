@@ -4,11 +4,13 @@
 import Foundation
 import KitaeCore
 
-/// Light or dark whatever the phone uses, or the same as the phone.
+/// Light or dark whatever the phone uses, or the same as the phone. Black is dark with true
+/// black behind everything, for OLED screens.
 nonisolated enum AppTheme: String, CaseIterable, Identifiable, Sendable {
     case system
     case light
     case dark
+    case black
 
     var id: Self { self }
 
@@ -17,6 +19,7 @@ nonisolated enum AppTheme: String, CaseIterable, Identifiable, Sendable {
         case .system: "System"
         case .light: "Light"
         case .dark: "Dark"
+        case .black: "Black"
         }
     }
 
@@ -26,6 +29,7 @@ nonisolated enum AppTheme: String, CaseIterable, Identifiable, Sendable {
         case .system: KitaeCore.AppTheme.system
         case .light: KitaeCore.AppTheme.light
         case .dark: KitaeCore.AppTheme.dark
+        case .black: KitaeCore.AppTheme.black
         }
     }
 

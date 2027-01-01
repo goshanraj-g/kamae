@@ -4,7 +4,11 @@ package ca.gureet.kitae.model
 
 import ca.gureet.kitae.backup.PreferenceValue
 
-/** Light or dark whatever the phone uses, or the same as the phone. */
+/**
+ * Light or dark whatever the phone uses, or the same as the phone. Black is dark with true black
+ * behind everything, for OLED screens. Builds before it read "Black" as a name they don't know:
+ * settings then keep their default (System) and a restored backup keeps the theme it had.
+ */
 enum class AppTheme(
     /** Kitae for Android's name for it, as its settings keep it. */
     val stored: String,
@@ -12,6 +16,7 @@ enum class AppTheme(
     System("System"),
     Light("Light"),
     Dark("Dark"),
+    Black("Black"),
     ;
 
     companion object {

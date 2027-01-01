@@ -388,6 +388,7 @@
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
+    <string name="theme_black">Black</string>
     <string name="back_up_after_workouts">Back up after each workout</string>
     <string name="back_up_needs_folder">Choose a backup folder, and Kamae saves a backup there after each workout.</string>
     <string name="backup_folder">Backup folder</string>

@@ -88,5 +88,28 @@ class SettingsTest {
         assertNull(DecimalStyle.fromStored("sometimes"))
         assertNull(AppTheme.fromStored("Sepia"))
         assertEquals(AppTheme.Dark, AppTheme.fromStored("Dark"))
+        assertEquals(AppTheme.Black, AppTheme.fromStored("Black"))
+        assertNull(AppTheme.fromStored("black"))
+    }
+
+    @Test
+    fun everyThemeIsStoredUnderItsOwnName() {
+        assertEquals(listOf("System", "Light", "Dark", "Black"), AppTheme.entries.map { it.stored })
+        for (theme in AppTheme.entries) assertEquals(theme, AppTheme.fromStored(theme.stored))
+    }
+
+    @Test
+    fun blackGoesInBackupsAndComesBack() {
+        val preferences = AppSettings(theme = AppTheme.Black).backupPreferences(planChosen = false)
+        assertEquals(PreferenceValue.StringValue("Black"), preferences["theme"])
+        assertEquals(AppTheme.Black, AppSettings().applyingBackup(preferences).theme)
+    }
+
+    @Test
+    fun aThemeNotKnownYetKeepsTheOneThereIs() {
+        // As a build from before Black reads "Black", or this one reads a theme added later.
+        val later = mapOf("theme" to PreferenceValue.StringValue("Midnight"))
+        assertEquals(AppTheme.System, AppSettings().applyingBackup(later).theme)
+        assertEquals(AppTheme.Dark, AppSettings(theme = AppTheme.Dark).applyingBackup(later).theme)
     }
 }

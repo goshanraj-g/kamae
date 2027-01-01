@@ -61,14 +61,17 @@ struct DefaultRestRow: View {
     }
 }
 
-/// How big the text is, and light or dark, as rows of a list: in Settings and in the welcome.
+/// How big the text is, and light, dark or black, as rows of a list: in Settings and in the welcome.
 struct AppearanceRows: View {
     @Binding var settings: AppSettings
+
+    /// The themes to pick from, in the order they're shown.
+    nonisolated static let themes: [AppTheme] = AppTheme.allCases
 
     var body: some View {
         TextSizeRows(textSize: $settings.textSize)
 
-        ChoiceRow(title: "Theme", selection: $settings.theme, choices: AppTheme.allCases, name: \.name)
+        ChoiceRow(title: "Theme", selection: $settings.theme, choices: Self.themes, name: \.name)
             .listRowBackground(Color.card)
     }
 }

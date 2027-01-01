@@ -121,6 +121,7 @@ fun AppearanceRows(settings: AppSettings, textSize: TextSize?, actions: Settings
             AppTheme.System to stringResource(R.string.theme_system),
             AppTheme.Light to stringResource(R.string.theme_light),
             AppTheme.Dark to stringResource(R.string.theme_dark),
+            AppTheme.Black to stringResource(R.string.theme_black),
         ),
         settings.theme,
     ) { theme -> actions.updateSettings { it.copy(theme = theme) } }

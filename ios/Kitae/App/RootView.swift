@@ -96,17 +96,18 @@ struct RootView: View {
         return .today
     }
 
-    /// Light or dark from Settings, or the phone's. Set on the windows rather than with
+    /// Light, dark or black from Settings, or the phone's. Set on the windows rather than with
     /// `preferredColorScheme`, so sheets, alerts and the workout follow straight away, also
-    /// when going back to the phone's.
+    /// when going back to the phone's. Black is dark, with black behind it (`BlackThemeTrait`).
     private static func apply(_ theme: AppTheme) {
         let style: UIUserInterfaceStyle = switch theme {
         case .system: .unspecified
         case .light: .light
-        case .dark: .dark
+        case .dark, .black: .dark
         }
         for window in windows {
             window.overrideUserInterfaceStyle = style
+            window.traitOverrides[BlackThemeTrait.self] = theme == .black
         }
     }
 
