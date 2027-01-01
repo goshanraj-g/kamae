@@ -67,6 +67,7 @@ import ca.gureet.kitae.database.FinishMode
 import ca.gureet.kitae.exercises.ExercisePageScreen
 import ca.gureet.kitae.exercises.ExercisesScreen
 import ca.gureet.kitae.history.HistoryScreen
+import ca.gureet.kitae.history.PastWorkoutActions
 import ca.gureet.kitae.history.PastWorkoutScreen
 import ca.gureet.kitae.model.AppSettings
 import ca.gureet.kitae.model.WeightFormatter
@@ -99,7 +100,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 
 /** What people do around the app, beside the workout's own actions. */
-interface AppActions : WorkoutActions, EditActions, SettingsActions, BodyActions {
+interface AppActions : WorkoutActions, EditActions, PastWorkoutActions, SettingsActions, BodyActions {
     fun pickDay(id: Long)
     fun start(day: DayWithExercises)
 
@@ -229,7 +230,19 @@ fun KamaeRoot(
             }
             is Route.PastWorkout -> {
                 val record = rememberPage(route, state.revision) { pages.workoutRecord(route.id) }
-                PastWorkoutScreen(record?.value, record != null, formatter, today, nav.open, nav.back, actions::deleteWorkout, bodyLog = state.bodyLog)
+                PastWorkoutScreen(
+                    record?.value,
+                    record != null,
+                    formatter,
+                    today,
+                    nav.open,
+                    nav.back,
+                    actions::deleteWorkout,
+                    bodyLog = state.bodyLog,
+                    // The workout in progress is changed from its own screen.
+                    actions = actions.takeIf { route.id != state.workout?.id },
+                    defaultRestSeconds = settings.defaultRestSeconds,
+                )
             }
             is Route.ExercisePage -> {
                 val details = rememberPage(route, state.revision) { pages.exerciseDetails(route.id) }
