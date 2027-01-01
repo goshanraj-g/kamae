@@ -252,6 +252,26 @@ class IPhoneDatabase(private val path: String, seed: String) {
     @Throws(Exception::class)
     fun discardWorkout(workoutId: Long) = blocking { database.workouts().discard(workoutId) }
 
+    // Editing a finished workout
+
+    /** Adds a done set to a finished workout, like the exercise's last one in it. */
+    @Throws(Exception::class)
+    fun addDoneSetLikeLast(workoutId: Long, exerciseId: Long, dayId: Long?, defaultWeightKg: Double): Long =
+        blocking { database.workouts().addDoneSetLikeLast(workoutId, exerciseId, dayId, defaultWeightKg) }
+
+    /** Whether a finished workout is the latest of its day, so its corrections can go into the plan. */
+    @Throws(Exception::class)
+    fun isLatestOfDay(workoutId: Long): Boolean = blocking { database.workouts().isLatestOfDay(workoutId) }
+
+    /** Takes a finished workout's corrections into its day, if it's the latest of it. Returns whether it did. */
+    @Throws(Exception::class)
+    fun applyWorkoutEdits(workoutId: Long, addedSetIds: List<Long>): Boolean =
+        blocking { database.workouts().applyEdits(workoutId, addedSetIds) }
+
+    /** Removes a finished workout left with no sets. Returns whether it's still there. */
+    @Throws(Exception::class)
+    fun endEditingWorkout(workoutId: Long): Boolean = blocking { database.workouts().endEditing(workoutId) }
+
     // History
 
     @Throws(Exception::class)

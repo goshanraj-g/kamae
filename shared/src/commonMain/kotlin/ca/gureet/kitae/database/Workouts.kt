@@ -226,6 +226,74 @@ abstract class Workouts(private val database: KitaeDatabase) {
     @Query("DELETE FROM `sessions` WHERE `id` = :workoutId")
     abstract suspend fun discard(workoutId: Long)
 
+    // Editing a finished workout
+    //
+    // A past workout's page can fix its sets with the same changes as above (update, setDone,
+    // deleteSet), each saved straight away. These are the parts only editing needs.
+
+    /**
+     * Adds a set to a finished workout like the exercise's last one in it, as [addSetLikeLast]
+     * does, but done, since a set added to a past workout is one that was done. Returns its id.
+     */
+    @Transaction
+    open suspend fun addDoneSetLikeLast(workoutId: Long, exerciseId: Long, dayId: Long?, defaultWeightKg: Double): Long {
+        val setId = addSetLikeLast(workoutId, exerciseId, dayId, defaultWeightKg)
+        setDone(setId, true)
+        return setId
+    }
+
+    /**
+     * Whether a finished workout is the latest of its day: its day still exists, and no other
+     * workout of it, after this one, has a set done, finished or not. The day's plan holds what
+     * its latest workout did, so only this one's corrections can go back into it; an older
+     * workout's would undo what came after.
+     */
+    @Query(
+        """
+        SELECT EXISTS
+        (SELECT 1
+        FROM `sessions` AS `edited`
+        WHERE `edited`.`id` = :workoutId
+        AND `edited`.`isFinished` = 1
+        AND `edited`.`routineId` IS NOT NULL
+        AND NOT EXISTS
+        (SELECT 1
+        FROM `sessions` AS `later`
+        WHERE `later`.`routineId` = `edited`.`routineId`
+        AND `later`.`id` != `edited`.`id`
+        AND (`later`.`date` > `edited`.`date` OR (`later`.`date` = `edited`.`date` AND `later`.`id` > `edited`.`id`))
+        AND EXISTS
+        (SELECT 1
+        FROM `sets`
+        WHERE `sets`.`sessionId` = `later`.`id`
+        AND `sets`.`isCompleted` = 1)))
+        """,
+    )
+    abstract suspend fun isLatestOfDay(workoutId: Long): Boolean
+
+    /**
+     * Takes a finished workout's corrections into its day's plan (see `Plans.applyEditedWorkout`),
+     * with [addedSetIds], the sets added while editing, joining the day if they're done. Only the
+     * latest workout of its day can ([isLatestOfDay]); for any other this changes nothing and
+     * returns false, so the plan is never rewritten from an older workout.
+     */
+    @Transaction
+    open suspend fun applyEdits(workoutId: Long, addedSetIds: List<Long>): Boolean {
+        if (!isLatestOfDay(workoutId)) return false
+        database.plans().applyEditedWorkout(workoutId, addedSetIds)
+        return true
+    }
+
+    /**
+     * Ends editing a finished workout: one left with no sets is removed, as Finish removes one.
+     * Returns whether it's still there.
+     */
+    @Transaction
+    open suspend fun endEditing(workoutId: Long): Boolean {
+        deleteIfEmpty(workoutId)
+        return workout(workoutId) != null
+    }
+
     /** Moves an exercise's warm-ups in front of its other sets in a workout. */
     private suspend fun groupWarmups(workoutId: Long, exerciseId: Long) {
         val moves = warmupsFirst(setsOfExercise(workoutId, exerciseId), { it.order }, { it.setType == SetType.Warmup })
