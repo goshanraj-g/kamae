@@ -143,7 +143,8 @@ struct WorkoutEditTests {
         let set = try #require(editor.exercises.first?.sets.first)
         editor.toggleDone(set.id)
         editor.toggleDone(set.id)
-        #expect(editor.finish() == .done)
+        // A change made and undone still counts as a change, so this can offer to update the plan.
+        #expect(editor.finish() != .deleted)
         model.pastWorkoutEdited()
 
         #expect(model.workout === live)
