@@ -157,10 +157,12 @@ struct HistoryView: View {
         hasLoaded = true
     }
 
-    /// `-KitaeScreen workoutdetail`: opens the newest finished workout.
+    /// `-KitaeScreen workoutdetail`, `workoutfix` or `workoutfixplan`: opens the newest finished
+    /// workout, which the last two start fixing.
     private func openDebugScreen() async {
         #if DEBUG
-        guard DebugLaunch.screen == "workoutdetail", DebugLaunch.consume("workoutdetail"),
+        guard let screen = DebugLaunch.screen, ["workoutdetail", "workoutfix", "workoutfixplan"].contains(screen),
+              DebugLaunch.consume("\(screen)-history"),
               let workout = months.lazy.flatMap(\.workouts).first(where: { $0.isFinished && $0.doneCount > 0 })
         else { return }
         try? await Task.sleep(for: .milliseconds(500))

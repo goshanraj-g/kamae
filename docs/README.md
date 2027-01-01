@@ -7,6 +7,7 @@ The home page for Kamae, the workout tracker for Android and iPhone, at [kamae.f
 - `favicon.svg` and `apple-touch-icon.png` are the barbell from Kamae's icon.
 - `screens/` holds the app screenshots as 720 px WebP, in light and dark. `scripts/make_web_screens.py` makes them from the iPhone's screenshots in `screenshots/` and Kamae for Android's screen tests (see the script). Run it again when the apps' screens change.
 - `screenshots/` holds the iPhone app's full-size screenshots, which the repository's README shows too.
+- `EXERCISES.md` lists every exercise Kamae comes with, by muscle group, with its muscles and sources. `scripts/exercise_reference.py` writes it: run it again when the library changes.
 - `CNAME` is the site's address, and `.nojekyll` tells GitHub Pages to serve the files as they are.
 
 The colours and fonts are Kamae's own, and the page follows the phone's light or dark setting. The header has a switch that flips it, with no script. Each colour is written once as `light-dark(light, dark)`, and the switch flips the page by changing `color-scheme`. That needs Safari 17.5, Chrome 123 or Firefox 121 or newer.

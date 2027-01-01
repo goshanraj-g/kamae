@@ -216,10 +216,11 @@ struct ExerciseTests {
         }.reversed()
         let progress = ExerciseProgress(history: Array(sessions), isIsometric: false)
         #expect(progress.measure == .weight)
-        #expect(progress.points.count == 12)
-        #expect(progress.points.first?.id == 2)
+        // Every workout, when there's room for them all.
+        #expect(progress.points.count == 14)
+        #expect(progress.points.first?.id == 0)
         #expect(progress.points.last?.value == 52.5)
-        #expect(progress.change == 27.5)
+        #expect(progress.change == 32.5)
 
         let bodyweight = [
             ExerciseSession(id: 2, date: 2, sets: [SetDraft(reps: 12, weightKg: 0)]),
@@ -263,6 +264,45 @@ struct ExerciseTests {
         #expect(Exercise(id: 4, name: "Assisted Pull-ups", target: "Lats", libraryKey: "assisted-pull-ups").isAssisted)
         #expect(!Exercise(id: 2, name: "Dips", target: "Triceps", libraryKey: "dips").isAssisted)
         #expect(!Exercise(id: 3, name: "Assisted Dips", target: "Triceps").isAssisted)
+        // Less help is still the line, with no estimated one-rep max.
+        let asked = ExerciseProgress(history: sessions, isIsometric: false, assisted: true, metric: .estimatedMax)
+        #expect(asked.metrics == [.best])
+        #expect(asked.measure == .help)
+        #expect(records.byReps == [SetDraft(reps: 8, weightKg: 20), SetDraft(reps: 10, weightKg: 25)])
+    }
+
+    @Test func progressCanFollowTheEstimatedMax() {
+        let sessions = [
+            ExerciseSession(id: 3, date: 30, sets: [SetDraft(reps: 15, weightKg: 110, type: .warmup), SetDraft(reps: 10, weightKg: 90)]),
+            ExerciseSession(id: 2, date: 20, sets: [SetDraft(reps: 20, weightKg: 40, type: .warmup)]),
+            ExerciseSession(id: 1, date: 10, sets: [SetDraft(reps: 5, weightKg: 100), SetDraft(reps: 8, weightKg: 80)]),
+        ]
+        let best = ExerciseProgress(history: sessions, isIsometric: false)
+        #expect(best.metrics == [.best, .estimatedMax])
+        #expect(best.points.map(\.value) == [100, 40, 90])
+        let estimated = ExerciseProgress(history: sessions, isIsometric: false, metric: .estimatedMax)
+        #expect(estimated.metric == .estimatedMax)
+        #expect(estimated.measure == .weight)
+        // The workout of only warm-ups has no estimate.
+        #expect(estimated.points.map(\.id) == [1, 3])
+        let first: Double = 100 * (1 + 5 / 30.0)
+        let third: Double = 90 * (1 + 10 / 30.0)
+        #expect(estimated.points.map(\.value) == [first, third])
+        #expect(ExerciseProgress(history: sessions, isIsometric: true, metric: .estimatedMax).metric == .best)
+    }
+
+    @Test func rangesCountBackFromToday() {
+        let today = 20_000
+        let sessions = (0..<183).map { index in
+            ExerciseSession(id: Int64(index), date: today - 1 - index * 4, sets: [SetDraft(reps: 5, weightKg: 100 - Double(index) * 0.25)])
+        }
+        #expect(ExerciseProgress(history: sessions, isIsometric: false, range: .oneMonth, today: today).points.count == 8)
+        #expect(ExerciseProgress(history: sessions, isIsometric: false, range: .threeMonths, today: today).points.count == 23)
+        // More than fit are thinned to the best of each week or few.
+        let all = ExerciseProgress(history: sessions, isIsometric: false, range: .all, today: today)
+        #expect(all.points.count <= ExerciseProgress.maxPoints)
+        #expect(all.points.last?.value == 100)
+        #expect(ExerciseProgress.openingRange(history: sessions, today: today) == .threeMonths)
     }
 
     @Test func chartAxesUseRoundSteps() {
@@ -277,15 +317,86 @@ struct ExerciseTests {
         #expect(small.ticks.allSatisfy { $0 == $0.rounded() })
     }
 
-    @Test func groupsFollowTheSearchAndMuscle() throws {
+    @Test func groupsFollowTheMuscle() throws {
         let all = try database.read { db in try Exercises.all(db) }
-        let presses = exerciseGroups(all, muscle: nil, search: " press")
-        #expect(presses.allSatisfy { group in group.exercises.allSatisfy { $0.name.localizedCaseInsensitiveContains("press") } })
-        #expect(presses.first?.muscle == .chest)
-        let chest = exerciseGroups(all, muscle: .chest, search: "")
+        let groups = exerciseGroups(all, muscle: nil)
+        #expect(groups.first?.muscle == .chest)
+        #expect(groups.flatMap(\.exercises).count == all.count)
+        let chest = exerciseGroups(all, muscle: .chest)
         #expect(chest.map(\.muscle) == [.chest])
-        let other = exerciseGroups([Exercise(id: 1, name: "Rowing", target: "Cardio")], muscle: nil, search: "")
+        let other = exerciseGroups([Exercise(id: 1, name: "Rowing", target: "Cardio")], muscle: nil)
         #expect(other.map(\.title) == ["Other"])
+    }
+
+    @Test func everyMuscleHasAChip() {
+        // A muscle without one would leave its exercises out of every list.
+        #expect(Set(muscleOrder) == Set(MuscleGroup.allCases))
+        #expect(muscleOrder.count == MuscleGroup.allCases.count)
+        #expect(MuscleGroup.lowerBack.name == "Lower back")
+    }
+
+    /// The names of what a search finds, best first, through the shared module's search with
+    /// the starter exercises' other names, as the Exercises tab and the picker search.
+    private func found(_ search: String, muscle: MuscleGroup? = nil, recentIDs: [Int64] = []) throws -> [String] {
+        let all = try database.read { db in try Exercises.all(db) }
+        let listing = ExerciseListing(all, muscle: muscle, search: search, recentIDs: recentIDs, finder: database.exerciseFinder)
+        guard case .matches(let matches) = listing else { return [] }
+        return matches.map(\.name)
+    }
+
+    @Test func nothingSearchedForShowsSectionsByMuscle() throws {
+        let all = try database.read { db in try Exercises.all(db) }
+        for search in ["", "  "] {
+            let listing = ExerciseListing(all, muscle: .chest, search: search, finder: database.exerciseFinder)
+            guard case .groups(let groups) = listing else {
+                Issue.record("“\(search)” isn't a search")
+                continue
+            }
+            #expect(groups.map(\.muscle) == [.chest])
+        }
+    }
+
+    @Test func searchPutsTheBestMatchFirst() throws {
+        #expect(try found("bulgarian").first == "Bulgarian Split Squats")
+        #expect(try found("db bench").first == "Dumbbell Bench Press")
+        #expect(try found("skullcrusher").first == "Skull-Crushers")
+        #expect(try found("lat pulldown").first == "Lat Pull-down")
+        #expect(try found(" Bench Press ").first == "Bench Press")
+        // Short forms and other names from the starter exercises.
+        #expect(try found("rdl").first == "Romanian Deadlift")
+        #expect(try found("ohp").first == "Overhead Press")
+        #expect(try found("pec dec").first == "Pec Dec")
+    }
+
+    @Test func searchKeepsToTheChosenMuscle() throws {
+        let all = try database.read { db in try Exercises.all(db) }
+        let shoulders = Set(all.filter { $0.muscle == .shoulders }.map(\.name))
+        let presses = try found("press", muscle: .shoulders)
+        #expect(!presses.isEmpty)
+        #expect(presses.allSatisfy { shoulders.contains($0) })
+        #expect(try found("press").count > presses.count)
+    }
+
+    @Test func searchPutsExercisesDoneLatelyFirstAmongEqualMatches() {
+        let cable = Exercise(id: 1, name: "Cable Curls", target: "Biceps")
+        let hammer = Exercise(id: 2, name: "Hammer Curls", target: "Biceps")
+        let finder = ExerciseFinder.plain
+        #expect(finder.matches([hammer, cable], query: "curls").map(\.id) == [1, 2])
+        #expect(finder.matches([hammer, cable], query: "curls", recentIDs: [2]).map(\.id) == [2, 1])
+        #expect(finder.matches([hammer, cable], query: " ").isEmpty)
+    }
+
+    @Test func searchThatFindsNothingOffersCloseNamesOrNothing() throws {
+        let all = try database.read { db in try Exercises.all(db) }
+        let finder = database.exerciseFinder
+        #expect(finder.suggestions(all, query: "bench").isEmpty)
+        let listing = ExerciseListing(all, muscle: nil, search: "zqxjzqxj", finder: finder)
+        #expect(listing.findsNothing)
+        // Whatever it might have meant is one of the exercises searched.
+        if case .noMatches(let suggestions) = ExerciseListing(all, muscle: nil, search: "benchh pressx squatt", finder: finder) {
+            #expect(suggestions.count <= 3)
+            #expect(suggestions.allSatisfy { all.contains($0) })
+        }
     }
 
     @Test func heaviestSetsShowTheirWeightFirst() {

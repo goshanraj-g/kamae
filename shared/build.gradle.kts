@@ -67,18 +67,20 @@ room3 {
 }
 
 tasks.named<Test>("jvmTest") {
-    // The tests read the schemas Room exports, and the iPhone's schema and seed.
+    // The tests read the schemas Room exports, the iPhone's schema and seed, and the seed's script.
     dependsOn("copyRoomSchemas")
     val schemas = layout.projectDirectory.dir("schemas")
     val iPhoneSchema = layout.projectDirectory.file("../ios/KitaeTests/RoomSchema10.json")
     val seed = layout.projectDirectory.file("../ios/Kitae/Database/Seed.json")
     val muscles = layout.projectDirectory.file("../ios/Kitae/Exercises/Muscles/ExerciseMuscles.json")
     val motions = layout.projectDirectory.file("../ios/Kitae/Exercises/Motion/ExerciseMotions.json")
+    val seedScript = layout.projectDirectory.file("../scripts/make_seed.py")
     inputs.dir(schemas).withPathSensitivity(PathSensitivity.RELATIVE)
-    inputs.files(iPhoneSchema, seed, muscles, motions).withPathSensitivity(PathSensitivity.NONE)
+    inputs.files(iPhoneSchema, seed, muscles, motions, seedScript).withPathSensitivity(PathSensitivity.NONE)
     systemProperty("kitae.schemas", schemas.asFile.path)
     systemProperty("kitae.iPhoneSchema", iPhoneSchema.asFile.path)
     systemProperty("kitae.seed", seed.asFile.path)
     systemProperty("kitae.muscles", muscles.asFile.path)
     systemProperty("kitae.motions", motions.asFile.path)
+    systemProperty("kitae.seedScript", seedScript.asFile.path)
 }

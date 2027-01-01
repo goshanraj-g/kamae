@@ -40,6 +40,7 @@ import ca.gureet.kitae.database.WorkoutExercise
 import ca.gureet.kitae.database.WorkoutSet
 import ca.gureet.kitae.database.WorkoutSummary
 import ca.gureet.kitae.database.historyMonths
+import ca.gureet.kitae.history.EditEnding
 import ca.gureet.kitae.model.AppSettings
 import ca.gureet.kitae.model.BodyEntry
 import ca.gureet.kitae.model.BodyLog
@@ -142,6 +143,14 @@ object Samples {
             sets(exercises[4], Triple(12, 25.0, false), Triple(12, 25.0, false), Triple(12, 25.0, false)),
         ),
         RestTimer(endsAt = NOW + 91_000, total = 120_000),
+        // Last time was Push B, three days ago; chest fly is new.
+        lastTimes = mapOf(
+            1L to ExerciseSession(5, 20_733, "Push B", listOf(SetDraft(10, 57.5), SetDraft(10, 57.5), SetDraft(8, 57.5))),
+            2L to null,
+            3L to ExerciseSession(5, 20_733, "Push B", List(3) { SetDraft(12, 0.0) }),
+            4L to ExerciseSession(5, 20_733, "Push B", List(3) { SetDraft(12, 15.0) }),
+            5L to ExerciseSession(5, 20_733, "Push B", listOf(SetDraft(12, 25.0), SetDraft(10, 22.5))),
+        ),
     )
 
     val inProgress = today.copy(workout = workout, isWorkoutPresented = true)
@@ -316,7 +325,13 @@ class RecordedActions : AppActions {
     override fun toggleDone(setId: Long) { calls += "toggleDone $setId" }
     override fun updateSet(setId: Long, draft: SetDraft) { calls += "updateSet $setId $draft" }
     override fun addSet(exerciseId: Long) { calls += "addSet $exerciseId" }
+    override fun addExercise(exerciseId: Long) { calls += "addExercise $exerciseId" }
+    override fun replaceExercise(exerciseId: Long, replacementId: Long) { calls += "replaceExercise $exerciseId $replacementId" }
+    override fun setSkipped(exerciseId: Long, skipped: Boolean) { calls += "setSkipped $exerciseId $skipped" }
     override fun deleteSet(setId: Long) { calls += "deleteSet $setId" }
+    override fun undoDelete() { calls += "undoDelete" }
+    override fun forgetDeleted(number: Int) { calls += "forgetDeleted $number" }
+    override fun copyWeightToRemaining(setId: Long) { calls += "copyWeightToRemaining $setId" }
     override fun removeExercise(exerciseId: Long) { calls += "removeExercise $exerciseId" }
     override fun pauseRest() { calls += "pauseRest" }
     override fun resumeRest() { calls += "resumeRest" }
@@ -341,6 +356,13 @@ class RecordedActions : AppActions {
         calls += "finishAndStart $mode ${day?.day?.name ?: "empty"}"
     }
     override fun deleteWorkout(id: Long) { calls += "deleteWorkout $id" }
+    override fun updatePastSet(setId: Long, draft: SetDraft) { calls += "updatePastSet $setId $draft" }
+    override fun setPastSetDone(setId: Long, isDone: Boolean) { calls += "setPastSetDone $setId $isDone" }
+    override suspend fun addPastSet(workoutId: Long, exerciseId: Long, dayId: Long?): Long = 888L.also { calls += "addPastSet $workoutId $exerciseId $dayId" }
+    override fun deletePastSet(setId: Long) { calls += "deletePastSet $setId" }
+    override suspend fun endEditing(workoutId: Long, hasChanges: Boolean): EditEnding =
+        (if (hasChanges) EditEnding.OffersPlan else EditEnding.Done).also { calls += "endEditing $workoutId $hasChanges" }
+    override fun updatePlanFrom(workoutId: Long, addedSetIds: List<Long>) { calls += "updatePlanFrom $workoutId $addedSetIds" }
     override suspend fun saveExercise(draft: ExerciseDraft, id: Long?): Long = 999L.also { calls += "saveExercise ${draft.name} $id" }
     override fun deleteExercise(id: Long) { calls += "deleteExercise $id" }
     override suspend fun createPlan(name: String): Long = 9L.also { calls += "createPlan $name" }

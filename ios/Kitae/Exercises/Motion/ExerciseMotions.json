@@ -13396,5 +13396,3625 @@
     "foreLength": 0.3
    }
   }
+ },
+ {
+  "key": "cable-behind-the-back-lateral-raises",
+  "name": "Behind-the-Back Cable Lateral Raises",
+  "view": "front",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "shift": -10,
+  "gear": [
+   {
+    "kind": "post",
+    "from": [
+     -64,
+     -2
+    ],
+    "to": [
+     -64,
+     -200
+    ],
+    "width": 7
+   },
+   {
+    "kind": "cable",
+    "from": [
+     -64,
+     -18
+    ],
+    "side": 1
+   }
+  ],
+  "from": {
+   "hip": [
+    0,
+    -100.2
+   ],
+   "arm": {
+    "hand": [
+     6,
+     -98
+    ],
+    "elbow": 1
+   },
+   "otherArm": {
+    "hand": [
+     -55,
+     -128
+    ],
+    "elbow": 1
+   }
+  },
+  "to": {
+   "hip": [
+    0,
+    -100.2
+   ],
+   "arm": {
+    "hand": [
+     76,
+     -150
+    ],
+    "elbow": 1
+   },
+   "otherArm": {
+    "hand": [
+     -55,
+     -128
+    ],
+    "elbow": 1
+   }
+  }
+ },
+ {
+  "key": "cable-y-raises",
+  "name": "Cable Y-Raises",
+  "view": "front",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "gear": [
+   {
+    "kind": "post",
+    "from": [
+     76,
+     -2
+    ],
+    "to": [
+     76,
+     -206
+    ],
+    "width": 7
+   },
+   {
+    "kind": "post",
+    "from": [
+     -76,
+     -2
+    ],
+    "to": [
+     -76,
+     -206
+    ],
+    "width": 7
+   },
+   {
+    "kind": "cable",
+    "from": [
+     76,
+     -18
+    ],
+    "side": -1
+   },
+   {
+    "kind": "cable",
+    "from": [
+     -76,
+     -18
+    ],
+    "side": 1
+   }
+  ],
+  "from": {
+   "hip": [
+    0,
+    -100.2
+   ],
+   "arm": {
+    "upper": -18,
+    "bend": 6
+   }
+  },
+  "to": {
+   "hip": [
+    0,
+    -100.2
+   ],
+   "arm": {
+    "upper": 136,
+    "bend": 8
+   }
+  }
+ },
+ {
+  "key": "cable-cross-body-tricep-extensions",
+  "name": "Cross-Body Cable Tricep Extensions",
+  "view": "front",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "gear": [
+   {
+    "kind": "cable",
+    "from": [
+     76,
+     -206
+    ],
+    "side": -1,
+    "stack": true
+   },
+   {
+    "kind": "cable",
+    "from": [
+     -76,
+     -206
+    ],
+    "side": 1,
+    "stack": true
+   }
+  ],
+  "from": {
+   "hip": [
+    0,
+    -100.2
+   ],
+   "arm": {
+    "upper": 84,
+    "bend": -172,
+    "upperLength": 0.55
+   }
+  },
+  "to": {
+   "hip": [
+    0,
+    -100.2
+   ],
+   "arm": {
+    "upper": 86,
+    "bend": 0,
+    "upperLength": 0.95
+   }
+  }
+ },
+ {
+  "key": "cable-v-bar-pushdowns",
+  "name": "V-Bar Tricep Pushdowns",
+  "gear": [
+   {
+    "kind": "cable",
+    "from": [
+     42,
+     -196
+    ],
+    "handle": "bar",
+    "stack": true
+   }
+  ],
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "shift": -16,
+  "from": {
+   "hip": [
+    -2,
+    -99.4
+   ],
+   "lean": 8,
+   "head": 4,
+   "arm": {
+    "upper": 4,
+    "bend": 100
+   }
+  },
+  "to": {
+   "hip": [
+    -2,
+    -99.4
+   ],
+   "lean": 8,
+   "head": 4,
+   "arm": {
+    "upper": 2,
+    "bend": 6
+   }
+  }
+ },
+ {
+  "key": "cable-preacher-curls",
+  "name": "Cable Preacher Curls",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "shift": -14,
+  "gear": [
+   {
+    "kind": "pad",
+    "from": [
+     -32,
+     -48
+    ],
+    "to": [
+     4,
+     -48
+    ],
+    "legs": [
+     -14
+    ]
+   },
+   {
+    "kind": "pad",
+    "from": [
+     6,
+     -92.8
+    ],
+    "to": [
+     31.5,
+     -69.9
+    ],
+    "thick": 9,
+    "front": true,
+    "legs": [
+     18.8
+    ]
+   },
+   {
+    "kind": "cable",
+    "from": [
+     82,
+     -18
+    ],
+    "handle": "bar",
+    "stack": true
+   }
+  ],
+  "from": {
+   "hip": [
+    -12,
+    -58
+   ],
+   "lean": 22,
+   "head": 12,
+   "ankle": [
+    40,
+    -7.4
+   ],
+   "arm": {
+    "upper": 48,
+    "bend": 12
+   }
+  },
+  "to": {
+   "hip": [
+    -12,
+    -58
+   ],
+   "lean": 22,
+   "head": 12,
+   "ankle": [
+    40,
+    -7.4
+   ],
+   "arm": {
+    "upper": 48,
+    "bend": 118
+   }
+  }
+ },
+ {
+  "key": "chest-supported-t-bar-rows",
+  "name": "Chest-Supported T-Bar Rows",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "shift": 14,
+  "gear": [
+   {
+    "kind": "pad",
+    "from": [
+     -18.8,
+     -66.9
+    ],
+    "to": [
+     33.2,
+     -107.5
+    ]
+   },
+   {
+    "kind": "post",
+    "from": [
+     5.3,
+     -75
+    ],
+    "to": [
+     5.3,
+     -2
+    ],
+    "width": 4
+   },
+   {
+    "kind": "tbar",
+    "anchor": [
+     96,
+     -4
+    ]
+   }
+  ],
+  "from": {
+   "hip": [
+    -24,
+    -80
+   ],
+   "lean": 52,
+   "head": 70,
+   "ankle": [
+    -74,
+    -7.4
+   ],
+   "arm": {
+    "hand": [
+     13.5,
+     -48.4
+    ],
+    "elbow": -1
+   }
+  },
+  "to": {
+   "hip": [
+    -24,
+    -80
+   ],
+   "lean": 52,
+   "head": 70,
+   "ankle": [
+    -74,
+    -7.4
+   ],
+   "arm": {
+    "hand": [
+     -3,
+     -88.8
+    ],
+    "elbow": -1
+   }
+  }
+ },
+ {
+  "key": "machine-iso-lateral-rows",
+  "name": "Iso-Lateral Machine Rows",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "shift": -10,
+  "gear": [
+   {
+    "kind": "pad",
+    "from": [
+     -24,
+     -50
+    ],
+    "to": [
+     12,
+     -50
+    ],
+    "legs": [
+     -6
+    ]
+   },
+   {
+    "kind": "pad",
+    "from": [
+     10.7,
+     -77
+    ],
+    "to": [
+     13.1,
+     -110.9
+    ]
+   },
+   {
+    "kind": "handle"
+   }
+  ],
+  "from": {
+   "hip": [
+    -4,
+    -60
+   ],
+   "lean": 4,
+   "head": 2,
+   "ankle": [
+    38,
+    -7.4
+   ],
+   "arm": {
+    "hand": [
+     56,
+     -112
+    ],
+    "elbow": -1
+   }
+  },
+  "to": {
+   "hip": [
+    -4,
+    -60
+   ],
+   "lean": 4,
+   "head": 2,
+   "ankle": [
+    38,
+    -7.4
+   ],
+   "arm": {
+    "hand": [
+     6,
+     -100
+    ],
+    "elbow": -1
+   }
+  }
+ },
+ {
+  "key": "machine-horizontal-leg-press",
+  "name": "Horizontal Leg Press",
+  "timing": [
+   0.1,
+   0.5,
+   0.58,
+   0.95
+  ],
+  "shift": -8,
+  "gear": [
+   {
+    "kind": "post",
+    "from": [
+     -4,
+     -30
+    ],
+    "to": [
+     96,
+     -30
+    ],
+    "width": 6
+   },
+   {
+    "kind": "pad",
+    "on": "back",
+    "top": 66,
+    "bottom": 2
+   },
+   {
+    "kind": "pad",
+    "from": [
+     -56,
+     -40
+    ],
+    "to": [
+     -16,
+     -40
+    ],
+    "legs": [
+     -36
+    ]
+   },
+   {
+    "kind": "footplate",
+    "length": 44,
+    "thick": 7
+   }
+  ],
+  "from": {
+   "hip": [
+    -30,
+    -52
+   ],
+   "lean": -24,
+   "head": -14,
+   "foot": -90,
+   "arm": {
+    "hand": [
+     -14,
+     -44
+    ],
+    "elbow": 1
+   },
+   "ankle": [
+    4,
+    -74
+   ]
+  },
+  "to": {
+   "hip": [
+    -30,
+    -52
+   ],
+   "lean": -24,
+   "head": -14,
+   "foot": -90,
+   "arm": {
+    "hand": [
+     -14,
+     -44
+    ],
+    "elbow": 1
+   },
+   "ankle": [
+    54,
+    -70
+   ]
+  }
+ },
+ {
+  "key": "smith-machine-romanian-deadlift",
+  "name": "Smith Machine Romanian Deadlift",
+  "gear": [
+   {
+    "kind": "post",
+    "from": [
+     11,
+     -2
+    ],
+    "to": [
+     11,
+     -204
+    ],
+    "width": 6
+   },
+   {
+    "kind": "barbell"
+   }
+  ],
+  "timing": [
+   0.08,
+   0.5,
+   0.58,
+   0.94
+  ],
+  "shift": 10,
+  "from": {
+   "hip": [
+    -1,
+    -98
+   ],
+   "lean": 3,
+   "head": 1,
+   "arm": {
+    "hand": [
+     11,
+     -85.5
+    ],
+    "elbow": -1
+   }
+  },
+  "to": {
+   "hip": [
+    -30,
+    -86
+   ],
+   "lean": 72,
+   "head": 46,
+   "arm": {
+    "hand": [
+     11,
+     -40
+    ],
+    "elbow": -1
+   }
+  }
+ },
+ {
+  "key": "machine-reverse-hack-squats",
+  "name": "Reverse Hack Squats",
+  "timing": [
+   0.08,
+   0.52,
+   0.58,
+   0.94
+  ],
+  "shift": 10,
+  "gear": [
+   {
+    "kind": "post",
+    "from": [
+     15.3,
+     -64.7
+    ],
+    "to": [
+     79.9,
+     -153.7
+    ],
+    "width": 6
+   },
+   {
+    "kind": "pad",
+    "on": "front",
+    "top": 60,
+    "bottom": 14,
+    "out": 16
+   },
+   {
+    "kind": "pad",
+    "from": [
+     -11.8,
+     -8.9
+    ],
+    "to": [
+     21.1,
+     -2.4
+    ],
+    "thick": 6,
+    "legs": [
+     8
+    ]
+   }
+  ],
+  "from": {
+   "hip": [
+    -4,
+    -96
+   ],
+   "lean": 36,
+   "head": 14,
+   "ankle": [
+    0,
+    -14
+   ],
+   "foot": 10,
+   "arm": {
+    "hand": [
+     40,
+     27
+    ],
+    "on": "torso",
+    "scale": 0.8,
+    "elbow": -1
+   }
+  },
+  "to": {
+   "hip": [
+    -29,
+    -62
+   ],
+   "lean": 36,
+   "head": 14,
+   "ankle": [
+    0,
+    -14
+   ],
+   "foot": 10,
+   "arm": {
+    "hand": [
+     40,
+     27
+    ],
+    "on": "torso",
+    "scale": 0.8,
+    "elbow": -1
+   }
+  }
+ },
+ {
+  "key": "cable-external-rotations",
+  "name": "Cable External Rotations",
+  "view": "front",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "shift": -10,
+  "gear": [
+   {
+    "kind": "post",
+    "from": [
+     -64,
+     -2
+    ],
+    "to": [
+     -64,
+     -200
+    ],
+    "width": 7
+   },
+   {
+    "kind": "cable",
+    "from": [
+     -64,
+     -122
+    ],
+    "side": 1
+   }
+  ],
+  "from": {
+   "hip": [
+    0,
+    -100.2
+   ],
+   "arm": {
+    "upper": 4,
+    "bend": 86,
+    "foreLength": 0.2
+   },
+   "otherArm": {
+    "upper": 4,
+    "bend": 6
+   }
+  },
+  "to": {
+   "hip": [
+    0,
+    -100.2
+   ],
+   "arm": {
+    "upper": 4,
+    "bend": 86,
+    "foreLength": 0.85
+   },
+   "otherArm": {
+    "upper": 4,
+    "bend": 6
+   }
+  }
+ },
+ {
+  "key": "plate-loaded-chest-press",
+  "name": "Plate-Loaded Chest Press",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "shift": -10,
+  "gear": [
+   {
+    "kind": "pad",
+    "from": [
+     -24,
+     -50
+    ],
+    "to": [
+     12,
+     -50
+    ],
+    "legs": [
+     -6
+    ]
+   },
+   {
+    "kind": "pad",
+    "from": [
+     -21.1,
+     -125
+    ],
+    "to": [
+     -17.7,
+     -63
+    ]
+   },
+   {
+    "kind": "handle"
+   }
+  ],
+  "from": {
+   "hip": [
+    -4,
+    -60
+   ],
+   "lean": -4,
+   "head": 0,
+   "ankle": [
+    38,
+    -7.4
+   ],
+   "arm": {
+    "hand": [
+     14,
+     -102
+    ],
+    "elbow": 1
+   }
+  },
+  "to": {
+   "hip": [
+    -4,
+    -60
+   ],
+   "lean": -4,
+   "head": 0,
+   "ankle": [
+    38,
+    -7.4
+   ],
+   "arm": {
+    "hand": [
+     50,
+     -100
+    ],
+    "elbow": 1
+   }
+  }
+ },
+ {
+  "key": "plate-loaded-incline-press",
+  "name": "Plate-Loaded Incline Press",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "shift": -10,
+  "gear": [
+   {
+    "kind": "pad",
+    "from": [
+     -24,
+     -50
+    ],
+    "to": [
+     12,
+     -50
+    ],
+    "legs": [
+     -6
+    ]
+   },
+   {
+    "kind": "pad",
+    "from": [
+     -29.9,
+     -122
+    ],
+    "to": [
+     -18,
+     -61.1
+    ]
+   },
+   {
+    "kind": "handle"
+   }
+  ],
+  "from": {
+   "hip": [
+    -4,
+    -60
+   ],
+   "lean": -12,
+   "head": -4,
+   "ankle": [
+    38,
+    -7.4
+   ],
+   "arm": {
+    "hand": [
+     3.5,
+     -108.8
+    ],
+    "elbow": 1
+   }
+  },
+  "to": {
+   "hip": [
+    -4,
+    -60
+   ],
+   "lean": -12,
+   "head": -4,
+   "ankle": [
+    38,
+    -7.4
+   ],
+   "arm": {
+    "hand": [
+     31.5,
+     -142.8
+    ],
+    "elbow": 1
+   }
+  }
+ },
+ {
+  "key": "plate-loaded-decline-press",
+  "name": "Plate-Loaded Decline Press",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "shift": -10,
+  "gear": [
+   {
+    "kind": "pad",
+    "from": [
+     -24,
+     -50
+    ],
+    "to": [
+     12,
+     -50
+    ],
+    "legs": [
+     -6
+    ]
+   },
+   {
+    "kind": "pad",
+    "from": [
+     -21.1,
+     -125
+    ],
+    "to": [
+     -17.7,
+     -63
+    ]
+   },
+   {
+    "kind": "handle"
+   }
+  ],
+  "from": {
+   "hip": [
+    -4,
+    -60
+   ],
+   "lean": -4,
+   "head": 0,
+   "ankle": [
+    38,
+    -7.4
+   ],
+   "arm": {
+    "hand": [
+     12,
+     -96
+    ],
+    "elbow": 1
+   }
+  },
+  "to": {
+   "hip": [
+    -4,
+    -60
+   ],
+   "lean": -4,
+   "head": 0,
+   "ankle": [
+    38,
+    -7.4
+   ],
+   "arm": {
+    "hand": [
+     44,
+     -82
+    ],
+    "elbow": 1
+   }
+  }
+ },
+ {
+  "key": "cable-chest-press",
+  "name": "Cable Chest Press",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "shift": 8,
+  "gear": [
+   {
+    "kind": "post",
+    "from": [
+     -56,
+     -2
+    ],
+    "to": [
+     -56,
+     -200
+    ],
+    "width": 7
+   },
+   {
+    "kind": "cable",
+    "from": [
+     -56,
+     -136
+    ]
+   }
+  ],
+  "from": {
+   "hip": [
+    -4,
+    -96
+   ],
+   "lean": 10,
+   "head": 6,
+   "ankle": [
+    20,
+    -7.4
+   ],
+   "farAnkle": [
+    -30,
+    -9
+   ],
+   "farFoot": 20,
+   "arm": {
+    "hand": [
+     20,
+     -128
+    ],
+    "elbow": 1
+   }
+  },
+  "to": {
+   "hip": [
+    -4,
+    -96
+   ],
+   "lean": 10,
+   "head": 6,
+   "ankle": [
+    20,
+    -7.4
+   ],
+   "farAnkle": [
+    -30,
+    -9
+   ],
+   "farFoot": 20,
+   "arm": {
+    "hand": [
+     60,
+     -138
+    ],
+    "elbow": 1
+   }
+  }
+ },
+ {
+  "key": "smith-machine-decline-press",
+  "name": "Smith Machine Decline Press",
+  "timing": [
+   0.1,
+   0.5,
+   0.58,
+   0.95
+  ],
+  "shift": 6,
+  "gear": [
+   {
+    "kind": "post",
+    "from": [
+     -22.5,
+     -2
+    ],
+    "to": [
+     -22.5,
+     -204
+    ],
+    "width": 6
+   },
+   {
+    "kind": "pad",
+    "from": [
+     -84.3,
+     -34.3
+    ],
+    "to": [
+     28.1,
+     -53.1
+    ],
+    "legs": [
+     -60,
+     4
+    ]
+   },
+   {
+    "kind": "roller",
+    "at": [
+     52,
+     -20
+    ]
+   },
+   {
+    "kind": "barbell"
+   }
+  ],
+  "from": {
+   "hip": [
+    12,
+    -64
+   ],
+   "lean": -100,
+   "head": -96,
+   "ankle": [
+    46,
+    -26
+   ],
+   "arm": {
+    "hand": [
+     -22.5,
+     -114.9
+    ],
+    "elbow": 1
+   }
+  },
+  "to": {
+   "hip": [
+    12,
+    -64
+   ],
+   "lean": -100,
+   "head": -96,
+   "ankle": [
+    46,
+    -26
+   ],
+   "arm": {
+    "hand": [
+     -22.5,
+     -68.7
+    ],
+    "elbow": 1
+   }
+  }
+ },
+ {
+  "key": "plate-loaded-shoulder-press",
+  "name": "Plate-Loaded Shoulder Press",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "zoom": 0.9,
+  "shift": -4,
+  "gear": [
+   {
+    "kind": "pad",
+    "from": [
+     -24,
+     -50
+    ],
+    "to": [
+     12,
+     -50
+    ],
+    "legs": [
+     -6
+    ]
+   },
+   {
+    "kind": "pad",
+    "from": [
+     -19,
+     -131.5
+    ],
+    "to": [
+     -17.6,
+     -63.5
+    ]
+   },
+   {
+    "kind": "post",
+    "from": [
+     -30,
+     -2
+    ],
+    "to": [
+     -30,
+     -196
+    ],
+    "width": 7
+   },
+   {
+    "kind": "handle"
+   }
+  ],
+  "from": {
+   "hip": [
+    -4,
+    -60
+   ],
+   "lean": -2,
+   "head": 0,
+   "ankle": [
+    38,
+    -7.4
+   ],
+   "arm": {
+    "upper": 62,
+    "bend": 118,
+    "upperLength": 0.45
+   }
+  },
+  "to": {
+   "hip": [
+    -4,
+    -60
+   ],
+   "lean": -2,
+   "head": 0,
+   "ankle": [
+    38,
+    -7.4
+   ],
+   "arm": {
+    "upper": 166,
+    "bend": 8,
+    "upperLength": 1
+   }
+  }
+ },
+ {
+  "key": "machine-rear-delt-rows",
+  "name": "Machine Rear Delt Rows",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "shift": -10,
+  "gear": [
+   {
+    "kind": "pad",
+    "from": [
+     -24,
+     -50
+    ],
+    "to": [
+     12,
+     -50
+    ],
+    "legs": [
+     -6
+    ]
+   },
+   {
+    "kind": "pad",
+    "from": [
+     10.7,
+     -77
+    ],
+    "to": [
+     13.1,
+     -110.9
+    ]
+   },
+   {
+    "kind": "handle"
+   }
+  ],
+  "from": {
+   "hip": [
+    -4,
+    -60
+   ],
+   "lean": 4,
+   "head": 2,
+   "ankle": [
+    38,
+    -7.4
+   ],
+   "arm": {
+    "hand": [
+     54,
+     -114
+    ],
+    "elbow": -1
+   }
+  },
+  "to": {
+   "hip": [
+    -4,
+    -60
+   ],
+   "lean": 4,
+   "head": 2,
+   "ankle": [
+    38,
+    -7.4
+   ],
+   "arm": {
+    "hand": [
+     10,
+     -112
+    ],
+    "scale": 0.25,
+    "elbow": -1
+   }
+  }
+ },
+ {
+  "key": "plate-loaded-low-rows",
+  "name": "Plate-Loaded Low Rows",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "shift": -10,
+  "gear": [
+   {
+    "kind": "pad",
+    "from": [
+     -24,
+     -50
+    ],
+    "to": [
+     12,
+     -50
+    ],
+    "legs": [
+     -6
+    ]
+   },
+   {
+    "kind": "pad",
+    "from": [
+     10.7,
+     -77
+    ],
+    "to": [
+     13.1,
+     -110.9
+    ]
+   },
+   {
+    "kind": "handle"
+   }
+  ],
+  "from": {
+   "hip": [
+    -4,
+    -60
+   ],
+   "lean": 4,
+   "head": 2,
+   "ankle": [
+    38,
+    -7.4
+   ],
+   "arm": {
+    "hand": [
+     54,
+     -82
+    ],
+    "elbow": 1
+   }
+  },
+  "to": {
+   "hip": [
+    -4,
+    -60
+   ],
+   "lean": 4,
+   "head": 2,
+   "ankle": [
+    38,
+    -7.4
+   ],
+   "arm": {
+    "hand": [
+     4,
+     -82
+    ],
+    "elbow": 1
+   }
+  }
+ },
+ {
+  "key": "machine-shrugs",
+  "name": "Machine Shrugs",
+  "view": "front",
+  "timing": [
+   0.1,
+   0.4,
+   0.55,
+   0.92
+  ],
+  "gear": [
+   {
+    "kind": "post",
+    "from": [
+     -34,
+     -2
+    ],
+    "to": [
+     -34,
+     -128
+    ],
+    "width": 6
+   },
+   {
+    "kind": "post",
+    "from": [
+     34,
+     -2
+    ],
+    "to": [
+     34,
+     -128
+    ],
+    "width": 6
+   },
+   {
+    "kind": "handle"
+   }
+  ],
+  "from": {
+   "hip": [
+    0,
+    -100.2
+   ],
+   "arm": {
+    "upper": 5,
+    "bend": 2
+   }
+  },
+  "to": {
+   "hip": [
+    0,
+    -100.2
+   ],
+   "shrug": 9,
+   "arm": {
+    "upper": 5,
+    "bend": 2
+   }
+  }
+ },
+ {
+  "key": "smith-machine-bent-over-rows",
+  "name": "Smith Machine Rows",
+  "gear": [
+   {
+    "kind": "post",
+    "from": [
+     8,
+     -2
+    ],
+    "to": [
+     8,
+     -204
+    ],
+    "width": 6
+   },
+   {
+    "kind": "barbell"
+   }
+  ],
+  "timing": [
+   0.08,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "shift": 8,
+  "from": {
+   "hip": [
+    -30,
+    -88
+   ],
+   "lean": 72,
+   "head": 40,
+   "arm": {
+    "hand": [
+     8,
+     -42
+    ],
+    "elbow": 1
+   }
+  },
+  "to": {
+   "hip": [
+    -30,
+    -88
+   ],
+   "lean": 72,
+   "head": 40,
+   "arm": {
+    "hand": [
+     8,
+     -82
+    ],
+    "elbow": 1
+   }
+  }
+ },
+ {
+  "key": "reverse-grip-lat-pulldowns",
+  "name": "Reverse-Grip Lat Pull-down",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "zoom": 0.94,
+  "shift": 4,
+  "gear": [
+   {
+    "kind": "pad",
+    "from": [
+     -26,
+     -48
+    ],
+    "to": [
+     10,
+     -48
+    ],
+    "legs": [
+     -8
+    ]
+   },
+   {
+    "kind": "roller",
+    "on": "thigh"
+   },
+   {
+    "kind": "cable",
+    "from": [
+     -14.3,
+     -212
+    ],
+    "handle": "bar"
+   }
+  ],
+  "from": {
+   "hip": [
+    -4,
+    -58
+   ],
+   "lean": -18,
+   "head": -14,
+   "ankle": [
+    34,
+    -7.4
+   ],
+   "arm": {
+    "hand": [
+     -14.3,
+     -163.3
+    ],
+    "elbow": 1
+   }
+  },
+  "to": {
+   "hip": [
+    -4,
+    -58
+   ],
+   "lean": -18,
+   "head": -14,
+   "ankle": [
+    34,
+    -7.4
+   ],
+   "arm": {
+    "hand": [
+     0.8,
+     -95.1
+    ],
+    "elbow": 1
+   }
+  }
+ },
+ {
+  "key": "plate-loaded-preacher-curls",
+  "name": "Plate-Loaded Preacher Curls",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "shift": -8,
+  "gear": [
+   {
+    "kind": "pad",
+    "from": [
+     -32,
+     -48
+    ],
+    "to": [
+     4,
+     -48
+    ],
+    "legs": [
+     -14
+    ]
+   },
+   {
+    "kind": "pad",
+    "from": [
+     6,
+     -92.8
+    ],
+    "to": [
+     31.5,
+     -69.9
+    ],
+    "thick": 9,
+    "front": true,
+    "legs": [
+     18.8
+    ]
+   },
+   {
+    "kind": "handle"
+   }
+  ],
+  "from": {
+   "hip": [
+    -12,
+    -58
+   ],
+   "lean": 22,
+   "head": 12,
+   "ankle": [
+    40,
+    -7.4
+   ],
+   "arm": {
+    "upper": 48,
+    "bend": 12
+   }
+  },
+  "to": {
+   "hip": [
+    -12,
+    -58
+   ],
+   "lean": 22,
+   "head": 12,
+   "ankle": [
+    40,
+    -7.4
+   ],
+   "arm": {
+    "upper": 48,
+    "bend": 118
+   }
+  }
+ },
+ {
+  "key": "machine-tricep-extensions",
+  "name": "Machine Tricep Extensions",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "shift": -8,
+  "gear": [
+   {
+    "kind": "pad",
+    "from": [
+     -32,
+     -48
+    ],
+    "to": [
+     4,
+     -48
+    ],
+    "legs": [
+     -14
+    ]
+   },
+   {
+    "kind": "pad",
+    "from": [
+     6,
+     -92.8
+    ],
+    "to": [
+     31.5,
+     -69.9
+    ],
+    "thick": 9,
+    "front": true,
+    "legs": [
+     18.8
+    ]
+   },
+   {
+    "kind": "handle"
+   }
+  ],
+  "from": {
+   "hip": [
+    -12,
+    -58
+   ],
+   "lean": 22,
+   "head": 12,
+   "ankle": [
+    40,
+    -7.4
+   ],
+   "arm": {
+    "upper": 48,
+    "bend": 118
+   }
+  },
+  "to": {
+   "hip": [
+    -12,
+    -58
+   ],
+   "lean": 22,
+   "head": 12,
+   "ankle": [
+    40,
+    -7.4
+   ],
+   "arm": {
+    "upper": 48,
+    "bend": 12
+   }
+  }
+ },
+ {
+  "key": "machine-dips",
+  "name": "Machine Dips",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "shift": -6,
+  "gear": [
+   {
+    "kind": "pad",
+    "from": [
+     -24,
+     -50
+    ],
+    "to": [
+     12,
+     -50
+    ],
+    "legs": [
+     -6
+    ]
+   },
+   {
+    "kind": "pad",
+    "from": [
+     -19,
+     -131.5
+    ],
+    "to": [
+     -17.6,
+     -63.5
+    ]
+   },
+   {
+    "kind": "handle"
+   }
+  ],
+  "from": {
+   "hip": [
+    -4,
+    -60
+   ],
+   "lean": -2,
+   "head": 0,
+   "ankle": [
+    38,
+    -7.4
+   ],
+   "arm": {
+    "hand": [
+     16,
+     -72
+    ],
+    "elbow": 1
+   }
+  },
+  "to": {
+   "hip": [
+    -4,
+    -60
+   ],
+   "lean": -2,
+   "head": 0,
+   "ankle": [
+    38,
+    -7.4
+   ],
+   "arm": {
+    "hand": [
+     -2,
+     -50
+    ],
+    "elbow": 1
+   }
+  }
+ },
+ {
+  "key": "plate-loaded-dips",
+  "name": "Plate-Loaded Dips",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "shift": -6,
+  "gear": [
+   {
+    "kind": "pad",
+    "from": [
+     -24,
+     -50
+    ],
+    "to": [
+     12,
+     -50
+    ],
+    "legs": [
+     -6
+    ]
+   },
+   {
+    "kind": "pad",
+    "from": [
+     -19,
+     -131.5
+    ],
+    "to": [
+     -17.6,
+     -63.5
+    ]
+   },
+   {
+    "kind": "handle"
+   }
+  ],
+  "from": {
+   "hip": [
+    -4,
+    -60
+   ],
+   "lean": -2,
+   "head": 0,
+   "ankle": [
+    38,
+    -7.4
+   ],
+   "arm": {
+    "hand": [
+     16,
+     -72
+    ],
+    "elbow": 1
+   }
+  },
+  "to": {
+   "hip": [
+    -4,
+    -60
+   ],
+   "lean": -2,
+   "head": 0,
+   "ankle": [
+    38,
+    -7.4
+   ],
+   "arm": {
+    "hand": [
+     -2,
+     -50
+    ],
+    "elbow": 1
+   }
+  }
+ },
+ {
+  "key": "wrist-roller",
+  "name": "Wrist Roller",
+  "timing": [
+   0.1,
+   0.42,
+   0.52,
+   0.95
+  ],
+  "shift": -12,
+  "gear": [
+   {
+    "kind": "cable",
+    "from": [
+     64,
+     -16
+    ]
+   },
+   {
+    "kind": "handle"
+   }
+  ],
+  "from": {
+   "hip": [
+    -1,
+    -99.6
+   ],
+   "lean": 1.5,
+   "head": 0,
+   "arm": {
+    "upper": 85,
+    "bend": 0,
+    "flex": -35
+   }
+  },
+  "to": {
+   "hip": [
+    -1,
+    -99.6
+   ],
+   "lean": 1.5,
+   "head": 0,
+   "arm": {
+    "upper": 85,
+    "bend": 0,
+    "flex": 40
+   }
+  }
+ },
+ {
+  "key": "machine-v-squats",
+  "name": "V-Squats",
+  "timing": [
+   0.08,
+   0.52,
+   0.58,
+   0.94
+  ],
+  "shift": 12,
+  "gear": [
+   {
+    "kind": "post",
+    "from": [
+     -70,
+     -2
+    ],
+    "to": [
+     -24,
+     -170
+    ],
+    "width": 6
+   },
+   {
+    "kind": "pad",
+    "on": "back",
+    "top": 76,
+    "bottom": 62
+   },
+   {
+    "kind": "pad",
+    "from": [
+     -8.7,
+     -4.6
+    ],
+    "to": [
+     24,
+     -12
+    ],
+    "thick": 6,
+    "legs": [
+     8
+    ]
+   }
+  ],
+  "from": {
+   "hip": [
+    -14,
+    -97
+   ],
+   "lean": 8,
+   "head": 4,
+   "ankle": [
+    0,
+    -14
+   ],
+   "foot": -14,
+   "arm": {
+    "hand": [
+     48.6,
+     -13
+    ],
+    "on": "torso",
+    "scale": 0.75,
+    "elbow": -1
+   }
+  },
+  "to": {
+   "hip": [
+    -46,
+    -58
+   ],
+   "lean": 34,
+   "head": 18,
+   "ankle": [
+    0,
+    -14
+   ],
+   "foot": -14,
+   "arm": {
+    "hand": [
+     46.4,
+     -11.2
+    ],
+    "on": "torso",
+    "scale": 0.75,
+    "elbow": -1
+   }
+  }
+ },
+ {
+  "key": "single-leg-leg-extensions",
+  "name": "Single-Leg Leg Extensions",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "shift": -10,
+  "gear": [
+   {
+    "kind": "pad",
+    "from": [
+     -30,
+     -48
+    ],
+    "to": [
+     42,
+     -48
+    ],
+    "legs": [
+     6
+    ]
+   },
+   {
+    "kind": "pad",
+    "from": [
+     -25.6,
+     -121.6
+    ],
+    "to": [
+     -18.2,
+     -62.1
+    ]
+   },
+   {
+    "kind": "roller",
+    "on": "shin"
+   }
+  ],
+  "from": {
+   "hip": [
+    -4,
+    -58
+   ],
+   "lean": -8,
+   "head": -4,
+   "thigh": 90,
+   "shin": 180,
+   "foot": 0,
+   "farThigh": 90,
+   "farShin": 180,
+   "farFoot": 0,
+   "arm": {
+    "hand": [
+     -14,
+     -52
+    ],
+    "elbow": 1
+   }
+  },
+  "to": {
+   "hip": [
+    -4,
+    -58
+   ],
+   "lean": -8,
+   "head": -4,
+   "thigh": 90,
+   "shin": 92,
+   "foot": -88,
+   "farThigh": 90,
+   "farShin": 180,
+   "farFoot": 0,
+   "arm": {
+    "hand": [
+     -14,
+     -52
+    ],
+    "elbow": 1
+   }
+  }
+ },
+ {
+  "key": "single-leg-lying-leg-curls",
+  "name": "Single-Leg Lying Leg Curls",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "shift": 8,
+  "shadow": [
+   10,
+   0
+  ],
+  "shadowWidth": 70,
+  "gear": [
+   {
+    "kind": "pad",
+    "from": [
+     -38,
+     -47
+    ],
+    "to": [
+     84,
+     -47
+    ],
+    "legs": [
+     -24,
+     70
+    ]
+   },
+   {
+    "kind": "roller",
+    "on": "calf"
+   }
+  ],
+  "from": {
+   "hip": [
+    0,
+    -60
+   ],
+   "lean": 90,
+   "head": 75,
+   "thigh": 268,
+   "shin": 268,
+   "foot": 88,
+   "farThigh": 268,
+   "farShin": 268,
+   "farFoot": 88,
+   "arm": {
+    "hand": [
+     74,
+     -50
+    ],
+    "elbow": 1
+   }
+  },
+  "to": {
+   "hip": [
+    0,
+    -60
+   ],
+   "lean": 90,
+   "head": 75,
+   "thigh": 268,
+   "shin": 390,
+   "foot": 210,
+   "farThigh": 268,
+   "farShin": 268,
+   "farFoot": 88,
+   "arm": {
+    "hand": [
+     74,
+     -50
+    ],
+    "elbow": 1
+   }
+  }
+ },
+ {
+  "key": "kneeling-leg-curls",
+  "name": "Kneeling Leg Curls",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "shift": -6,
+  "gear": [
+   {
+    "kind": "pad",
+    "from": [
+     -52,
+     -46
+    ],
+    "to": [
+     0,
+     -46
+    ],
+    "legs": [
+     -26
+    ]
+   },
+   {
+    "kind": "pad",
+    "from": [
+     28,
+     -104
+    ],
+    "to": [
+     72,
+     -104
+    ],
+    "legs": [
+     50
+    ]
+   },
+   {
+    "kind": "roller",
+    "on": "calf"
+   }
+  ],
+  "from": {
+   "hip": [
+    -4,
+    -100
+   ],
+   "lean": 50,
+   "head": 30,
+   "thigh": 160,
+   "shin": 215,
+   "foot": 110,
+   "farThigh": 180,
+   "farShin": 270,
+   "farFoot": 166,
+   "arm": {
+    "hand": [
+     58,
+     -110
+    ],
+    "elbow": 1
+   }
+  },
+  "to": {
+   "hip": [
+    -4,
+    -100
+   ],
+   "lean": 50,
+   "head": 30,
+   "thigh": 160,
+   "shin": 322,
+   "foot": 218,
+   "farThigh": 180,
+   "farShin": 270,
+   "farFoot": 166,
+   "arm": {
+    "hand": [
+     58,
+     -110
+    ],
+    "elbow": 1
+   }
+  }
+ },
+ {
+  "key": "machine-standing-calf-raises",
+  "name": "Machine Standing Calf Raises",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.92
+  ],
+  "shift": -4,
+  "gear": [
+   {
+    "kind": "post",
+    "from": [
+     -31,
+     -2
+    ],
+    "to": [
+     -31,
+     -204
+    ],
+    "width": 6
+   },
+   {
+    "kind": "pad",
+    "from": [
+     5,
+     -10
+    ],
+    "to": [
+     46,
+     -10
+    ],
+    "thick": 10
+   },
+   {
+    "kind": "pad",
+    "on": "back",
+    "top": 80,
+    "bottom": 68
+   }
+  ],
+  "from": {
+   "lean": 1.5,
+   "head": 0,
+   "hip": [
+    -3.4,
+    -105.6
+   ],
+   "ankle": [
+    -1.9,
+    -13
+   ],
+   "foot": -20,
+   "arm": {
+    "hand": [
+     48.6,
+     -13
+    ],
+    "on": "torso",
+    "scale": 0.75,
+    "elbow": -1
+   }
+  },
+  "to": {
+   "lean": 1.5,
+   "head": 0,
+   "hip": [
+    3.5,
+    -114.9
+   ],
+   "ankle": [
+    5,
+    -22.3
+   ],
+   "foot": 28,
+   "arm": {
+    "hand": [
+     48.6,
+     -13
+    ],
+    "on": "torso",
+    "scale": 0.75,
+    "elbow": -1
+   }
+  }
+ },
+ {
+  "key": "hack-squat-calf-raises",
+  "name": "Hack Squat Calf Raises",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.92
+  ],
+  "shift": 14,
+  "gear": [
+   {
+    "kind": "post",
+    "from": [
+     -22,
+     -33
+    ],
+    "to": [
+     -102,
+     -135
+    ],
+    "width": 6
+   },
+   {
+    "kind": "pad",
+    "on": "back",
+    "top": 72,
+    "bottom": -4
+   },
+   {
+    "kind": "pad",
+    "from": [
+     5.9,
+     -8.5
+    ],
+    "to": [
+     38.1,
+     -18.2
+    ],
+    "thick": 6,
+    "legs": [
+     24
+    ]
+   }
+  ],
+  "from": {
+   "hip": [
+    -40.3,
+    -90.1
+   ],
+   "lean": -38,
+   "head": -20,
+   "ankle": [
+    -0.3,
+    -9.1
+   ],
+   "foot": -38,
+   "arm": {
+    "hand": [
+     47,
+     7
+    ],
+    "on": "torso",
+    "scale": 0.8,
+    "elbow": -1
+   }
+  },
+  "to": {
+   "hip": [
+    -36.4,
+    -101.4
+   ],
+   "lean": -38,
+   "head": -20,
+   "ankle": [
+    3.6,
+    -20.4
+   ],
+   "foot": 12,
+   "arm": {
+    "hand": [
+     47,
+     7
+    ],
+    "on": "torso",
+    "scale": 0.8,
+    "elbow": -1
+   }
+  }
+ },
+ {
+  "key": "single-leg-leg-press",
+  "name": "Single-Leg Leg Press",
+  "timing": [
+   0.1,
+   0.5,
+   0.58,
+   0.95
+  ],
+  "shift": -4,
+  "gear": [
+   {
+    "kind": "post",
+    "from": [
+     -10,
+     -20
+    ],
+    "to": [
+     92,
+     -140
+    ],
+    "width": 6
+   },
+   {
+    "kind": "pad",
+    "on": "back",
+    "top": 66,
+    "bottom": 2
+   },
+   {
+    "kind": "pad",
+    "from": [
+     -44,
+     -27
+    ],
+    "to": [
+     -6,
+     -32
+    ],
+    "legs": [
+     -26
+    ]
+   },
+   {
+    "kind": "footplate",
+    "length": 44,
+    "thick": 7
+   }
+  ],
+  "from": {
+   "hip": [
+    -20,
+    -40
+   ],
+   "lean": -52,
+   "head": -30,
+   "ankle": [
+    12,
+    -67
+   ],
+   "foot": -130,
+   "farAnkle": [
+    26,
+    -7.4
+   ],
+   "farFoot": 0,
+   "arm": {
+    "hand": [
+     -6,
+     -42
+    ],
+    "elbow": 1
+   }
+  },
+  "to": {
+   "hip": [
+    -20,
+    -40
+   ],
+   "lean": -52,
+   "head": -30,
+   "ankle": [
+    47,
+    -96.5
+   ],
+   "foot": -130,
+   "farAnkle": [
+    26,
+    -7.4
+   ],
+   "farFoot": 0,
+   "arm": {
+    "hand": [
+     -6,
+     -42
+    ],
+    "elbow": 1
+   }
+  }
+ },
+ {
+  "key": "plate-loaded-hip-thrusts",
+  "name": "Plate-Loaded Hip Thrusts",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "shift": 18,
+  "gear": [
+   {
+    "kind": "pad",
+    "from": [
+     -118,
+     -47
+    ],
+    "to": [
+     -44,
+     -47
+    ],
+    "legs": [
+     -104,
+     -60
+    ]
+   },
+   {
+    "kind": "pad",
+    "on": "front",
+    "bottom": -8,
+    "top": 6,
+    "out": 15,
+    "thick": 7,
+    "anchor": [
+     74,
+     -34
+    ]
+   },
+   {
+    "kind": "barbell",
+    "on": "hips",
+    "radius": 13
+   }
+  ],
+  "from": {
+   "hip": [
+    -8.1,
+    -34.3
+   ],
+   "lean": -55,
+   "head": -30,
+   "ankle": [
+    36,
+    -7.4
+   ],
+   "arm": {
+    "hand": [
+     0,
+     13
+    ],
+    "on": "torso",
+    "scale": 0.9,
+    "elbow": 1
+   }
+  },
+  "to": {
+   "hip": [
+    -8,
+    -59.5
+   ],
+   "lean": -90,
+   "head": -60,
+   "ankle": [
+    36,
+    -7.4
+   ],
+   "arm": {
+    "hand": [
+     0,
+     13
+    ],
+    "on": "torso",
+    "scale": 0.9,
+    "elbow": 1
+   }
+  }
+ },
+ {
+  "key": "machine-glute-kickbacks",
+  "name": "Machine Glute Kickbacks",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "shift": 4,
+  "gear": [
+   {
+    "kind": "post",
+    "from": [
+     46,
+     -2
+    ],
+    "to": [
+     46,
+     -118
+    ],
+    "width": 6
+   },
+   {
+    "kind": "pad",
+    "from": [
+     16,
+     -124
+    ],
+    "to": [
+     50,
+     -124
+    ],
+    "thick": 8
+   },
+   {
+    "kind": "roller",
+    "on": "calf",
+    "radius": 6
+   }
+  ],
+  "from": {
+   "hip": [
+    0,
+    -100.6
+   ],
+   "lean": 44,
+   "head": 30,
+   "thigh": 172,
+   "shin": 190,
+   "foot": 4,
+   "farThigh": 180,
+   "farShin": 180,
+   "arm": {
+    "hand": [
+     46,
+     -131
+    ],
+    "elbow": 1
+   }
+  },
+  "to": {
+   "hip": [
+    0,
+    -100.6
+   ],
+   "lean": 46,
+   "head": 30,
+   "thigh": 232,
+   "shin": 246,
+   "foot": 40,
+   "farThigh": 180,
+   "farShin": 180,
+   "arm": {
+    "hand": [
+     46,
+     -131
+    ],
+    "elbow": 1
+   }
+  }
+ },
+ {
+  "key": "machine-standing-hip-abductions",
+  "name": "Standing Machine Hip Abductions",
+  "view": "front",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "shift": 16,
+  "gear": [
+   {
+    "kind": "post",
+    "from": [
+     -82,
+     -2
+    ],
+    "to": [
+     -82,
+     -150
+    ],
+    "width": 7
+   },
+   {
+    "kind": "post",
+    "from": [
+     -82,
+     -118
+    ],
+    "to": [
+     -40,
+     -118
+    ],
+    "width": 4
+   }
+  ],
+  "from": {
+   "hip": [
+    0,
+    -100.2
+   ],
+   "otherThigh": 3,
+   "otherShin": 1.5,
+   "arm": {
+    "upper": 8,
+    "bend": 12
+   },
+   "otherArm": {
+    "hand": [
+     -42,
+     -118
+    ],
+    "elbow": 1
+   }
+  },
+  "to": {
+   "hip": [
+    0,
+    -100.2
+   ],
+   "thigh": 32,
+   "shin": 32,
+   "otherThigh": 3,
+   "otherShin": 1.5,
+   "arm": {
+    "upper": 8,
+    "bend": 12
+   },
+   "otherArm": {
+    "hand": [
+     -42,
+     -118
+    ],
+    "elbow": 1
+   }
+  }
+ },
+ {
+  "key": "cable-hip-adductions",
+  "name": "Cable Hip Adductions",
+  "view": "front",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "shift": 16,
+  "gear": [
+   {
+    "kind": "post",
+    "from": [
+     -82,
+     -2
+    ],
+    "to": [
+     -82,
+     -196
+    ],
+    "width": 7
+   },
+   {
+    "kind": "cable",
+    "from": [
+     -82,
+     -14
+    ],
+    "side": -1,
+    "on": "ankle"
+   }
+  ],
+  "from": {
+   "hip": [
+    0,
+    -100.2
+   ],
+   "thigh": 3,
+   "shin": 1.5,
+   "otherThigh": 26,
+   "otherShin": 26,
+   "arm": {
+    "upper": 8,
+    "bend": 12
+   },
+   "otherArm": {
+    "hand": [
+     -72,
+     -118
+    ],
+    "elbow": 1
+   }
+  },
+  "to": {
+   "hip": [
+    0,
+    -100.2
+   ],
+   "thigh": 3,
+   "shin": 1.5,
+   "otherThigh": -6,
+   "otherShin": -6,
+   "arm": {
+    "upper": 8,
+    "bend": 12
+   },
+   "otherArm": {
+    "hand": [
+     -72,
+     -118
+    ],
+    "elbow": 1
+   }
+  }
+ },
+ {
+  "key": "machine-reverse-hyperextensions",
+  "name": "Reverse Hyperextensions",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "shift": -10,
+  "gear": [
+   {
+    "kind": "pad",
+    "from": [
+     4,
+     -102
+    ],
+    "to": [
+     62,
+     -102
+    ],
+    "thick": 9,
+    "legs": [
+     40
+    ]
+   },
+   {
+    "kind": "roller",
+    "on": "calf",
+    "radius": 6
+   }
+  ],
+  "from": {
+   "hip": [
+    0,
+    -115
+   ],
+   "lean": 90,
+   "head": 80,
+   "thigh": 178,
+   "shin": 180,
+   "foot": 90,
+   "farThigh": 176,
+   "farShin": 178,
+   "arm": {
+    "hand": [
+     62,
+     -104
+    ],
+    "elbow": 1
+   }
+  },
+  "to": {
+   "hip": [
+    0,
+    -115
+   ],
+   "lean": 90,
+   "head": 80,
+   "thigh": 262,
+   "shin": 266,
+   "foot": 176,
+   "farThigh": 260,
+   "farShin": 264,
+   "arm": {
+    "hand": [
+     62,
+     -104
+    ],
+    "elbow": 1
+   }
+  }
+ },
+ {
+  "key": "machine-back-extensions",
+  "name": "Machine Back Extensions",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "shift": -4,
+  "gear": [
+   {
+    "kind": "pad",
+    "from": [
+     -24,
+     -50
+    ],
+    "to": [
+     12,
+     -50
+    ],
+    "legs": [
+     -6
+    ]
+   },
+   {
+    "kind": "pad",
+    "on": "back",
+    "top": 52,
+    "bottom": 30,
+    "anchor": [
+     -30,
+     -52
+    ]
+   },
+   {
+    "kind": "pad",
+    "from": [
+     30,
+     -8
+    ],
+    "to": [
+     52,
+     -8
+    ],
+    "thick": 5
+   }
+  ],
+  "from": {
+   "hip": [
+    -4,
+    -60
+   ],
+   "lean": 26,
+   "head": 30,
+   "ankle": [
+    38,
+    -7.4
+   ],
+   "curl": 22,
+   "arm": {
+    "hand": [
+     40,
+     13
+    ],
+    "on": "torso",
+    "elbow": 1
+   }
+  },
+  "to": {
+   "hip": [
+    -4,
+    -60
+   ],
+   "lean": -10,
+   "head": -6,
+   "ankle": [
+    38,
+    -7.4
+   ],
+   "curl": 0,
+   "arm": {
+    "hand": [
+     40,
+     13
+    ],
+    "on": "torso",
+    "elbow": 1
+   }
+  }
+ },
+ {
+  "key": "machine-torso-rotations",
+  "name": "Machine Torso Rotations",
+  "view": "front",
+  "legsFront": true,
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "gear": [
+   {
+    "kind": "pad",
+    "from": [
+     -24,
+     -44
+    ],
+    "to": [
+     24,
+     -44
+    ],
+    "legs": [
+     0
+    ]
+   },
+   {
+    "kind": "handle"
+   }
+  ],
+  "from": {
+   "hip": [
+    0,
+    -55
+   ],
+   "thigh": 90,
+   "thighLength": 0.17,
+   "shin": 1,
+   "lean": -5,
+   "arm": {
+    "hand": [
+     -14,
+     -98
+    ],
+    "elbow": 1
+   },
+   "otherArm": {
+    "hand": [
+     -14,
+     -98
+    ],
+    "elbow": 1
+   }
+  },
+  "to": {
+   "hip": [
+    0,
+    -55
+   ],
+   "thigh": 90,
+   "thighLength": 0.17,
+   "shin": 1,
+   "lean": 5,
+   "arm": {
+    "hand": [
+     14,
+     -98
+    ],
+    "elbow": 1
+   },
+   "otherArm": {
+    "hand": [
+     14,
+     -98
+    ],
+    "elbow": 1
+   }
+  }
+ },
+ {
+  "key": "roman-chair-side-bends",
+  "name": "Roman Chair Side Bends",
+  "view": "front",
+  "timing": [
+   0.1,
+   0.48,
+   0.56,
+   0.95
+  ],
+  "shift": -10,
+  "gear": [
+   {
+    "kind": "pad",
+    "from": [
+     -15.5,
+     -84.9
+    ],
+    "to": [
+     4.3,
+     -65.1
+    ],
+    "legs": [
+     -6
+    ]
+   },
+   {
+    "kind": "post",
+    "from": [
+     49,
+     -20.4
+    ],
+    "to": [
+     71.6,
+     -43
+    ],
+    "width": 7
+   },
+   {
+    "kind": "post",
+    "from": [
+     60,
+     -31
+    ],
+    "to": [
+     60,
+     -2
+    ],
+    "width": 4
+   }
+  ],
+  "from": {
+   "hip": [
+    0,
+    -92
+   ],
+   "turn": -45,
+   "lean": 30,
+   "thigh": 0,
+   "shin": 0,
+   "otherThigh": 0,
+   "otherShin": 0,
+   "arm": {
+    "hand": [
+     40,
+     4
+    ],
+    "on": "torso",
+    "elbow": 1
+   }
+  },
+  "to": {
+   "hip": [
+    0,
+    -92
+   ],
+   "turn": -45,
+   "lean": -35,
+   "thigh": 0,
+   "shin": 0,
+   "otherThigh": 0,
+   "otherShin": 0,
+   "arm": {
+    "hand": [
+     40,
+     4
+    ],
+    "on": "torso",
+    "elbow": 1
+   }
+  }
+ },
+ {
+  "key": "cable-side-bends",
+  "name": "Cable Side Bends",
+  "view": "front",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "shift": -12,
+  "gear": [
+   {
+    "kind": "post",
+    "from": [
+     78,
+     -2
+    ],
+    "to": [
+     78,
+     -196
+    ],
+    "width": 7
+   },
+   {
+    "kind": "cable",
+    "from": [
+     78,
+     -16
+    ],
+    "side": 1
+   },
+   {
+    "kind": "handle"
+   }
+  ],
+  "from": {
+   "hip": [
+    0,
+    -100.2
+   ],
+   "lean": 16,
+   "arm": {
+    "upper": 0,
+    "bend": 2
+   },
+   "otherArm": {
+    "hand": [
+     8,
+     17
+    ],
+    "on": "torso",
+    "elbow": -1
+   }
+  },
+  "to": {
+   "hip": [
+    0,
+    -100.2
+   ],
+   "lean": -14,
+   "arm": {
+    "upper": 0,
+    "bend": 2
+   },
+   "otherArm": {
+    "hand": [
+     8,
+     17
+    ],
+    "on": "torso",
+    "elbow": -1
+   }
+  }
+ },
+ {
+  "key": "cable-horizontal-woodchoppers",
+  "name": "Horizontal Cable Woodchoppers",
+  "view": "front",
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "zoom": 0.94,
+  "shift": 14,
+  "gear": [
+   {
+    "kind": "post",
+    "from": [
+     -86,
+     -2
+    ],
+    "to": [
+     -86,
+     -204
+    ],
+    "width": 7
+   },
+   {
+    "kind": "cable",
+    "from": [
+     -86,
+     -128
+    ],
+    "side": -1
+   },
+   {
+    "kind": "handle"
+   }
+  ],
+  "from": {
+   "hip": [
+    0,
+    -98
+   ],
+   "ankle": [
+    24,
+    -7.4
+   ],
+   "lean": -6,
+   "arm": {
+    "hand": [
+     -36,
+     -128
+    ],
+    "elbow": 1
+   },
+   "otherArm": {
+    "hand": [
+     -36,
+     -128
+    ],
+    "elbow": 1
+   }
+  },
+  "to": {
+   "hip": [
+    0,
+    -98
+   ],
+   "ankle": [
+    24,
+    -7.4
+   ],
+   "lean": 6,
+   "arm": {
+    "hand": [
+     36,
+     -128
+    ],
+    "elbow": 1
+   },
+   "otherArm": {
+    "hand": [
+     36,
+     -128
+    ],
+    "elbow": 1
+   }
+  }
+ },
+ {
+  "key": "landmine-rotations",
+  "name": "Landmine Rotations",
+  "gear": [
+   {
+    "kind": "tbar",
+    "anchor": [
+     150,
+     -4
+    ],
+    "radius": 12
+   }
+  ],
+  "timing": [
+   0.1,
+   0.45,
+   0.55,
+   0.95
+  ],
+  "zoom": 0.84,
+  "shift": -30,
+  "from": {
+   "hip": [
+    -6,
+    -99.4
+   ],
+   "lean": 4,
+   "head": 2,
+   "arm": {
+    "hand": [
+     6.4,
+     -95
+    ],
+    "elbow": 1
+   },
+   "farArm": {
+    "hand": [
+     6.4,
+     -95
+    ],
+    "elbow": 1
+   }
+  },
+  "to": {
+   "hip": [
+    -6,
+    -99.4
+   ],
+   "lean": 4,
+   "head": 2,
+   "arm": {
+    "hand": [
+     48,
+     -140
+    ],
+    "elbow": 1
+   },
+   "farArm": {
+    "hand": [
+     48,
+     -140
+    ],
+    "elbow": 1
+   }
+  }
+ },
+ {
+  "key": "ghd-sit-ups",
+  "name": "GHD Sit-ups",
+  "timing": [
+   0.1,
+   0.48,
+   0.56,
+   0.95
+  ],
+  "zoom": 0.8,
+  "shift": -20,
+  "gear": [
+   {
+    "kind": "post",
+    "from": [
+     -4,
+     -2
+    ],
+    "to": [
+     96,
+     -2
+    ],
+    "width": 5
+   },
+   {
+    "kind": "post",
+    "from": [
+     24,
+     -2
+    ],
+    "to": [
+     24,
+     -88
+    ],
+    "width": 5
+   },
+   {
+    "kind": "post",
+    "from": [
+     86,
+     -2
+    ],
+    "to": [
+     86,
+     -86
+    ],
+    "width": 5
+   },
+   {
+    "kind": "pad",
+    "from": [
+     8,
+     -92
+    ],
+    "to": [
+     42,
+     -95
+    ]
+   },
+   {
+    "kind": "roller",
+    "on": "calf"
+   },
+   {
+    "kind": "footplate",
+    "thick": 6,
+    "length": 24
+   }
+  ],
+  "from": {
+   "hip": [
+    0,
+    -100
+   ],
+   "lean": -98,
+   "head": -90,
+   "thigh": 85,
+   "shin": 105,
+   "foot": -64,
+   "arm": {
+    "hand": [
+     38,
+     10
+    ],
+    "on": "torso",
+    "scale": 0.8,
+    "elbow": -1
+   }
+  },
+  "to": {
+   "hip": [
+    0,
+    -100
+   ],
+   "lean": 8,
+   "head": 6,
+   "thigh": 85,
+   "shin": 105,
+   "foot": -64,
+   "arm": {
+    "hand": [
+     38,
+     10
+    ],
+    "on": "torso",
+    "scale": 0.8,
+    "elbow": -1
+   }
+  }
  }
 ]

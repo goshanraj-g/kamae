@@ -70,6 +70,9 @@
     <string name="minimize_workout">Minimize workout</string>
     <string name="more_options">More options</string>
     <string name="more_for">More for %1$s</string>
+    <!-- What an exercise was the last time it was done: its day, like "Dec 24", and its sets, like "3 × 8 · 80.0 kg". -->
+    <string name="last_time_line">Last · %1$s · %2$s</string>
+    <string name="last_time_spoken">Last time %1$s: %2$s</string>
     <string name="discard_workout">Discard workout</string>
     <string name="discard_workout_question">Discard workout?</string>
     <string name="discard_workout_text">This workout and its sets will be removed. Your plan stays the same.</string>
@@ -86,7 +89,12 @@
     <string name="set_options">Set %s options</string>
     <string name="mark_set_done">Mark set %s done</string>
     <string name="mark_set_not_done">Mark set %s not done</string>
+    <string name="new_best">new best</string>
     <string name="keyboard_done">Done</string>
+    <string name="all_remaining">All remaining</string>
+    <string name="set_deleted">Set deleted</string>
+    <string name="undo">Undo</string>
+    <string name="couldnt_save_change">Couldn\'t save that change</string>
     <string name="open_workout">Open the workout</string>
 
     <!-- The rest timer -->
@@ -129,6 +137,7 @@
         <item quantity="one">You added 1 set. Add it to %2$s for next time?</item>
         <item quantity="other">You added %1$d sets. Add them to %2$s for next time?</item>
     </plurals>
+    <string name="swaps_take_places">Exercises you swapped in take the place of the ones they replaced.</string>
     <plurals name="sets_not_done_no_day">
         <item quantity="one">1 set isn\'t done. Keep it as skipped, or remove it from this workout?</item>
         <item quantity="other">%1$d sets aren\'t done. Keep them as skipped, or remove them from this workout?</item>
@@ -143,6 +152,15 @@
     </plurals>
     <string name="add_to_day">Add to %s</string>
     <string name="only_this_workout">Only this workout</string>
+    <string name="replace">Replace</string>
+    <string name="replace_named">Replace %1$s</string>
+    <string name="skip_exercise">Skip</string>
+    <string name="dont_skip">Don\'t skip</string>
+    <plurals name="skipped_sets">
+        <item quantity="one">Skipped · 1 set</item>
+        <item quantity="other">Skipped · %1$d sets</item>
+    </plurals>
+    <string name="brings_sets_back">Bring its sets back</string>
 
     <!-- Tabs that come in the next pull requests -->
 
@@ -194,6 +212,14 @@
     <string name="no_sets_saved">No sets were saved for this workout.</string>
     <string name="workout_deleted">This workout was deleted</string>
     <string name="shows_exercise">Show the exercise\'s page</string>
+    <!-- Fixing a past workout (the iPhone's PastWorkoutEditView) -->
+    <string name="edit_workout_sets">Fix this workout\'s sets</string>
+    <string name="caption_editing">.editing</string>
+    <string name="caption_no_sets">.no sets</string>
+    <string name="no_sets_left_text">Done removes this workout, as it has no sets left.</string>
+    <string name="update_day_question">Update %s too?</string>
+    <string name="update_day_text">This is your latest %s, so next time can start from these sets. Only this workout leaves the plan as it is.</string>
+    <string name="update_day">Update %s</string>
 
     <!-- Exercises -->
     <string name="exercises_title">Exercises</string>
@@ -209,11 +235,15 @@
     <string name="muscle_shoulders">Shoulders</string>
     <string name="muscle_biceps">Biceps</string>
     <string name="muscle_triceps">Triceps</string>
+    <string name="muscle_forearms">Forearms</string>
     <string name="muscle_traps">Traps</string>
+    <string name="muscle_lower_back">Lower back</string>
     <string name="muscle_core">Core</string>
     <string name="muscle_quads">Quads</string>
     <string name="muscle_hamstrings">Hamstrings</string>
     <string name="muscle_glutes">Glutes</string>
+    <string name="muscle_adductors">Adductors</string>
+    <string name="muscle_abductors">Abductors</string>
     <string name="muscle_calves">Calves</string>
     <string name="muscle_other">Other</string>
     <string name="no_exercise_found">No “%s”</string>
@@ -226,16 +256,28 @@
     <string name="caption_least_help">.least help</string>
     <string name="caption_most_reps">.most reps</string>
     <string name="caption_longest_hold">.longest hold</string>
+    <string name="caption_estimated_max">.estimated 1RM</string>
+    <string name="caption_best_by_reps">.best by reps</string>
+    <string name="caption_least_help_by_reps">.least help by reps</string>
     <string name="measure_heaviest_set">heaviest set</string>
     <string name="measure_least_help">least help</string>
     <string name="measure_most_reps">most reps</string>
     <string name="measure_longest_hold">longest hold</string>
+    <string name="measure_estimated_max">estimated 1RM</string>
+    <string name="metric_estimated_max">Est. 1RM</string>
+    <string name="range_one_month">1M</string>
+    <string name="range_three_months">3M</string>
+    <string name="range_six_months">6M</string>
+    <string name="range_one_year">1Y</string>
+    <string name="range_all">All</string>
+    <string name="too_few_in_range">Too few workouts in this range to draw a line.</string>
     <string name="change_since">%1$s since %2$s</string>
     <string name="no_change_since">No change since %s</string>
     <string name="less_help_since">%1$s less help since %2$s</string>
     <string name="more_help_since">%1$s more help since %2$s</string>
     <string name="chart_description">Your %1$s went from %2$s on %3$s to %4$s on %5$s</string>
     <string name="tile_heaviest_set">Heaviest set</string>
+    <string name="tile_estimated_max">Estimated 1RM</string>
     <string name="tile_least_help">Least help</string>
     <string name="tile_most_reps">Most reps</string>
     <string name="tile_longest_hold">Longest hold</string>
@@ -299,12 +341,15 @@
     <string name="add_exercise">Add exercise</string>
     <string name="add_to_this_workout">this workout</string>
     <string name="caption_empty_workout">.empty workout</string>
-    <string name="empty_workout_text">Add exercises as you go. Each starts with a set like the last time you did it.</string>
+    <string name="empty_workout_text">Add exercises as you go. Each starts with the sets from the last time you did it.</string>
     <string name="add_a_day">Add a day</string>
     <string name="remove">Remove</string>
     <string name="remove_from_day">Remove from %s</string>
     <string name="add_to">Add to %s</string>
     <string name="caption_recent">.recent</string>
+    <!-- Over a search's exercises, best first, and over the ones close to a search that found nothing -->
+    <string name="caption_matches">.matches</string>
+    <string name="caption_did_you_mean">.did you mean</string>
     <!-- You -->
     <string name="you_title">You</string>
     <string name="settings">Settings</string>
@@ -469,6 +514,7 @@
         <item quantity="other">%d records</item>
     </plurals>
     <string name="best_was">%1$s, was %2$s</string>
+    <string name="estimate_was">%1$s %2$s, was %3$s</string>
     <string name="kcal_about">≈ %d kcal</string>
     <string name="kcal_about_short">≈ %d</string>
     <string name="kcal_spoken">About %d kilocalories</string>

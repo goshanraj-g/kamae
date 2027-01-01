@@ -19,6 +19,7 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import ca.gureet.kitae.app.AppState
+import ca.gureet.kitae.app.DeletedSet
 import ca.gureet.kitae.app.KamaeRoot
 import ca.gureet.kitae.app.Navigator
 import ca.gureet.kitae.app.Route
@@ -109,7 +110,7 @@ class ScreensTest {
         compose.waitForIdle()
         capture("workout-picker")
         compose.onAllNodesWithText("Pec Dec")[0].performClick()
-        assertEquals(listOf("addSet 102"), actions.calls)
+        assertEquals(listOf("addExercise 102"), actions.calls)
     }
 
     @Test
@@ -154,8 +155,85 @@ class ScreensTest {
         compose.onNodeWithContentDescription("15 seconds more").performClick()
         compose.onAllNodesWithContentDescription("Mark set 01 done")[0].performClick()
         assertEquals(listOf("pauseRest", "addRest 15", "toggleDone 106"), actions.calls)
-        // The day's exercises are changed in the plan, so they have no ⋮ to take them out.
-        compose.onAllNodesWithContentDescription("More for Incline Bench").assertCountEquals(0)
+        // What the exercise was last time, on any day, under its name.
+        compose.onNodeWithText("Last · Oct 7 · 57.5 kg × 10, 10, 8").assertExists()
+        // The day's exercises can be replaced or skipped, but not taken out: that's for the plan.
+        compose.onNodeWithContentDescription("More for Incline Bench").performClick()
+        compose.onNodeWithText("Replace").assertExists()
+        compose.onNodeWithText("Skip").assertExists()
+        compose.onAllNodesWithText("Remove from workout").assertCountEquals(0)
+    }
+
+    @Test
+    fun replacingAnExercise() {
+        val navigator = Navigator()
+        show(Samples.inProgress, navigator = navigator)
+        compose.onNodeWithContentDescription("More for Incline Bench").performClick()
+        compose.onNodeWithText("Replace").performClick()
+        compose.waitForIdle()
+        assertEquals(Route.ReplacePicker(1), navigator.workoutStack.last())
+        capture("workout-replace")
+        compose.onNodeWithText("Replace Incline Bench").assertExists()
+        compose.onAllNodesWithText("Pec Dec")[0].performClick()
+        assertEquals(listOf("replaceExercise 1 102"), actions.calls)
+    }
+
+    @Test
+    fun skippingAnExercise() {
+        show(Samples.inProgress)
+        compose.onNodeWithContentDescription("More for Incline Bench").performClick()
+        compose.onNodeWithText("Skip").performClick()
+        assertEquals(listOf("setSkipped 1 true"), actions.calls)
+    }
+
+    @Test
+    fun aSkippedExerciseShowsOnlyWhatWasDone() {
+        val skipped = Samples.workout.exercises[2]
+        show(Samples.inProgress.copy(workout = Samples.workout.copy(skipped = setOf(skipped.exercise.id))))
+        capture("workout-skipped")
+        compose.onNodeWithText("Skipped · 3 sets").performClick()
+        assertEquals(listOf("setSkipped ${skipped.exercise.id} false"), actions.calls)
+    }
+
+    /** The workout just after a set was deleted, as deletion [number], with its clock stopped to step through Undo. */
+    private fun showDeleted(number: Int) {
+        val set = Samples.workout.exercises[2].sets[1]
+        compose.mainClock.autoAdvance = false
+        show(Samples.inProgress.copy(workout = Samples.workout.copy(deleted = DeletedSet(number, set))))
+        compose.mainClock.advanceTimeBy(1_000)
+    }
+
+    /** Undo shows above the rest timer and Finish after a set is deleted, and puts the set back. */
+    @Test
+    fun undoAfterDeletingASet() {
+        showDeleted(1)
+        capture("workout-undo")
+        compose.onNodeWithText("Set deleted").assertExists()
+        compose.onNodeWithContentDescription("Skip rest").assertExists()
+        compose.onNodeWithText("Undo").performClick()
+        compose.mainClock.advanceTimeBy(1_000)
+        assertEquals(listOf("undoDelete"), actions.calls)
+    }
+
+    @Test
+    fun undoGoesAfterFiveSeconds() {
+        showDeleted(3)
+        compose.mainClock.advanceTimeBy(5_000)
+        assertEquals(listOf("forgetDeleted 3"), actions.calls)
+        compose.onNodeWithText("Set deleted").assertDoesNotExist()
+    }
+
+    @Test
+    fun aNewBestIsMarkedOnItsSet() {
+        show(Samples.emptyWorkoutDone.copy(workout = Samples.emptyWorkoutDone.workout!!.copy(bestSetIds = setOf(200))))
+        compose.onNodeWithText("new best").assertExists()
+        capture("workout-new-best")
+    }
+
+    @Test
+    fun aSetThatIsntABestHasNoMark() {
+        show(Samples.emptyWorkoutDone)
+        compose.onAllNodesWithText("new best").assertCountEquals(0)
     }
 
     @Test
@@ -330,9 +408,53 @@ class ScreensTest {
     }
 
     @Test
+    fun pastWorkoutCanBeFixed() {
+        show(Samples.today, navigator = on(Tab.History, Route.PastWorkout(6)))
+        compose.onNodeWithText("Edit").performClick()
+        compose.waitForIdle()
+        capture("past-workout-edit")
+        compose.onAllNodesWithContentDescription("Mark set 01 not done")[0].performClick()
+        compose.onNodeWithText("Done").performClick()
+        compose.waitForIdle()
+        // Samples answer as the latest workout of its day would, so Done asks about the plan.
+        capture("past-workout-update-day")
+        compose.onNodeWithText("Update Pull A").performClick()
+        compose.waitForIdle()
+        assertEquals(3, actions.calls.size)
+        assertTrue(actions.calls[0].startsWith("setPastSetDone ") && actions.calls[0].endsWith(" false"))
+        assertEquals(listOf("endEditing 6 true", "updatePlanFrom 6 []"), actions.calls.drop(1))
+        // Editing has ended: the page is as it was.
+        compose.onNodeWithText("Edit").assertExists()
+    }
+
+    @Test
     fun exercises() {
         show(Samples.today, navigator = on(Tab.Exercises))
         capture("exercises")
+    }
+
+    /** Types [text] into the search over the sample exercises. */
+    private fun searchFor(text: String) {
+        compose.onNodeWithContentDescription("Search ${Samples.exerciseList.exercises.size} exercises").performTextReplacement(text)
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun searchingExercises() {
+        show(Samples.today, navigator = on(Tab.Exercises))
+        searchFor("db bench")
+        capture("exercises-search")
+        compose.onNodeWithText(".matches").assertExists()
+        compose.onNodeWithText("Dumbbell Bench Press").assertExists()
+        compose.onAllNodesWithText(".chest").assertCountEquals(0)
+    }
+
+    @Test
+    fun aSearchThatFindsNothingOffersToMakeIt() {
+        show(Samples.today, navigator = on(Tab.Exercises))
+        searchFor("zzqx")
+        compose.onNodeWithText("No “zzqx”").assertExists()
+        compose.onAllNodesWithText(".matches").assertCountEquals(0)
     }
 
     @Test
@@ -345,6 +467,22 @@ class ScreensTest {
     fun exercisePageDark() {
         show(Samples.today, AppTheme.Dark, on(Tab.Exercises, Route.ExercisePage(101)))
         capture("exercise-dark")
+    }
+
+    @Test
+    fun exercisePageCharts() {
+        show(Samples.today, navigator = on(Tab.Exercises, Route.ExercisePage(101)))
+        // It opens on three months, and switches to the estimated one-rep max and to a month.
+        compose.onNodeWithText(".heaviest set").assertExists()
+        compose.onNodeWithText("Est. 1RM").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(".estimated 1RM").assertExists()
+        compose.onNodeWithText("1M").performClick()
+        compose.waitForIdle()
+        capture("exercise-estimated-max")
+        // Incline Bench's best at ten and at twelve reps.
+        compose.onNodeWithText("10 reps").assertExists()
+        compose.onNodeWithText("12 reps").assertExists()
     }
 
     @Test
@@ -404,6 +542,18 @@ class ScreensTest {
     fun picker() {
         show(Samples.today, navigator = on(Tab.Today, Route.PlanEditor(1, 1), Route.Picker(1, 1)))
         capture("picker")
+        compose.onNodeWithText("Lat Pull-down").performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("addExerciseToDay 1 122"), actions.calls)
+    }
+
+    @Test
+    fun pickingASearchsBestMatch() {
+        show(Samples.today, navigator = on(Tab.Today, Route.PlanEditor(1, 1), Route.Picker(1, 1)))
+        searchFor("lat pulldown")
+        capture("picker-search")
+        compose.onNodeWithText(".matches").assertExists()
+        compose.onAllNodesWithText(".recent").assertCountEquals(0)
         compose.onNodeWithText("Lat Pull-down").performClick()
         compose.waitForIdle()
         assertEquals(listOf("addExerciseToDay 1 122"), actions.calls)

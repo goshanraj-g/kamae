@@ -1,0 +1,888 @@
+{
+ "dumbbell-curls": [
+  "https://www.strengthlog.com/dumbbell-curl/",
+  "https://www.strengthlog.com/how-to-build-big-biceps/"
+ ],
+ "barbell-curls": [
+  "https://www.strengthlog.com/barbell-curl/",
+  "https://peerj.com/articles/5165/"
+ ],
+ "ez-bar-preacher-curls": [
+  "https://www.strengthlog.com/barbell-preacher-curl/",
+  "https://www.strengthlog.com/how-to-build-big-biceps/"
+ ],
+ "incline-dumbbell-curls": [
+  "https://www.strengthlog.com/incline-dumbbell-curl/",
+  "https://www.strengthlog.com/how-to-build-big-biceps/"
+ ],
+ "tricep-pushdowns": [
+  "https://www.strengthlog.com/tricep-pushdown-with-rope/",
+  "https://www.strengthlog.com/how-to-build-big-triceps/"
+ ],
+ "ez-bar-skull-crushers": [
+  "https://www.strengthlog.com/lying-triceps-extension-ez-bar/",
+  "https://www.strengthlog.com/how-to-build-big-triceps/"
+ ],
+ "dumbbell-overhead-tricep-extensions": [
+  "https://www.strengthlog.com/dumbbell-standing-triceps-extension/",
+  "https://informahealthcare.com/doi/full/10.1080/17461391.2022.2100279"
+ ],
+ "dumbbell-lateral-raises": [
+  "https://www.strengthlog.com/dumbbell-lateral-raise/"
+ ],
+ "dumbbell-shoulder-press": [
+  "https://www.strengthlog.com/dumbbell-shoulder-press/"
+ ],
+ "face-pulls": [
+  "https://www.strengthlog.com/face-pull/"
+ ],
+ "barbell-back-squats": [
+  "https://www.strengthlog.com/squat/",
+  "https://link.springer.com/doi/10.1007/s00421-019-04181-y"
+ ],
+ "leg-press": [
+  "https://www.strengthlog.com/leg-press/",
+  "https://www.nasm.org/resource-center/exercise-library/leg-press"
+ ],
+ "hack-squats": [
+  "https://www.strengthlog.com/hack-squat-machine/"
+ ],
+ "barbell-stiff-legged-deadlift": [
+  "https://www.strengthlog.com/stiff-legged-deadlift/"
+ ],
+ "lying-leg-curls": [
+  "https://www.strengthlog.com/lying-leg-curl/",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC7969179"
+ ],
+ "standing-calf-raises": [
+  "https://www.strengthlog.com/standing-calf-raise/",
+  "https://www.frontiersin.org/articles/10.3389/fphys.2023.1272106/full"
+ ],
+ "barbell-hip-thrusts": [
+  "https://www.strengthlog.com/hip-thrust/"
+ ],
+ "dumbbell-lunges": [
+  "https://www.strengthlog.com/lunge/",
+  "https://www.strengthlog.com/dumbbell-lunge/"
+ ],
+ "sit-ups": [
+  "https://www.strengthlog.com/sit-up/"
+ ],
+ "lying-leg-raises": [
+  "https://www.strengthlog.com/lying-leg-raise/",
+  "https://www.strengthlog.com/ab-exercises/"
+ ],
+ "barbell-bench-press": [
+  "https://www.strengthlog.com/bench-press/"
+ ],
+ "barbell-incline-bench-press": [
+  "https://www.strengthlog.com/incline-bench-press/",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC7579505"
+ ],
+ "pec-deck": [
+  "https://www.strengthlog.com/machine-chest-fly/"
+ ],
+ "dumbbell-flyes": [
+  "https://www.strengthlog.com/dumbbell-chest-fly/"
+ ],
+ "dumbbell-shrugs": [
+  "https://www.strengthlog.com/dumbbell-shrug/",
+  "https://strengthlog.com/back-exercises"
+ ],
+ "lat-pulldowns": [
+  "https://www.nasm.org/resource-center/blog/training/the-biomechanics-of-the-lat-pulldown-muscles-grip-and-form",
+  "https://www.strengthlog.com/lat-pulldown-with-pronated-grip/",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC12452428/"
+ ],
+ "pull-ups": [
+  "https://www.strengthlog.com/pull-up/",
+  "https://strengthlog.com/back-exercises"
+ ],
+ "lat-prayers": [
+  "https://us.humankinetics.com/blogs/excerpt/lat-prayer-exercise",
+  "https://mennohenselmans.com/lat-prayers/"
+ ],
+ "barbell-bent-over-rows": [
+  "https://www.strengthlog.com/barbell-row/",
+  "https://strengthlog.com/back-exercises"
+ ],
+ "chest-supported-dumbbell-rows": [
+  "https://www.strengthlog.com/dumbbell-row/",
+  "https://www.strengthlog.com/seal-row/",
+  "https://strengthlog.com/back-exercises"
+ ],
+ "leg-extensions": [
+  "https://www.strengthlog.com/leg-extension/",
+  "https://www.strengthlog.com/squat-vs-leg-extension/"
+ ],
+ "behind-the-back-cable-curls": [
+  "https://barbend.com/bayesian-curl/",
+  "https://mennohenselmans.com/bayesian-curls/"
+ ],
+ "smith-machine-squats": [
+  "https://www.strengthlog.com/smith-machine-squat/"
+ ],
+ "cable-lateral-raises": [
+  "https://www.strengthlog.com/cable-lateral-raise/"
+ ],
+ "barbell-upright-rows": [
+  "https://www.strengthlog.com/barbell-upright-row/",
+  "https://digitalcommons.memphis.edu/facpubs/9848"
+ ],
+ "dumbbell-bench-press": [
+  "https://www.strengthlog.com/dumbbell-chest-press/"
+ ],
+ "incline-dumbbell-press": [
+  "https://www.strengthlog.com/dumbbell-incline-press/",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC7579505"
+ ],
+ "barbell-decline-bench-press": [
+  "https://www.strengthlog.com/decline-bench-press/"
+ ],
+ "cable-crossovers": [
+  "https://www.strengthlog.com/standing-cable-chest-fly/"
+ ],
+ "push-ups": [
+  "https://www.strengthlog.com/push-up/"
+ ],
+ "machine-chest-press": [
+  "https://www.strengthlog.com/machine-chest-press/"
+ ],
+ "chin-ups": [
+  "https://www.strengthlog.com/chin-up/",
+  "https://www.nasm.org/resource-center/blog/training/the-biomechanics-of-the-lat-pulldown-muscles-grip-and-form"
+ ],
+ "straight-arm-pulldowns": [
+  "https://www.strengthlog.com/straight-arm-lat-pulldown/",
+  "https://strengthlog.com/back-exercises"
+ ],
+ "seated-cable-rows": [
+  "https://www.strengthlog.com/cable-close-grip-seated-row/",
+  "https://strengthlog.com/back-exercises"
+ ],
+ "single-arm-dumbbell-rows": [
+  "https://www.strengthlog.com/dumbbell-row/",
+  "https://strengthlog.com/back-exercises"
+ ],
+ "t-bar-rows": [
+  "https://www.strengthlog.com/t-bar-row/",
+  "https://strengthlog.com/back-exercises"
+ ],
+ "barbell-deadlift": [
+  "https://www.strengthlog.com/deadlift/"
+ ],
+ "barbell-overhead-press": [
+  "https://www.strengthlog.com/overhead-press/"
+ ],
+ "arnold-press": [
+  "https://www.strengthlog.com/arnold-press/"
+ ],
+ "dumbbell-front-raises": [
+  "https://www.strengthlog.com/dumbbell-front-raise/"
+ ],
+ "dumbbell-rear-delt-flyes": [
+  "https://www.strengthlog.com/reverse-dumbbell-flyes/",
+  "https://www.strengthlog.com/reverse-dumbbell-flyes-on-incline-bench/"
+ ],
+ "hammer-curls": [
+  "https://www.strengthlog.com/hammer-curl/",
+  "https://www.strengthlog.com/how-to-build-big-biceps/"
+ ],
+ "cable-curls": [
+  "https://www.strengthlog.com/cable-curl-with-bar/"
+ ],
+ "concentration-curls": [
+  "https://www.strengthlog.com/concentration-curl/",
+  "https://exrx.net/WeightExercises/Brachialis/DBConcentrationCurl"
+ ],
+ "dips": [
+  "https://www.strengthlog.com/bar-dip/"
+ ],
+ "close-grip-bench-press": [
+  "https://www.strengthlog.com/close-grip-bench-press/",
+  "https://www.strengthlog.com/how-to-build-big-triceps/"
+ ],
+ "dumbbell-tricep-kickbacks": [
+  "https://acefitness.org/exerciselibrary/55/dumbbell-triceps-kickback",
+  "https://barbend.com/how-to-do-triceps-kickback/"
+ ],
+ "barbell-front-squats": [
+  "https://www.strengthlog.com/front-squat/"
+ ],
+ "dumbbell-bulgarian-split-squats": [
+  "https://www.strengthlog.com/bulgarian-split-squat/"
+ ],
+ "goblet-squats": [
+  "https://www.strengthlog.com/goblet-squat/"
+ ],
+ "wall-sit": [
+  "https://www.nasm.org/resource-center/blog/training/wall-sits"
+ ],
+ "barbell-romanian-deadlift": [
+  "https://www.strengthlog.com/romanian-deadlift/"
+ ],
+ "seated-leg-curls": [
+  "https://www.strengthlog.com/seated-leg-curl/",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC7969179"
+ ],
+ "good-mornings": [
+  "https://www.strengthlog.com/good-morning/",
+  "https://www.nasm.org/resource-center/exercise-library/good-mornings"
+ ],
+ "glute-bridges": [
+  "https://www.strengthlog.com/glute-bridge/"
+ ],
+ "cable-glute-kickbacks": [
+  "https://www.strengthlog.com/cable-glute-kickback/"
+ ],
+ "machine-hip-abductions": [
+  "https://www.strengthlog.com/hip-abduction-machine/",
+  "https://www.researchsquare.com/article/rs-8523653/latest"
+ ],
+ "seated-calf-raises": [
+  "https://www.strengthlog.com/seated-calf-raise/",
+  "https://www.frontiersin.org/articles/10.3389/fphys.2023.1272106/full"
+ ],
+ "plank": [
+  "https://www.strengthlog.com/plank/"
+ ],
+ "side-plank": [
+  "https://www.strengthlog.com/side-plank/",
+  "https://www.pubmed.gov/18560185/"
+ ],
+ "crunches": [
+  "https://www.strengthlog.com/crunch/"
+ ],
+ "cable-crunches": [
+  "https://www.strengthlog.com/cable-crunch/",
+  "https://www.strengthlog.com/ab-exercises/"
+ ],
+ "russian-twists": [
+  "https://www.strengthlog.com/core-twist/"
+ ],
+ "hanging-leg-raises": [
+  "https://www.strengthlog.com/hanging-leg-raise/",
+  "https://www.strengthlog.com/ab-exercises/"
+ ],
+ "ab-wheel-rollouts": [
+  "https://www.strengthlog.com/kneeling-ab-wheel-roll-out/",
+  "https://www.strengthlog.com/ab-exercises/"
+ ],
+ "decline-dumbbell-press": [
+  "https://www.strengthlog.com/dumbbell-decline-chest-press/"
+ ],
+ "smith-machine-bench-press": [
+  "https://www.strengthlog.com/smith-machine-bench-press/"
+ ],
+ "smith-machine-incline-press": [
+  "https://www.strengthlog.com/smith-machine-incline-bench-press/",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC7579505"
+ ],
+ "incline-machine-press": [
+  "https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-incline-press",
+  "https://www.strengthlog.com/upper-chest-exercises/"
+ ],
+ "incline-dumbbell-flyes": [
+  "https://www.strengthlog.com/dumbbell-chest-fly/",
+  "https://www.strengthlog.com/upper-chest-exercises/"
+ ],
+ "low-to-high-cable-flyes": [
+  "https://www.strengthlog.com/standing-cable-chest-fly/"
+ ],
+ "incline-push-ups": [
+  "https://www.strengthlog.com/incline-push-up/",
+  "https://www.strengthlog.com/lower-chest-exercises/"
+ ],
+ "decline-push-ups": [
+  "https://www.strengthlog.com/push-up/",
+  "https://www.strengthlog.com/upper-chest-exercises/"
+ ],
+ "chest-dips": [
+  "https://www.strengthlog.com/bar-dip/",
+  "https://www.strengthlog.com/lower-chest-exercises/"
+ ],
+ "seated-barbell-shoulder-press": [
+  "https://www.strengthlog.com/seated-barbell-overhead-press/"
+ ],
+ "machine-shoulder-press": [
+  "https://www.strengthlog.com/machine-shoulder-press/"
+ ],
+ "smith-machine-shoulder-press": [
+  "https://www.strengthlog.com/seated-smith-machine-shoulder-press/"
+ ],
+ "barbell-push-press": [
+  "https://www.strengthlog.com/push-press/"
+ ],
+ "landmine-press": [
+  "https://www.strengthlog.com/landmine-press/",
+  "https://www.strengthlog.com/one-arm-landmine-press/"
+ ],
+ "pike-push-ups": [
+  "https://www.nasm.org/exercise-library/pike-push-up"
+ ],
+ "machine-lateral-raises": [
+  "https://www.strengthlog.com/machine-lateral-raise/"
+ ],
+ "cable-front-raises": [
+  "https://www.strengthlog.com/cable-front-raise/"
+ ],
+ "plate-front-raises": [
+  "https://www.strengthlog.com/plate-front-raise/"
+ ],
+ "reverse-pec-deck": [
+  "https://www.strengthlog.com/reverse-machine-fly/"
+ ],
+ "cable-rear-delt-flyes": [
+  "https://www.strengthlog.com/reverse-cable-fly/"
+ ],
+ "band-pull-aparts": [
+  "https://www.strengthlog.com/band-pull-apart/"
+ ],
+ "dumbbell-upright-rows": [
+  "https://www.strengthlog.com/barbell-upright-row/",
+  "https://digitalcommons.memphis.edu/facpubs/9848"
+ ],
+ "cable-upright-rows": [
+  "https://www.strengthlog.com/barbell-upright-row/",
+  "https://digitalcommons.memphis.edu/facpubs/9848"
+ ],
+ "ez-bar-curls": [
+  "https://www.strengthlog.com/ez-curl/",
+  "https://peerj.com/articles/5165/"
+ ],
+ "dumbbell-preacher-curls": [
+  "https://www.strengthlog.com/dumbbell-preacher-curl/",
+  "https://exrx.net/WeightExercises/Brachialis/DBPreacherCurl"
+ ],
+ "machine-preacher-curls": [
+  "https://www.strengthlog.com/machine-bicep-curl/"
+ ],
+ "dumbbell-spider-curls": [
+  "https://www.strengthlog.com/spider-curl/",
+  "https://www.strengthlog.com/different-types-of-dumbbell-curls/"
+ ],
+ "dumbbell-zottman-curls": [
+  "https://www.strengthlog.com/different-types-of-dumbbell-curls/",
+  "https://www.garagegymreviews.com/zottman-curl"
+ ],
+ "cable-hammer-curls": [
+  "https://www.strengthlog.com/cable-curl-with-rope/",
+  "https://www.strengthlog.com/how-to-build-big-biceps/"
+ ],
+ "barbell-reverse-curls": [
+  "https://www.strengthlog.com/forearm-exercises/",
+  "https://www.strengthlog.com/how-to-build-big-biceps/"
+ ],
+ "dumbbell-wrist-curls": [
+  "https://www.strengthlog.com/dumbbell-wrist-curl/",
+  "https://www.strengthlog.com/forearm-exercises/"
+ ],
+ "dumbbell-reverse-wrist-curls": [
+  "https://www.strengthlog.com/dumbbell-wrist-extension/",
+  "https://www.strengthlog.com/forearm-exercises/"
+ ],
+ "straight-bar-pushdowns": [
+  "https://www.strengthlog.com/tricep-pushdown-with-bar/",
+  "https://www.strengthlog.com/how-to-build-big-triceps/"
+ ],
+ "cable-overhead-tricep-extensions": [
+  "https://www.strengthlog.com/overhead-cable-triceps-extension/",
+  "https://informahealthcare.com/doi/full/10.1080/17461391.2022.2100279"
+ ],
+ "ez-bar-overhead-tricep-extensions": [
+  "https://www.strengthlog.com/barbell-standing-triceps-extension/",
+  "https://informahealthcare.com/doi/full/10.1080/17461391.2022.2100279"
+ ],
+ "dumbbell-skull-crushers": [
+  "https://www.strengthlog.com/dumbbell-lying-triceps-extension/",
+  "https://www.strengthlog.com/how-to-build-big-triceps/"
+ ],
+ "cable-tricep-kickbacks": [
+  "https://acefitness.org/exerciselibrary/55/dumbbell-triceps-kickback"
+ ],
+ "bench-dips": [
+  "https://www.strengthlog.com/bench-dip/"
+ ],
+ "assisted-dips": [
+  "https://www.strengthlog.com/bar-dip/",
+  "https://workoutlabs.com/exercise-guide/assisted-machine-seated-tricep-dips"
+ ],
+ "diamond-push-ups": [
+  "https://www.strengthlog.com/close-grip-push-up/",
+  "https://www.strengthlog.com/tricep-exercises/"
+ ],
+ "close-grip-lat-pulldowns": [
+  "https://www.nasm.org/resource-center/blog/training/the-biomechanics-of-the-lat-pulldown-muscles-grip-and-form",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC12452428/"
+ ],
+ "single-arm-lat-pulldowns": [
+  "https://www.nasm.org/resource-center/blog/training/the-biomechanics-of-the-lat-pulldown-muscles-grip-and-form",
+  "https://www.strengthlog.com/lat-pulldown-with-pronated-grip/"
+ ],
+ "assisted-pull-ups": [
+  "https://www.strengthlog.com/pull-up/",
+  "https://strengthlog.com/back-exercises"
+ ],
+ "neutral-grip-pull-ups": [
+  "https://www.nasm.org/resource-center/blog/training/the-biomechanics-of-the-lat-pulldown-muscles-grip-and-form",
+  "https://www.strengthlog.com/pull-up/"
+ ],
+ "dumbbell-pullovers": [
+  "https://www.strengthlog.com/dumbbell-pullover/",
+  "https://strengthlog.com/back-exercises"
+ ],
+ "barbell-rack-pulls": [
+  "https://www.strengthlog.com/rack-pull/",
+  "https://weighttraining.guide/exercises/barbell-rack-pull"
+ ],
+ "dumbbell-bent-over-rows": [
+  "https://www.strengthlog.com/barbell-row/",
+  "https://www.strengthlog.com/dumbbell-row/"
+ ],
+ "barbell-pendlay-rows": [
+  "https://www.strengthlog.com/pendlay-row/",
+  "https://strengthlog.com/back-exercises"
+ ],
+ "barbell-seal-rows": [
+  "https://www.strengthlog.com/seal-row/",
+  "https://strengthlog.com/back-exercises"
+ ],
+ "machine-rows": [
+  "https://www.strengthlog.com/seated-machine-row/",
+  "https://strengthlog.com/back-exercises"
+ ],
+ "single-arm-cable-rows": [
+  "https://www.strengthlog.com/cable-close-grip-seated-row/",
+  "https://www.strengthlog.com/dumbbell-row/"
+ ],
+ "inverted-rows": [
+  "https://www.strengthlog.com/inverted-row/"
+ ],
+ "barbell-shrugs": [
+  "https://www.strengthlog.com/barbell-shrug/",
+  "https://strengthlog.com/back-exercises"
+ ],
+ "dumbbell-farmers-carry": [
+  "https://www.strengthlog.com/farmers-walk/"
+ ],
+ "trap-bar-deadlift": [
+  "https://www.strengthlog.com/trap-bar-deadlift-with-low-handles/"
+ ],
+ "barbell-lunges": [
+  "https://www.strengthlog.com/barbell-lunge/"
+ ],
+ "dumbbell-walking-lunges": [
+  "https://www.strengthlog.com/dumbbell-walking-lunge/"
+ ],
+ "dumbbell-reverse-lunges": [
+  "https://www.strengthlog.com/reverse-dumbbell-lunge/",
+  "https://www.strengthlog.com/lunge/"
+ ],
+ "dumbbell-split-squats": [
+  "https://www.strengthlog.com/lunge/",
+  "https://www.strengthlog.com/bulgarian-split-squat/"
+ ],
+ "dumbbell-step-ups": [
+  "https://www.strengthlog.com/step-up/"
+ ],
+ "dumbbell-squats": [
+  "https://www.strengthlog.com/dumbbell-squat/"
+ ],
+ "bodyweight-squats": [
+  "https://www.strengthlog.com/air-squat/"
+ ],
+ "barbell-box-squats": [
+  "https://www.strengthlog.com/box-squat/"
+ ],
+ "dumbbell-romanian-deadlift": [
+  "https://www.strengthlog.com/dumbbell-romanian-deadlift/"
+ ],
+ "dumbbell-single-leg-romanian-deadlift": [
+  "https://www.strengthlog.com/single-leg-romanian-deadlift/",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC10716453/"
+ ],
+ "standing-leg-curls": [
+  "https://www.strengthlog.com/standing-leg-curl/"
+ ],
+ "nordic-hamstring-curls": [
+  "https://www.strengthlog.com/nordic-hamstring-eccentric/"
+ ],
+ "barbell-sumo-deadlift": [
+  "https://www.strengthlog.com/sumo-deadlift/"
+ ],
+ "machine-hip-thrusts": [
+  "https://www.strengthlog.com/hip-thrust-machine/"
+ ],
+ "single-leg-hip-thrusts": [
+  "https://www.strengthlog.com/one-legged-hip-thrust/"
+ ],
+ "barbell-glute-bridges": [
+  "https://www.strengthlog.com/glute-bridge/"
+ ],
+ "cable-pull-throughs": [
+  "https://www.strengthlog.com/cable-pull-through/"
+ ],
+ "kettlebell-swings": [
+  "https://www.strengthlog.com/kettlebell-swing/"
+ ],
+ "back-extensions": [
+  "https://www.strengthlog.com/back-extension/",
+  "https://exrx.net/WeightExercises/ErectorSpinae/Wt45Hyperextension"
+ ],
+ "machine-hip-adductions": [
+  "https://www.strengthlog.com/hip-adduction-machine/"
+ ],
+ "cable-hip-abductions": [
+  "https://www.strengthlog.com/cable-machine-hip-abduction/"
+ ],
+ "leg-press-calf-raises": [
+  "https://www.strengthlog.com/calf-raise-in-leg-press/"
+ ],
+ "single-leg-calf-raises": [
+  "https://www.strengthlog.com/standing-calf-raise/"
+ ],
+ "smith-machine-calf-raises": [
+  "https://www.strengthlog.com/standing-calf-raise/"
+ ],
+ "hanging-knee-raises": [
+  "https://www.strengthlog.com/hanging-knee-raise/"
+ ],
+ "captains-chair-knee-raises": [
+  "https://www.strengthlog.com/captains-chair-knee-raise/",
+  "https://www.acefitness.org/getfit/studies/BestWorstAbExercises.pdf"
+ ],
+ "toes-to-bar": [
+  "https://barbend.com/toes-to-bar/"
+ ],
+ "decline-sit-ups": [
+  "https://www.strengthlog.com/sit-up/"
+ ],
+ "v-ups": [
+  "https://www.strengthlog.com/jackknife-sit-up/"
+ ],
+ "bicycle-crunches": [
+  "https://www.strengthlog.com/bicycle-crunch/",
+  "https://www.acefitness.org/getfit/studies/BestWorstAbExercises.pdf"
+ ],
+ "reverse-crunches": [
+  "https://barbend.com/reverse-crunch/",
+  "https://www.acefitness.org/getfit/studies/BestWorstAbExercises.pdf"
+ ],
+ "machine-crunches": [
+  "https://www.strengthlog.com/machine-crunch/"
+ ],
+ "dead-bugs": [
+  "https://www.strengthlog.com/dead-bugs/"
+ ],
+ "bird-dogs": [
+  "https://www.acefitness.org/resources/everyone/exercise-library/14/bird-dog/",
+  "https://www.pubmed.gov/18560185/"
+ ],
+ "hollow-body-hold": [
+  "https://www.strengthlog.com/hollow-hold/"
+ ],
+ "mountain-climbers": [
+  "https://www.strengthlog.com/mountain-climbers/"
+ ],
+ "cable-pallof-press": [
+  "https://www.strengthlog.com/pallof-press/"
+ ],
+ "cable-woodchoppers": [
+  "https://www.strengthlog.com/cable-machine-wood-chop-high-to-low/"
+ ],
+ "dumbbell-side-bends": [
+  "https://www.strengthlog.com/dumbbell-side-bend/",
+  "https://fitnessvolt.com/cable-side-bend/"
+ ],
+ "weighted-pull-ups": [
+  "https://www.strengthlog.com/pull-up/"
+ ],
+ "weighted-chin-ups": [
+  "https://www.strengthlog.com/chin-up/"
+ ],
+ "weighted-dips": [
+  "https://www.strengthlog.com/bar-dip/",
+  "https://www.strengthlog.com/how-to-build-big-triceps/"
+ ],
+ "weighted-push-ups": [
+  "https://www.strengthlog.com/push-up/"
+ ],
+ "weighted-plank": [
+  "https://www.strengthlog.com/weighted-plank/",
+  "https://www.strengthlog.com/plank/"
+ ],
+ "weighted-sit-ups": [
+  "https://www.strengthlog.com/sit-up/"
+ ],
+ "weighted-crunches": [
+  "https://www.strengthlog.com/crunch/"
+ ],
+ "weighted-decline-sit-ups": [
+  "https://www.strengthlog.com/sit-up/"
+ ],
+ "weighted-hanging-leg-raises": [
+  "https://www.strengthlog.com/hanging-leg-raise/"
+ ],
+ "weighted-back-extensions": [
+  "https://exrx.net/WeightExercises/ErectorSpinae/Wt45Hyperextension",
+  "https://www.strengthlog.com/back-extension/"
+ ],
+ "barbell-floor-press": [
+  "https://www.strengthlog.com/floor-press/"
+ ],
+ "plate-svend-press": [
+  "https://barbend.com/svend-press/"
+ ],
+ "dumbbell-y-raises": [
+  "https://bearworks.missouristate.edu/articles-chhs/1184",
+  "https://www.exercise.com/exercises/incline-y-raise/"
+ ],
+ "dumbbell-lu-raises": [
+  "https://www.boxrox.com/is-the-lu-raise-the-perfect-upper-body-exercise-for-jacked-shoulders/"
+ ],
+ "dumbbell-cross-body-hammer-curls": [
+  "https://www.strengthlog.com/hammer-curl/",
+  "https://www.strengthlog.com/how-to-build-big-biceps/"
+ ],
+ "barbell-drag-curls": [
+  "https://www.strengthlog.com/drag-curl/"
+ ],
+ "barbell-jm-press": [
+  "https://elitefts.com/blogs/training/how-to-perform-the-jm-press-a-step-by-step-guide-from-the-inventor"
+ ],
+ "single-arm-cable-pushdowns": [
+  "https://www.strengthlog.com/tricep-pushdown-with-bar/"
+ ],
+ "machine-pullovers": [
+  "https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-pullover",
+  "https://www.strengthlog.com/dumbbell-pullover/"
+ ],
+ "machine-lat-pulldowns": [
+  "https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-front-lat-pulldown",
+  "https://www.nasm.org/resource-center/blog/training/the-biomechanics-of-the-lat-pulldown-muscles-grip-and-form"
+ ],
+ "landmine-meadows-rows": [
+  "https://www.muscleandstrength.com/exercises/meadows-row"
+ ],
+ "machine-high-rows": [
+  "https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-high-row"
+ ],
+ "smith-machine-shrugs": [
+  "https://www.muscleandstrength.com/exercises/smith-machine-shrug.html",
+  "https://www.strengthlog.com/barbell-shrug/"
+ ],
+ "cable-shrugs": [
+  "https://www.strengthlog.com/barbell-shrug/"
+ ],
+ "pendulum-squats": [
+  "https://www.strengthlog.com/pendulum-squat/"
+ ],
+ "belt-squats": [
+  "https://www.strengthlog.com/belt-squats/"
+ ],
+ "sissy-squats": [
+  "https://barbend.com/sissy-squat/",
+  "https://www.strongerbyscience.com/leg-extension-muscle-growth/"
+ ],
+ "glute-ham-raises": [
+  "https://www.strengthlog.com/glute-ham-raise/"
+ ],
+ "smith-machine-hip-thrusts": [
+  "https://www.strengthlog.com/smith-machine-hip-thrust/"
+ ],
+ "dumbbell-curtsy-lunges": [
+  "https://www.strengthlog.com/curtsy-lunge/"
+ ],
+ "donkey-calf-raises": [
+  "https://www.strengthlog.com/donkey-calf-raises/"
+ ],
+ "dragon-flags": [
+  "https://www.strengthlog.com/dragon-flag/"
+ ],
+ "l-sit": [
+  "https://www.strengthlog.com/l-sit/"
+ ],
+ "copenhagen-plank": [
+  "https://www.strengthlog.com/copenhagen-plank/",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC8486394"
+ ],
+ "cable-behind-the-back-lateral-raises": [
+  "https://fitbod.me/exercises/behind-the-back-cable-lateral-raise",
+  "https://www.strengthlog.com/cable-lateral-raise/"
+ ],
+ "cable-y-raises": [
+  "https://www.healthline.com/health/fitness-exercise/lower-trap-exercises"
+ ],
+ "cable-cross-body-tricep-extensions": [
+  "https://www.strengthlog.com/crossbody-cable-triceps-extension/"
+ ],
+ "cable-v-bar-pushdowns": [
+  "https://www.strengthlog.com/tricep-pushdown-with-bar/",
+  "https://www.strengthlog.com/how-to-build-big-triceps/"
+ ],
+ "cable-preacher-curls": [
+  "https://www.strengthlog.com/barbell-preacher-curl/",
+  "https://www.strengthlog.com/how-to-build-big-biceps/"
+ ],
+ "chest-supported-t-bar-rows": [
+  "https://www.strengthlog.com/t-bar-row/",
+  "https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/iso-lateral-t-bar-row"
+ ],
+ "machine-iso-lateral-rows": [
+  "https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-row",
+  "https://www.strengthlog.com/seated-machine-row/"
+ ],
+ "machine-horizontal-leg-press": [
+  "https://www.strengthlog.com/leg-press/",
+  "https://www.nasm.org/resource-center/exercise-library/leg-press"
+ ],
+ "smith-machine-romanian-deadlift": [
+  "https://www.strengthlog.com/smith-machine-romanian-deadlift/"
+ ],
+ "machine-reverse-hack-squats": [
+  "https://fitnessvolt.com/reverse-hack-squat/"
+ ],
+ "cable-external-rotations": [
+  "https://www.strengthlog.com/cable-external-shoulder-rotation/"
+ ],
+ "plate-loaded-chest-press": [
+  "https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-bench-press",
+  "https://www.strengthlog.com/machine-chest-press/"
+ ],
+ "plate-loaded-incline-press": [
+  "https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-incline-press",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC7579505"
+ ],
+ "plate-loaded-decline-press": [
+  "https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-decline-chest-press",
+  "https://www.strengthlog.com/decline-bench-press/"
+ ],
+ "cable-chest-press": [
+  "https://www.strengthlog.com/cable-chest-press/",
+  "https://fitnessvolt.com/24570/standing-cable-chest-press/"
+ ],
+ "smith-machine-decline-press": [
+  "https://www.strengthlog.com/decline-bench-press/",
+  "https://www.strengthlog.com/smith-machine-bench-press/",
+  "https://www.bodybuilding.com/exercises/decline-smith-press"
+ ],
+ "plate-loaded-shoulder-press": [
+  "https://lifefitness.com/en-us/catalog/strength-training/plate-loaded/life-fitness-shoulder-press",
+  "https://www.strengthlog.com/machine-shoulder-press/"
+ ],
+ "machine-rear-delt-rows": [
+  "https://exrx.net/WeightExercises/DeltoidPosterior/LVRearDeltRow"
+ ],
+ "plate-loaded-low-rows": [
+  "https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-low-row",
+  "https://www.strengthlog.com/seated-machine-row/"
+ ],
+ "machine-shrugs": [
+  "https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-seated-standing-shrug",
+  "https://www.muscleandstrength.com/exercises/machine-shrug",
+  "https://www.strengthlog.com/barbell-shrug/"
+ ],
+ "smith-machine-bent-over-rows": [
+  "https://repfitness.com/blogs/training/smith-machine-row",
+  "https://www.strengthlog.com/barbell-row/"
+ ],
+ "reverse-grip-lat-pulldowns": [
+  "https://www.strengthlog.com/lat-pulldown-with-supinated-grip/",
+  "https://www.nasm.org/resource-center/blog/training/the-biomechanics-of-the-lat-pulldown-muscles-grip-and-form",
+  "https://pmc.ncbi.nlm.nih.gov/articles/PMC12452428/"
+ ],
+ "plate-loaded-preacher-curls": [
+  "https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-seated-biceps",
+  "https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/life-fitness-biceps-curl",
+  "https://www.strengthlog.com/machine-bicep-curl/"
+ ],
+ "machine-tricep-extensions": [
+  "https://www.lifefitness.com/en-us/catalog/cybex/cybex-products/cybex-ion-series-triceps-extension",
+  "https://shop.lifefitness.com/products/hammer-strength-select-triceps-extension"
+ ],
+ "machine-dips": [
+  "https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-seated-dip",
+  "https://weighttraining.guide/exercises/machine-triceps-dip",
+  "https://www.jefit.com/exercises/220/machine-seated-tricep-dip"
+ ],
+ "plate-loaded-dips": [
+  "https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-seated-dip",
+  "https://shop.lifefitness.com/products/hammer-strength-plate-loaded-seated-dip"
+ ],
+ "wrist-roller": [
+  "https://www.strengthlog.com/wrist-roller/",
+  "https://fitnessvolt.com/wrist-roller-exercise/"
+ ],
+ "machine-v-squats": [
+  "https://www.inspireusafoundation.org/v-squat",
+  "https://exercise.com/exercises/hammer-strength-v-squat",
+  "https://www.strengthlog.com/hack-squat-machine/"
+ ],
+ "single-leg-leg-extensions": [
+  "https://www.strengthlog.com/one-legged-leg-extension/"
+ ],
+ "single-leg-lying-leg-curls": [
+  "https://www.strengthlog.com/one-legged-lying-leg-curl/",
+  "https://www.strengthlog.com/lying-leg-curl/"
+ ],
+ "kneeling-leg-curls": [
+  "https://lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-kneeling-leg-curl",
+  "https://www.strengthlog.com/lying-leg-curl/"
+ ],
+ "machine-standing-calf-raises": [
+  "https://www.strengthlog.com/standing-calf-raise/",
+  "https://www.frontiersin.org/articles/10.3389/fphys.2023.1272106/full"
+ ],
+ "hack-squat-calf-raises": [
+  "https://www.ritfitsports.com/blogs/article/how-to-do-standing-calf-raises-on-leg-press-hack-squat-machine",
+  "https://www.strengthlog.com/standing-calf-raise/"
+ ],
+ "single-leg-leg-press": [
+  "https://www.nasm.org/resource-center/exercise-library/single-leg-press",
+  "https://www.strengthlog.com/leg-press/"
+ ],
+ "plate-loaded-hip-thrusts": [
+  "https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/hammer-strength-plate-loaded-glute-drive",
+  "https://www.strengthlog.com/hip-thrust-machine/"
+ ],
+ "machine-glute-kickbacks": [
+  "https://www.strengthlog.com/machine-glute-kickbacks/",
+  "https://www.strengthlog.com/standing-glute-kickback-in-machine/"
+ ],
+ "machine-standing-hip-abductions": [
+  "https://www.lifefitness.com/en-us/catalog/strength-training/selectorized/insignia-series-sit-stand-hip-abductor",
+  "https://www.strengthlog.com/cable-machine-hip-abduction/",
+  "https://www.puregym.com/exercises/legs/inner-outer-thigh/standing-hip-abduction/"
+ ],
+ "cable-hip-adductions": [
+  "https://www.strengthlog.com/cable-machine-hip-adduction/"
+ ],
+ "machine-reverse-hyperextensions": [
+  "https://exrx.net/WeightExercises/GluteusMaximus/LVReverseHyperextension",
+  "https://www.strengthlog.com/reverse-hyperextension"
+ ],
+ "machine-back-extensions": [
+  "https://exrx.net/WeightExercises/ErectorSpinae/LVBackExtensionN"
+ ],
+ "machine-torso-rotations": [
+  "https://motra.com/exercises/machineTorsoRotation"
+ ],
+ "roman-chair-side-bends": [
+  "https://workoutlabs.com/exercise-guide/roman-chair-hyperextension-bench-side-bends/",
+  "https://fitnessvolt.com/cable-side-bend/"
+ ],
+ "cable-side-bends": [
+  "https://fitnessvolt.com/cable-side-bend/",
+  "https://www.strengthlog.com/dumbbell-side-bend/"
+ ],
+ "cable-horizontal-woodchoppers": [
+  "https://www.strengthlog.com/horizontal-wood-chop-with-cable/"
+ ],
+ "landmine-rotations": [
+  "https://www.strengthlog.com/landmine-rotation/"
+ ],
+ "ghd-sit-ups": [
+  "https://crossfit.com/essentials/training-the-glute-ham-developer-sit-up",
+  "https://www.roguefitness.com/theindex/movement/movement-demo-ghd-sit-ups"
+ ]
+}

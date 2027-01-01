@@ -36,7 +36,9 @@ internal object ExerciseLibrary {
     /**
      * Adds the library's exercises the database hasn't been given yet, with the next free ids.
      * An exercise people made with the same name becomes Kitae's (it gets the key, and so the
-     * animation) instead of being added twice.
+     * animation) instead of being added twice. If people gave one of Kitae's other exercises
+     * that name, the new one comes as "Name (2)", so no two exercises share a name. Then gives
+     * Kitae's exercises their new names and corrected details ([rename], [correct]).
      */
     fun sync(connection: SQLiteConnection, library: List<Seed.Exercise>) {
         val given = connection.texts("SELECT `key` FROM `exercise_library`").toSet()
@@ -51,17 +53,21 @@ internal object ExerciseLibrary {
                 }
                 when {
                     sameName == null -> exercise.insert(connection)
-                    // Someone's own exercise becomes Kitae's; one of Kitae's own keeps its key.
+                    // Someone's own exercise becomes Kitae's.
                     !sameName.hasKey -> connection.execute(
                         "UPDATE `exercises` SET `libraryKey` = ? WHERE `id` = ?",
                         exercise.key,
                         sameName.id,
                     )
+                    // One of Kitae's own that people renamed to this name keeps its key and their
+                    // name, and this one still comes, with a number after its name.
+                    else -> exercise.insert(connection, freeName(connection, exercise.name))
                 }
             }
             connection.execute("INSERT OR IGNORE INTO `exercise_library` (`key`) VALUES (?)", exercise.key)
         }
         rename(connection, library)
+        correct(connection, library)
     }
 
     /**
@@ -90,6 +96,43 @@ internal object ExerciseLibrary {
             }
         }
     }
+
+    /**
+     * Gives Kitae's exercises their corrected muscle group and instructions, as [rename] does
+     * their names: only where the exercise still has a former one, so what people changed
+     * themselves stays theirs. The former ones are in `Seed.json` beside each exercise
+     * ([Seed.Exercise.formerTargets], [Seed.Exercise.formerInstructions]): up to 1.0 (7) and
+     * Android 0.9.4, Deadlift was under UpperBack and Lunges under Glutes, and every exercise's
+     * instructions were rewritten after that. Whether an exercise uses weight or is held is never
+     * corrected this way, as that would change how the sets already done with it read.
+     */
+    internal fun correct(connection: SQLiteConnection, library: List<Seed.Exercise>) {
+        for (exercise in library) {
+            for (former in exercise.formerTargets) {
+                connection.execute(
+                    "UPDATE `exercises` SET `target` = ? WHERE `libraryKey` = ? AND `target` = ?",
+                    exercise.target,
+                    exercise.key,
+                    former,
+                )
+            }
+            val steps = exercise.instructions ?: continue
+            for (former in exercise.formerInstructions) {
+                connection.execute(
+                    "UPDATE `exercises` SET `instructions` = ? WHERE `libraryKey` = ? AND `instructions` = ?",
+                    steps,
+                    exercise.key,
+                    former,
+                )
+            }
+        }
+    }
+
+    /** [name] followed by the first number from 2 that makes a name no exercise has, like "Name (2)". */
+    private fun freeName(connection: SQLiteConnection, name: String): String =
+        generateSequence(2) { it + 1 }
+            .map { "$name ($it)" }
+            .first { !connection.hasRow("SELECT 1 FROM `exercises` WHERE `name` = ? COLLATE NOCASE", it) }
 
     private class SameName(val id: Long, val hasKey: Boolean)
 }

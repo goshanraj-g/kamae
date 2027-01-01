@@ -151,6 +151,34 @@ class WorkoutsTest : DatabaseFileTest() {
     }
 
     @Test
+    fun anAddedExerciseCopiesAllOfLastTimesSets() = runBlocking {
+        // Face Pulls in Pull A: a warm-up and a working set done, the third set not.
+        val pull = start(pullA)
+        val facePulls = exercises(pull, pullA).first { it.exercise.name == "Face Pulls" }
+        val (warmup, working) = facePulls.sets
+        workouts.update(warmup.id, SetDraft(reps = 15, weightKg = 7.5, type = SetType.Warmup))
+        workouts.update(working.id, SetDraft(reps = 12, weightKg = 15.0, restSeconds = 60))
+        workouts.setDone(warmup.id, true)
+        workouts.setDone(working.id, true)
+        workouts.finish(pull, FinishMode.Discard, addNewSets = false, now = NOW)
+
+        // Added to Push A, it starts with both, not done, rather than one set.
+        val push = start(pushA)
+        assertEquals(2, workouts.addExercise(push, facePulls.exercise.id, pushA.day.id, defaultWeightKg = 20.0).size)
+        val added = exercises(push, pushA).last()
+        assertEquals(facePulls.exercise.id, added.exercise.id)
+        assertEquals(listOf(SetType.Warmup, SetType.Standard), added.sets.map { it.setType })
+        assertEquals(listOf(15 to 7.5, 12 to 15.0), added.sets.map { it.reps to it.weightKg })
+        assertEquals(listOf(null, 60), added.sets.map { it.restSeconds })
+        assertTrue(added.sets.all { it.isAdded && !it.isDone })
+
+        // One never done gets three sets of 12 reps of the default weight.
+        val squats = plan.days[2].exercises[0].exercise.id
+        workouts.addExercise(push, squats, pushA.day.id, defaultWeightKg = 20.0)
+        assertEquals(List(3) { 12 to 20.0 }, exercises(push, pushA).last().sets.map { it.reps to it.weightKg })
+    }
+
+    @Test
     fun aDaysExercisesAreMarkedAsItsOwn() = runBlocking {
         val id = start(pushA)
         val dayExercises = pushA.exercises.map { it.exercise.id }
@@ -298,6 +326,174 @@ class WorkoutsTest : DatabaseFileTest() {
         assertEquals(3, plannedSets(pushA)[0].sets.size)
     }
 
+    /** Face Pulls done in Pull A, so they have a last time of their own: 12 × 15, 10 × 17.5, 8 × 17.5. */
+    private suspend fun facePullsDoneBefore(): Long {
+        val pull = start(pullA)
+        val facePulls = exercises(pull, pullA).first { it.exercise.name == "Face Pulls" }
+        for ((set, values) in facePulls.sets.zip(listOf(12 to 15.0, 10 to 17.5, 8 to 17.5))) {
+            workouts.update(set.id, SetDraft(reps = values.first, weightKg = values.second))
+            workouts.setDone(set.id, true)
+        }
+        workouts.finish(pull, FinishMode.Discard, addNewSets = false, now = NOW)
+        return facePulls.exercise.id
+    }
+
+    @Test
+    fun aSwapTakesTheSetsLeftWithItsOwnValues() = runBlocking {
+        val facePulls = facePullsDoneBefore()
+        val id = start(pushA)
+        val bench = exercises(id, pushA).first()
+        // Incline Bench: the first set done, the third a set to failure.
+        workouts.setDone(bench.sets[0].id, true)
+        val third = bench.sets[2]
+        workouts.update(third.id, SetDraft(third.reps, third.weightKg, SetType.Failure))
+
+        workouts.replaceExercise(id, bench.exercise.id, facePulls, pushA.day.id, defaultWeightKg = 20.0)
+        val list = exercises(id, pushA)
+        // The bench keeps its done set, and Face Pulls come right after it with the two left.
+        assertEquals(listOf(bench.exercise.id, facePulls), list.take(2).map { it.exercise.id })
+        assertEquals(listOf(bench.sets[0].id), list[0].sets.map { it.id })
+        val swapped = list[1]
+        assertFalse(swapped.isInDay)
+        assertEquals(bench.exercise.id, swapped.replaces)
+        assertEquals(listOf(SetType.Standard, SetType.Failure), swapped.sets.map { it.setType })
+        // Their own last values, not the bench's, in the bench's places and from its planned sets.
+        assertEquals(listOf(12 to 15.0, 8 to 17.5), swapped.sets.map { it.reps to it.weightKg })
+        assertEquals(bench.sets.drop(1).map { it.order }, swapped.sets.map { it.order })
+        assertEquals(bench.sets.drop(1).map { it.plannedSetId }, swapped.sets.map { it.plannedSetId })
+        assertTrue(swapped.sets.none { it.isDone })
+        assertEquals(15, WorkoutProgress(list).setCount)
+
+        // Their sets done count as added, so Finish asks whether the swap joins the day.
+        workouts.setDone(swapped.sets[0].id, true)
+        val progress = WorkoutProgress(exercises(id, pushA))
+        assertEquals(1, progress.addedDoneCount)
+        assertTrue(progress.hasDoneSwaps)
+    }
+
+    @Test
+    fun aSwapWithNothingLeftOfTheOldOneTakesItsPlace() = runBlocking {
+        val facePulls = facePullsDoneBefore()
+        val id = start(pushA)
+        val bench = exercises(id, pushA).first()
+        workouts.replaceExercise(id, bench.exercise.id, facePulls, pushA.day.id, defaultWeightKg = 20.0)
+        val list = exercises(id, pushA)
+        assertEquals(listOf(facePulls) + pushA.exercises.drop(1).map { it.exercise.id }, list.map { it.exercise.id })
+        assertEquals(3, list[0].sets.size)
+
+        // Swapped again, the next one takes the same planned sets; back to the bench, it's the bench's own again.
+        val other = pullA.exercises.map { it.exercise.id }.first { it != facePulls && it !in list.map { e -> e.exercise.id } }
+        workouts.replaceExercise(id, facePulls, other, pushA.day.id, defaultWeightKg = 20.0)
+        val again = exercises(id, pushA)
+        assertEquals(other, again[0].exercise.id)
+        assertEquals(bench.exercise.id, again[0].replaces)
+        assertEquals(bench.sets.map { it.plannedSetId }, again[0].sets.map { it.plannedSetId })
+        workouts.replaceExercise(id, other, bench.exercise.id, pushA.day.id, defaultWeightKg = 20.0)
+        val back = exercises(id, pushA)
+        assertEquals(pushA.exercises.map { it.exercise.id }, back.map { it.exercise.id })
+        assertTrue(back[0].isInDay)
+        assertNull(back[0].replaces)
+    }
+
+    @Test
+    fun aSwapForThisWorkoutOnlyLeavesThePlanAlone() = runBlocking {
+        val facePulls = facePullsDoneBefore()
+        val before = plannedSets(pushA)
+        val id = start(pushA)
+        val bench = exercises(id, pushA).first()
+        workouts.replaceExercise(id, bench.exercise.id, facePulls, pushA.day.id, defaultWeightKg = 20.0)
+        val swapped = exercises(id, pushA).first().sets
+        workouts.update(swapped[0].id, SetDraft(reps = 15, weightKg = 20.0))
+        workouts.setDone(swapped[0].id, true)
+        workouts.setDone(swapped[1].id, true)
+        workouts.finish(id, FinishMode.KeepSkipped, addNewSets = false, now = NOW)
+
+        // Nothing done with Face Pulls went into the bench's planned sets.
+        assertEquals(before, plannedSets(pushA))
+        val rows = sets(id).filter { it.exerciseId == facePulls }
+        assertEquals(3, rows.size)
+        assertTrue(rows.all { it.plannedSetId == null })
+    }
+
+    @Test
+    fun removingUndoneSetsFromThePlanKeepsTheSwappedOutExercise() = runBlocking {
+        val facePulls = facePullsDoneBefore()
+        val id = start(pushA)
+        val bench = exercises(id, pushA).first()
+        workouts.replaceExercise(id, bench.exercise.id, facePulls, pushA.day.id, defaultWeightKg = 20.0)
+        workouts.setDone(exercises(id, pushA).first().sets[0].id, true)
+        workouts.finish(id, FinishMode.RemoveFromPlan, addNewSets = false, now = NOW)
+
+        // The other exercises had nothing done and leave the plan. The bench's sets were swapped
+        // out, not left undone, so it stays as it was.
+        val day = plannedSets(pushA)
+        assertEquals(listOf(bench.exercise.id), day.map { it.exercise.id })
+        assertEquals(pushA.exercises[0].sets, day[0].sets)
+        assertEquals(1, sets(id).size)
+    }
+
+    @Test
+    fun aSwapAddedToTheDayTakesTheOldOnesPlace() = runBlocking {
+        val facePulls = facePullsDoneBefore()
+        val id = start(pushA)
+        val bench = exercises(id, pushA).first()
+        workouts.replaceExercise(id, bench.exercise.id, facePulls, pushA.day.id, defaultWeightKg = 20.0)
+        val swapped = exercises(id, pushA).first().sets
+        workouts.update(swapped[0].id, SetDraft(reps = 15, weightKg = 20.0))
+        workouts.setDone(swapped[0].id, true)
+        workouts.setDone(swapped[1].id, true)
+        workouts.finish(id, FinishMode.KeepSkipped, addNewSets = true, now = NOW)
+
+        // Face Pulls are first in Push A, where the bench was, with what was done of them.
+        val day = plannedSets(pushA)
+        assertEquals(listOf(facePulls) + pushA.exercises.drop(1).map { it.exercise.id }, day.map { it.exercise.id })
+        assertEquals(pushA.exercises[0].dayExercise.id, day[0].dayExercise.id)
+        assertEquals(listOf(15 to 20.0, 10 to 17.5), day[0].sets.map { it.reps to it.weightKg })
+        assertEquals(pushA.exercises.drop(1).map { it.sets }, day.drop(1).map { it.sets })
+        // The done sets point at the new planned sets; the one left undone is kept as skipped.
+        val rows = sets(id).filter { it.exerciseId == facePulls }
+        assertEquals(day[0].sets.map { it.id }, rows.filter { it.isDone }.map { it.plannedSetId })
+        assertEquals(listOf<Long?>(null), rows.filter { !it.isDone }.map { it.plannedSetId })
+    }
+
+    @Test
+    fun aSwapAddedToTheDayComesAfterWhatWasDoneOfTheOldOne() = runBlocking {
+        val facePulls = facePullsDoneBefore()
+        val id = start(pushA)
+        val bench = exercises(id, pushA).first()
+        workouts.setDone(bench.sets[0].id, true)
+        workouts.replaceExercise(id, bench.exercise.id, facePulls, pushA.day.id, defaultWeightKg = 20.0)
+        workouts.setDone(exercises(id, pushA)[1].sets[0].id, true)
+        workouts.finish(id, FinishMode.Discard, addNewSets = true, now = NOW)
+
+        // The bench keeps the set that was done and Face Pulls come right after it with theirs.
+        val day = plannedSets(pushA)
+        assertEquals(
+            listOf(bench.exercise.id, facePulls) + pushA.exercises.drop(1).map { it.exercise.id },
+            day.map { it.exercise.id },
+        )
+        assertEquals(1, day[0].sets.size)
+        assertEquals(listOf(12 to 15.0), day[1].sets.map { it.reps to it.weightKg })
+    }
+
+    @Test
+    fun aSwapWithNothingDoneStaysOutOfTheDay() = runBlocking {
+        val facePulls = facePullsDoneBefore()
+        val before = plannedSets(pushA)
+        val id = start(pushA)
+        val bench = exercises(id, pushA).first()
+        workouts.replaceExercise(id, bench.exercise.id, facePulls, pushA.day.id, defaultWeightKg = 20.0)
+        // Something added elsewhere was done, so Finish asked, and the answer was Add to Push A.
+        val extra = workouts.addSet(id, pushA.exercises[1].exercise.id, SetDraft(reps = 6, weightKg = 25.0))
+        workouts.setDone(extra, true)
+        workouts.finish(id, FinishMode.KeepSkipped, addNewSets = true, now = NOW)
+
+        val day = plannedSets(pushA)
+        assertEquals(before[0], day[0])
+        assertEquals(4, day[1].sets.size)
+        assertTrue(day.none { it.exercise.id == facePulls })
+    }
+
     @Test
     fun discardRemovesTheWorkoutButNotThePlan() = runBlocking {
         val id = start(pushA)
@@ -396,5 +592,110 @@ class WorkoutsTest : DatabaseFileTest() {
         // Unticking a done set starts none either.
         assertNull(end.restAfterTicking(all.first().id, defaultRestSeconds = 90))
     }
-}
 
+    @Test
+    fun aDeletedSetComesBackAsItWas() = runBlocking {
+        val id = workouts.start(pushA.day.id, TODAY, TODAY * 86_400_000)
+        val middle = workouts.exercises(id, pushA.day.id).first().sets[1]
+        workouts.update(middle.id, SetDraft(reps = 6, weightKg = 27.5, type = SetType.Failure, restSeconds = 75))
+        workouts.setDone(middle.id, true)
+        val before = workouts.exercises(id, pushA.day.id).first().sets
+
+        val taken = assertNotNull(workouts.takeSet(middle.id))
+        assertEquals(before.filter { it.id != middle.id }, workouts.exercises(id, pushA.day.id).first().sets)
+        // Undo: the same id, place, values, done state and planned set.
+        assertTrue(workouts.restoreSet(taken))
+        assertEquals(before, workouts.exercises(id, pushA.day.id).first().sets)
+        // Only once.
+        assertFalse(workouts.restoreSet(taken))
+        assertNull(workouts.takeSet(-1))
+    }
+
+    @Test
+    fun aDeletedSetComesBackWithoutAPlannedSetThatsGone() = runBlocking {
+        val id = workouts.start(pushA.day.id, TODAY, TODAY * 86_400_000)
+        val first = workouts.exercises(id, pushA.day.id).first().sets.first()
+        val taken = assertNotNull(workouts.takeSet(first.id))
+        database.change("DELETE FROM routine_sets WHERE id = ${assertNotNull(first.plannedSetId)}")
+        assertTrue(workouts.restoreSet(taken))
+        val back = workouts.exercises(id, pushA.day.id).first().sets.first()
+        assertEquals(first.id, back.id)
+        assertNull(back.plannedSetId)
+        assertTrue(back.isAdded)
+    }
+
+    @Test
+    fun aDeletedSetDoesntComeBackOnceTheWorkoutIsFinished() = runBlocking {
+        val id = workouts.start(pushA.day.id, TODAY, TODAY * 86_400_000)
+        val sets = workouts.exercises(id, pushA.day.id).first().sets
+        workouts.setDone(sets[0].id, true)
+        val taken = assertNotNull(workouts.takeSet(sets[1].id))
+        workouts.finish(id, FinishMode.KeepSkipped, addNewSets = false, now = NOW)
+        assertFalse(workouts.restoreSet(taken))
+        assertEquals(14, sets(id).size)
+    }
+
+    @Test
+    fun allRemainingGivesTheWeightToTheUndoneSetsAfterIt() = runBlocking {
+        val id = workouts.start(pushA.day.id, TODAY, TODAY * 86_400_000)
+        val exerciseId = workouts.exercises(id, pushA.day.id).first().exercise.id
+        val warmup = workouts.addSet(id, exerciseId, SetDraft(reps = 15, weightKg = 10.0, type = SetType.Warmup))
+        val drop = workouts.addSet(id, exerciseId, SetDraft(reps = 10, weightKg = 12.5, type = SetType.Drop))
+        val (_, first, second, third) = workouts.exercises(id, pushA.day.id).first().sets
+        workouts.setDone(second.id, true)
+        workouts.update(first.id, SetDraft(first.reps, 30.0, first.setType, first.restSeconds))
+        val others = workouts.exercises(id, pushA.day.id).drop(1)
+
+        val progress = WorkoutProgress(workouts.exercises(id, pushA.day.id))
+        assertEquals(listOf(third.id), progress.remainingLike(first.id).map { it.id })
+        assertEquals(emptyList(), progress.remainingLike(warmup).map { it.id })
+        assertEquals(1, workouts.copyWeightToRemaining(first.id))
+
+        // Done sets, warm-ups and other types keep theirs, and so do the other exercises.
+        val weights = workouts.exercises(id, pushA.day.id).first().sets.associate { it.id to it.weightKg }
+        assertEquals(mapOf(warmup to 10.0, first.id to 30.0, second.id to second.weightKg, third.id to 30.0, drop to 12.5), weights)
+        assertEquals(others, workouts.exercises(id, pushA.day.id).drop(1))
+        // Nothing left to change, and a warm-up changes none.
+        assertEquals(0, workouts.copyWeightToRemaining(first.id))
+        assertEquals(0, workouts.copyWeightToRemaining(warmup))
+    }
+
+    @Test
+    fun untickingTheSetThatStartedTheRestEndsIt() = runBlocking {
+        val id = workouts.start(pushA.day.id, TODAY, TODAY * 86_400_000)
+        val (first, second) = workouts.exercises(id, pushA.day.id).first().sets
+        workouts.setDone(first.id, true)
+        val progress = WorkoutProgress(workouts.exercises(id, pushA.day.id))
+        assertTrue(progress.untickingEndsRest(first.id, restStartedBy = first.id))
+        // Not another set's rest, nor one that wasn't started by a tick.
+        assertFalse(progress.untickingEndsRest(first.id, restStartedBy = second.id))
+        assertFalse(progress.untickingEndsRest(first.id, restStartedBy = null))
+        // Ticking a set that isn't done starts a rest rather than ending one.
+        assertFalse(progress.untickingEndsRest(second.id, restStartedBy = second.id))
+    }
+
+    @Test
+    fun aSkippedExerciseIsLeftForFinish() = runBlocking {
+        val id = workouts.start(pushA.day.id, TODAY, NOW)
+        val exercises = workouts.exercises(id, pushA.day.id)
+        val last = exercises.last()
+        // Everything done but the last exercise, which is skipped, and one set before it.
+        val before = exercises[exercises.size - 2].sets.last()
+        for (set in exercises.dropLast(1).flatMap { it.sets }) if (set != before) workouts.setDone(set.id, true)
+        val progress = WorkoutProgress(workouts.exercises(id, pushA.day.id), skipped = setOf(last.exercise.id))
+
+        // Nothing waits for it: the set before is next and the last to do, so it starts no rest.
+        assertEquals(before.id, progress.nextSet?.set?.id)
+        assertNull(progress.restAfterTicking(before.id, defaultRestSeconds = 90))
+        // Its sets are still there, not done, for Finish to keep as skipped.
+        assertEquals(last.sets.size + 1, progress.notDoneCount)
+        // Not skipped, it would be waited for.
+        assertNotNull(WorkoutProgress(workouts.exercises(id, pushA.day.id)).restAfterTicking(before.id, defaultRestSeconds = 90))
+        workouts.setDone(before.id, true)
+        assertNull(WorkoutProgress(workouts.exercises(id, pushA.day.id), skipped = setOf(last.exercise.id)).nextSet)
+
+        workouts.finish(id, FinishMode.KeepSkipped, addNewSets = false, now = NOW)
+        assertEquals(pushA.exercises.last().sets, plannedSets(pushA).last().sets)
+        assertEquals(last.sets.size, sets(id).count { !it.isDone })
+    }
+}

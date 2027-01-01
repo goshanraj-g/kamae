@@ -68,21 +68,71 @@ abstract class Plans {
 
     /**
      * Copies what was done in a workout back into its day, so next time starts from there. With
-     * [addNewSets], sets added during the workout join the day too.
+     * [addNewSets], sets added during the workout join the day too, and exercises swapped in for
+     * the day's take their places ([settleSwaps]).
      */
     @Transaction
     internal open suspend fun applyWorkout(workoutId: Long, addNewSets: Boolean) {
+        settleSwaps(workoutId, joinDay = addNewSets)
         copyDoneSets(workoutId)
         for (dayExerciseId in dayExercisesDone(workoutId)) groupWarmups(dayExerciseId)
-        if (!addNewSets) return
+        if (addNewSets) addToDay(workoutId, addedSetsDone(workoutId))
+    }
+
+    /**
+     * Copies a finished workout's corrected sets back into its day, as [applyWorkout] does at
+     * Finish: what's done now goes into the planned sets it came from, and of the done sets that
+     * came from none, only [addedSetIds] (the ones added while editing) join the day. Sets added
+     * during the workout that Finish kept to "Only this workout" stay out of it. Planned sets
+     * whose sets were deleted or unticked stay as they are. Callers check first that the workout
+     * is the latest of its day (`Workouts.applyEdits`).
+     */
+    @Transaction
+    internal open suspend fun applyEditedWorkout(workoutId: Long, addedSetIds: List<Long>) {
+        copyDoneSets(workoutId)
+        for (dayExerciseId in dayExercisesDone(workoutId)) groupWarmups(dayExerciseId)
+        val added = addedSetIds.toSet()
+        addToDay(workoutId, addedSetsDone(workoutId).filter { it.id in added })
+    }
+
+    /** Adds done [sets] that came from no planned set to the workout's day, and links them to it. */
+    private suspend fun addToDay(workoutId: Long, sets: List<WorkoutSet>) {
+        if (sets.isEmpty()) return
         val dayId = dayOfWorkout(workoutId) ?: return
-        for ((exerciseId, sets) in addedSetsDone(workoutId).groupBy { it.exerciseId }) {
+        for ((exerciseId, ofExercise) in sets.groupBy { it.exerciseId }) {
             val dayExerciseId = dayExerciseFor(dayId, exerciseId)
-            for (set in sets) {
+            for (set in ofExercise) {
                 val plannedSetId = insertPlannedSetAtEnd(dayExerciseId, set.reps, set.weightKg, set.type, set.restSeconds)
                 linkToPlannedSet(set.id, plannedSetId)
             }
             groupWarmups(dayExerciseId)
+        }
+    }
+
+    /**
+     * Settles the exercises swapped in for the day's (`Workouts.replaceExercise`), whose sets
+     * still come from the planned sets of the exercise they replaced. With [joinDay], a swap with a
+     * set done takes the replaced exercise's place: the planned sets it took over leave the day,
+     * and it gets the old one's place, or the one right after when the old one keeps planned sets.
+     * Its done sets then join it as any added sets do. Without [joinDay] the plan stays as it was.
+     * Either way the sets stop coming from the old exercise's planned sets, so nothing done with the
+     * new one is copied into the old one's plan, and nothing left undone removes it.
+     */
+    private suspend fun settleSwaps(workoutId: Long, joinDay: Boolean) {
+        val swapped = swappedSets(workoutId)
+        if (swapped.isEmpty()) return
+        unlinkSets(swapped.map { it.setId })
+        if (!joinDay) return
+        for ((place, sets) in swapped.groupBy { it.dayExerciseId to it.exerciseId }) {
+            if (sets.none { it.isDone }) continue
+            val (dayExerciseId, exerciseId) = place
+            deletePlannedSets(sets.map { it.plannedSetId })
+            if (plannedSetCount(dayExerciseId) == 0) {
+                setDayExerciseExercise(dayExerciseId, exerciseId)
+            } else {
+                makeRoomAfter(dayExerciseId)
+                insertDayExerciseAfter(dayExerciseId, exerciseId)
+            }
         }
     }
 
@@ -146,6 +196,52 @@ abstract class Plans {
 
     @Query("SELECT `routineId` FROM `sessions` WHERE `id` = :workoutId")
     protected abstract suspend fun dayOfWorkout(workoutId: Long): Long?
+
+    /** A workout's sets that come from the planned sets of another exercise than their own. */
+    @Query(
+        """
+        SELECT `sets`.`id` AS `setId`, `sets`.`exerciseId` AS `exerciseId`, `sets`.`isCompleted` AS `isDone`,
+        `routine_sets`.`id` AS `plannedSetId`, `routine_sets`.`routineExerciseId` AS `dayExerciseId`
+        FROM `sets`
+        INNER JOIN `routine_sets` ON `routine_sets`.`id` = `sets`.`routineSetId`
+        INNER JOIN `routine_exercises` ON `routine_exercises`.`id` = `routine_sets`.`routineExerciseId`
+        WHERE `sets`.`sessionId` = :workoutId
+        AND `sets`.`exerciseId` != `routine_exercises`.`exerciseId`
+        ORDER BY `sets`.`order` ASC, `sets`.`id` ASC
+        """,
+    )
+    protected abstract suspend fun swappedSets(workoutId: Long): List<SwappedSet>
+
+    @Query("UPDATE `sets` SET `routineSetId` = NULL WHERE `id` IN (:setIds)")
+    protected abstract suspend fun unlinkSets(setIds: List<Long>)
+
+    @Query("DELETE FROM `routine_sets` WHERE `id` IN (:plannedSetIds)")
+    protected abstract suspend fun deletePlannedSets(plannedSetIds: List<Long>)
+
+    @Query("SELECT COUNT(*) FROM `routine_sets` WHERE `routineExerciseId` = :dayExerciseId")
+    protected abstract suspend fun plannedSetCount(dayExerciseId: Long): Int
+
+    @Query("UPDATE `routine_exercises` SET `exerciseId` = :exerciseId WHERE `id` = :dayExerciseId")
+    protected abstract suspend fun setDayExerciseExercise(dayExerciseId: Long, exerciseId: Long)
+
+    /** Moves the exercises after [dayExerciseId] in its day one place down. */
+    @Query(
+        """
+        UPDATE `routine_exercises`
+        SET `position` = `position` + 1
+        WHERE `routineId` = (SELECT `routineId` FROM `routine_exercises` WHERE `id` = :dayExerciseId)
+        AND `position` > (SELECT `position` FROM `routine_exercises` WHERE `id` = :dayExerciseId)
+        """,
+    )
+    protected abstract suspend fun makeRoomAfter(dayExerciseId: Long)
+
+    @Query(
+        """
+        INSERT INTO `routine_exercises` (`routineId`, `exerciseId`, `position`)
+        SELECT `routineId`, :exerciseId, `position` + 1 FROM `routine_exercises` WHERE `id` = :dayExerciseId
+        """,
+    )
+    protected abstract suspend fun insertDayExerciseAfter(dayExerciseId: Long, exerciseId: Long)
 
     @Query(
         """
@@ -243,6 +339,15 @@ abstract class Plans {
     )
     protected abstract suspend fun plannedSetsOfDay(dayId: Long): List<PlannedSet>
 }
+
+/** A workout's set that comes from another exercise's planned set, as [Plans.applyWorkout] settles it. */
+data class SwappedSet(
+    val setId: Long,
+    val exerciseId: Long,
+    val isDone: Boolean,
+    val plannedSetId: Long,
+    val dayExerciseId: Long,
+)
 
 /** A plan as the list of plans shows it. */
 data class PlanSummary(

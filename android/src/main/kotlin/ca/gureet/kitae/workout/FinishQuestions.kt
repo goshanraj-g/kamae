@@ -84,6 +84,7 @@ fun FinishQuestionDialog(
     nextDayName: String? = null,
     onContinue: (() -> Unit)? = null,
     hasDay: Boolean = true,
+    hasDoneSwaps: Boolean = false,
 ) {
     val colors = kitaeColors
     val title = when {
@@ -101,7 +102,11 @@ fun FinishQuestionDialog(
             } else {
                 add(pluralStringResource(R.plurals.sets_not_done_no_day, question.count, question.count))
             }
-            is FinishQuestion.AddedSets -> add(pluralStringResource(R.plurals.sets_added, question.count, question.count, dayName))
+            is FinishQuestion.AddedSets -> {
+                val added = pluralStringResource(R.plurals.sets_added, question.count, question.count, dayName)
+                // Added to the day, an exercise swapped in takes the old one's place (`Plans.applyWorkout`).
+                add(if (hasDoneSwaps) added + " " + stringResource(R.string.swaps_take_places) else added)
+            }
             FinishQuestion.Confirm -> if (nextDayName == null) add(stringResource(R.string.every_set_done))
         }
     }

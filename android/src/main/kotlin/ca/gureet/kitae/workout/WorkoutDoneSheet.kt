@@ -49,6 +49,7 @@ import ca.gureet.kitae.app.Library
 import ca.gureet.kitae.app.WorkoutDone
 import ca.gureet.kitae.database.NewBest
 import ca.gureet.kitae.database.SetDraft
+import ca.gureet.kitae.database.estimatedMax
 import ca.gureet.kitae.model.BodyLog
 import ca.gureet.kitae.model.WeightFormatter
 import ca.gureet.kitae.model.activeKilocalories
@@ -249,6 +250,7 @@ private fun NewBestsCard(bests: List<NewBest>, formatter: WeightFormatter) {
                     when (best.record) {
                         NewBest.Record.Heaviest -> R.string.tile_heaviest_set
                         NewBest.Record.LeastHelp -> R.string.tile_least_help
+                        NewBest.Record.EstimatedMax -> R.string.tile_estimated_max
                         NewBest.Record.MostReps -> R.string.tile_most_reps
                         NewBest.Record.LongestHold -> R.string.tile_longest_hold
                     },
@@ -260,8 +262,15 @@ private fun NewBestsCard(bests: List<NewBest>, formatter: WeightFormatter) {
                             Text(best.exercise.name, Modifier.weight(1f).alignByBaseline(), color = colors.ink, fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium)
                             Text(bestValue(best.set, best, formatter), Modifier.alignByBaseline(), color = colors.ink, style = KitaeType.step.copy(fontWeight = FontWeight.Bold), maxLines = 1)
                         }
+                        // An estimate says what it estimates: "Estimated 1RM 123.3 kg, was 120.0 kg".
+                        val now = estimatedMax(best.set)
+                        val before = estimatedMax(best.previous)
                         Text(
-                            stringResource(R.string.best_was, record, bestValue(best.previous, best, formatter)),
+                            if (best.record == NewBest.Record.EstimatedMax && now != null && before != null) {
+                                stringResource(R.string.estimate_was, record, formatter.body(now), formatter.body(before))
+                            } else {
+                                stringResource(R.string.best_was, record, bestValue(best.previous, best, formatter))
+                            },
                             color = colors.inkSoft,
                             fontSize = 13.sp,
                             lineHeight = 18.sp,
@@ -279,7 +288,7 @@ private fun bestValue(set: SetDraft, best: NewBest, formatter: WeightFormatter):
     val exercise = best.exercise
     val kilograms = exercise.weight(set.weightKg)
     return when (best.record) {
-        NewBest.Record.Heaviest, NewBest.Record.LeastHelp -> weightFirst(formatter, set.reps, kilograms, exercise.isIsometric)
+        NewBest.Record.Heaviest, NewBest.Record.LeastHelp, NewBest.Record.EstimatedMax -> weightFirst(formatter, set.reps, kilograms, exercise.isIsometric)
         NewBest.Record.MostReps, NewBest.Record.LongestHold -> setSummary(formatter, set.reps, kilograms, exercise.isIsometric)
     }
 }

@@ -18,6 +18,8 @@ import ca.gureet.kitae.database.DayWithExercises
 import ca.gureet.kitae.database.DoneSet
 import ca.gureet.kitae.database.EpochDay
 import ca.gureet.kitae.database.ExerciseDraft
+import ca.gureet.kitae.database.ExerciseSearch
+import ca.gureet.kitae.database.ExerciseSession
 import ca.gureet.kitae.database.FinishMode
 import ca.gureet.kitae.database.PlanSummary
 import ca.gureet.kitae.database.PlanWithDays
@@ -26,8 +28,10 @@ import ca.gureet.kitae.database.SetType
 import ca.gureet.kitae.database.TrainingTotals
 import ca.gureet.kitae.database.Workout
 import ca.gureet.kitae.database.WorkoutExercise
+import ca.gureet.kitae.database.WorkoutSet
 import ca.gureet.kitae.database.WorkoutSummary
 import ca.gureet.kitae.database.historyMonths
+import ca.gureet.kitae.history.EditEnding
 import ca.gureet.kitae.model.AppSettings
 import ca.gureet.kitae.model.BodyLog
 import ca.gureet.kitae.model.BodyProfile
@@ -68,6 +72,10 @@ data class AppState(
     val isChoosingPlan: Boolean = false,
     /** Goes up each time a rest runs out, so the screen can tap the phone. */
     val restsFinished: Int = 0,
+    /** Goes up each time a change to the workout couldn't be saved, so the screen can say so. */
+    val saveProblems: Int = 0,
+    /** Goes up each time ticking a set makes it a new best, so the workout can tap the phone. */
+    val bestsReached: Int = 0,
     /** Goes up each time what's saved is read again, so the pages read theirs again too. */
     val revision: Int = 0,
     val backup: BackupState = BackupState(),
@@ -134,6 +142,29 @@ data class WorkoutState(
     val dayName: String?,
     val exercises: List<WorkoutExercise>,
     val rest: RestTimer = RestTimer(),
+    /**
+     * What each exercise was the last time it was done, in another workout, by exercise: null for
+     * one done for the first time. It's read when the workout opens and when an exercise joins it,
+     * not each time a set changes (the iPhone's `Workout.lastTimes`).
+     */
+    val lastTimes: Map<Long, ExerciseSession?> = emptyMap(),
+    /**
+     * The day's exercises skipped with their ⋮ (the iPhone's `Workout.skipped`). Their sets stay
+     * not done for Finish to keep as skipped, but nothing waits for them. Kept while Kamae runs.
+     */
+    val skipped: Set<Long> = emptySet(),
+    /**
+     * The set whose tick started the rest that's going, so unticking it ends that rest. It isn't
+     * kept when Kamae closes, so after that an untick leaves the rest going.
+     */
+    val restStartedBy: Long? = null,
+    /** The set deleted last, while Undo can still put it back. */
+    val deleted: DeletedSet? = null,
+    /**
+     * The done sets that hold a new best so far, marked on their rows, as Finish will list them:
+     * each exercise's heaviest set, or least help, or estimated one-rep max.
+     */
+    val bestSetIds: Set<Long> = emptySet(),
 ) {
     val id: Long
         get() = workout.id
@@ -142,8 +173,14 @@ data class WorkoutState(
         get() = workout.dayId
 
     val progress: WorkoutProgress
-        get() = WorkoutProgress(exercises, hasDay = workout.dayId != null)
+        get() = WorkoutProgress(exercises, hasDay = workout.dayId != null, skipped = skipped)
 }
+
+/**
+ * A set just deleted from the workout, as it was, which Undo can put back for a few seconds (the
+ * iPhone's `DeletedSet`). [number] counts up with each deletion, so a new one gets its own seconds.
+ */
+data class DeletedSet(val number: Int, val set: WorkoutSet)
 
 /**
  * Kamae's state and what people do with it: Today, the list of plans and the workout, the pages'
@@ -162,6 +199,7 @@ class AppModel(
     val settings: StateFlow<AppSettings> = container.settings.settings.stateIn(viewModelScope, SharingStarted.Eagerly, AppSettings())
 
     private var restEnd: Job? = null
+    private var deletions = 0
 
     init {
         viewModelScope.launch {
@@ -188,7 +226,9 @@ class AppModel(
             container.restNotifications.changed.collect {
                 val workout = state.workout ?: return@collect
                 val rest = container.rest.load(workout.id, clock())
-                if (rest != workout.rest) state = state.copy(workout = workout.copy(rest = rest))
+                if (rest != workout.rest) {
+                    state = state.copy(workout = workout.copy(rest = rest, restStartedBy = workout.restStartedBy.takeIf { rest.isActive }))
+                }
                 scheduleRestEnd()
             }
         }
@@ -196,6 +236,9 @@ class AppModel(
 
     /** The muscle maps and animations, read off the main thread the first time. */
     private suspend fun library(): Library = withContext(Dispatchers.Default) { container.library }
+
+    /** Built from the seed the first time, off the main thread, like the [library]. */
+    private suspend fun exerciseSearch(): ExerciseSearch = withContext(Dispatchers.Default) { container.exerciseSearch }
 
     private fun today(now: Long = clock()) = EpochDay.of(Instant.fromEpochMilliseconds(now), timeZone())
 
@@ -209,8 +252,20 @@ class AppModel(
         val history = database.history()
         val active = workouts.active(today)
         val workout = active?.let { found ->
-            val kept = state.workout?.takeIf { it.id == found.workout.id }?.rest ?: container.rest.load(found.workout.id, clock())
-            WorkoutState(found.workout, found.dayName, workouts.exercises(found.workout.id, found.workout.dayId), kept)
+            val same = state.workout?.takeIf { it.id == found.workout.id }
+            val kept = same?.rest ?: container.rest.load(found.workout.id, clock())
+            val exercises = workouts.exercises(found.workout.id, found.workout.dayId)
+            WorkoutState(
+                found.workout,
+                found.dayName,
+                exercises,
+                kept,
+                lastTimes = lastTimes(found.workout.id, exercises, same?.lastTimes.orEmpty()),
+                skipped = same?.skipped.orEmpty(),
+                restStartedBy = same?.restStartedBy,
+                deleted = same?.deleted,
+                bestSetIds = database.exercises().bestSetIds(found.workout.id, exercises).toSet(),
+            )
         }
         state = state.copy(
             loaded = true,
@@ -362,9 +417,44 @@ class AppModel(
     private suspend fun reloadWorkout() {
         val workout = state.workout ?: return
         val exercises = database.workouts().exercises(workout.id, workout.dayId)
-        state = state.copy(workout = state.workout?.copy(exercises = exercises))
+        val lastTimes = lastTimes(workout.id, exercises, workout.lastTimes)
+        val bests = database.exercises().bestSetIds(workout.id, exercises).toSet()
+        state = state.copy(workout = state.workout?.copy(exercises = exercises, lastTimes = lastTimes, bestSetIds = bests))
         syncRest()
     }
+
+    /**
+     * What the workout's exercises were last time, read only for the ones [known] doesn't have
+     * yet: all of them as it opens, then any that join it, so saving a set reads nothing more.
+     * The iPhone's `Workout` does the same.
+     */
+    private suspend fun lastTimes(
+        workoutId: Long,
+        exercises: List<WorkoutExercise>,
+        known: Map<Long, ExerciseSession?>,
+    ): Map<Long, ExerciseSession?> {
+        val missing = exercises.map { it.exercise.id }.filter { it !in known }
+        if (missing.isEmpty()) return known
+        val found = database.exercises().lastTimes(missing, workoutId)
+        return known + missing.associateWith { found[it] }
+    }
+
+    /**
+     * Saves a change to the workout's sets and reads them again, and returns whether that
+     * worked. When it didn't, it counts in [AppState.saveProblems], for the screen to say
+     * "Couldn't save that change" as the iPhone's `Workout.save` does, rather than closing Kamae.
+     */
+    private suspend fun saveWorkout(change: suspend () -> Unit): Boolean =
+        try {
+            change()
+            reloadWorkout()
+            true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            state = state.copy(saveProblems = state.saveProblems + 1)
+            false
+        }
 
     /** Keeps the rest notification showing the rest going, with the sets done and the next one. */
     private fun syncRest() {
@@ -376,40 +466,106 @@ class AppModel(
         container.restNotifications.refresh(clock())
     }
 
-    /** Ticks a set off, or unticks it. Ticking starts the rest, unless it was the last set. */
+    /**
+     * Ticks a set off, or unticks it. Ticking starts the rest, unless it was the last set.
+     * Unticking the set whose tick started the rest that's going ends that rest, as a tick taken
+     * back (`WorkoutProgress.untickingEndsRest`). A tick that couldn't be saved leaves the rest.
+     */
     override fun toggleDone(setId: Long) = launch {
         val workout = state.workout ?: return@launch
-        val set = workout.exercises.flatMap { it.sets }.firstOrNull { it.id == setId } ?: return@launch
+        val exercise = workout.exercises.firstOrNull { exercise -> exercise.sets.any { it.id == setId } } ?: return@launch
+        val set = exercise.sets.first { it.id == setId }
         val rest = workout.progress.restAfterTicking(setId, settings.value.defaultRestSeconds)
-        database.workouts().setDone(setId, !set.isDone)
-        reloadWorkout()
-        if (rest != null) changeRest { it.started(rest, clock()) }
+        unskip(exercise.exercise.id)
+        val endsRest = workout.rest.isActive && workout.progress.untickingEndsRest(setId, workout.restStartedBy)
+        if (!saveWorkout { database.workouts().setDone(setId, !set.isDone) }) return@launch
+        if (!set.isDone && setId !in workout.bestSetIds && setId in state.workout?.bestSetIds.orEmpty()) {
+            state = state.copy(bestsReached = state.bestsReached + 1)
+        }
+        if (rest != null) {
+            changeRest(startedBy = setId) { it.started(rest, clock()) }
+        } else if (endsRest) {
+            skipRest()
+        }
     }
 
     /** Changes a set's reps, weight, type or rest. */
     override fun updateSet(setId: Long, draft: SetDraft) = launch {
-        database.workouts().update(setId, draft)
-        reloadWorkout()
+        saveWorkout { database.workouts().update(setId, draft) }
     }
 
     /** Adds a set like the exercise's last one, as the + beside it does. */
     override fun addSet(exerciseId: Long) = launch {
         val workout = state.workout ?: return@launch
+        unskip(exerciseId)
         val defaultKg = if (settings.value.unit == WeightUnit.Pounds) WeightUnit.Pounds.toKilograms(45.0) else 20.0
-        database.workouts().addSetLikeLast(workout.id, exerciseId, workout.dayId, defaultKg)
-        reloadWorkout()
+        saveWorkout { database.workouts().addSetLikeLast(workout.id, exerciseId, workout.dayId, defaultKg) }
     }
 
+    /**
+     * Adds an exercise to the workout with the sets of the last time it was done, or three new
+     * ones when it never was, as Add exercise does (the iPhone's `Workout.addExercise`).
+     */
+    override fun addExercise(exerciseId: Long) = launch {
+        val workout = state.workout ?: return@launch
+        saveWorkout { database.workouts().addExercise(workout.id, exerciseId, workout.dayId, settings.value.unit.defaultWeightKg) }
+    }
+
+    /** Deletes a set, keeping it so Undo can put it back (the iPhone's `Workout.deleteSet`). */
     override fun deleteSet(setId: Long) = launch {
-        database.workouts().deleteSet(setId)
-        reloadWorkout()
+        var taken: WorkoutSet? = null
+        if (!saveWorkout { taken = database.workouts().takeSet(setId) }) return@launch
+        val set = taken ?: return@launch
+        deletions += 1
+        state = state.copy(workout = state.workout?.copy(deleted = DeletedSet(deletions, set)))
+    }
+
+    /** Puts back the set deleted last, with its values, done state and place, as Undo does. */
+    override fun undoDelete() = launch {
+        val deleted = state.workout?.deleted ?: return@launch
+        state = state.copy(workout = state.workout?.copy(deleted = null))
+        saveWorkout { database.workouts().restoreSet(deleted.set) }
+    }
+
+    /** Stops offering Undo for the deletion [number] once its seconds are up, unless there's a newer one. */
+    override fun forgetDeleted(number: Int) {
+        val workout = state.workout ?: return
+        if (workout.deleted?.number == number) state = state.copy(workout = workout.copy(deleted = null))
+    }
+
+    /** Gives a set's weight to its exercise's undone sets of its type after it, as All remaining does. */
+    override fun copyWeightToRemaining(setId: Long) = launch {
+        saveWorkout { database.workouts().copyWeightToRemaining(setId) }
+    }
+
+    /**
+     * Swaps an exercise for another in this workout only, as its ⋮ › Replace does
+     * (`Workouts.replaceExercise`): the new one takes the sets left to do, with their types, and its
+     * own values from last time.
+     */
+    override fun replaceExercise(exerciseId: Long, replacementId: Long) = launch {
+        val workout = state.workout ?: return@launch
+        unskip(exerciseId)
+        saveWorkout { database.workouts().replaceExercise(workout.id, exerciseId, replacementId, workout.dayId, settings.value.unit.defaultWeightKg) }
+    }
+
+    /** Skips one of the day's exercises for this workout, or brings it back. Its sets stay not done. */
+    override fun setSkipped(exerciseId: Long, skipped: Boolean) {
+        val workout = state.workout ?: return
+        val now = if (skipped) workout.skipped + exerciseId else workout.skipped - exerciseId
+        state = state.copy(workout = workout.copy(skipped = now))
+        syncRest()
+    }
+
+    private fun unskip(exerciseId: Long) {
+        val workout = state.workout ?: return
+        if (exerciseId in workout.skipped) state = state.copy(workout = workout.copy(skipped = workout.skipped - exerciseId))
     }
 
     /** Takes an exercise added during the workout out of it, with its sets, as its ⋮ does. */
     override fun removeExercise(exerciseId: Long) = launch {
         val workout = state.workout ?: return@launch
-        database.workouts().removeExercise(workout.id, exerciseId)
-        reloadWorkout()
+        saveWorkout { database.workouts().removeExercise(workout.id, exerciseId) }
     }
 
     // The rest
@@ -422,10 +578,11 @@ class AppModel(
 
     override fun skipRest() = changeRest { RestTimer() }
 
-    private fun changeRest(change: (RestTimer) -> RestTimer) {
+    /** Changes the rest. [startedBy] is the set whose tick started it, kept while it's going. */
+    private fun changeRest(startedBy: Long? = state.workout?.restStartedBy, change: (RestTimer) -> RestTimer) {
         val workout = state.workout ?: return
         val rest = change(workout.rest)
-        state = state.copy(workout = workout.copy(rest = rest))
+        state = state.copy(workout = workout.copy(rest = rest, restStartedBy = startedBy.takeIf { rest.isActive }))
         container.rest.save(workout.id, rest)
         scheduleRestEnd()
         syncRest()
@@ -442,7 +599,7 @@ class AppModel(
             // Ends it for the notification too, which says "Rest over" when Kamae isn't on screen.
             container.restNotifications.handle(RestNotifications.ACTION_END, clock())
             container.rest.save(workout.id, RestTimer())
-            state = state.copy(workout = workout.copy(rest = RestTimer()), restsFinished = state.restsFinished + 1)
+            state = state.copy(workout = workout.copy(rest = RestTimer(), restStartedBy = null), restsFinished = state.restsFinished + 1)
         }
     }
     // The pages' data
@@ -479,6 +636,7 @@ class AppModel(
             exercises.all(),
             exercises.lastSessions(),
             if (recent > 0) exercises.recentIds(recent) else emptyList(),
+            exerciseSearch(),
         )
     }
 
@@ -500,6 +658,55 @@ class AppModel(
         if (id == state.workout?.id) return@launch
         database.workouts().discard(id)
         reload()
+    }
+
+    // Fixing a past workout (the iPhone's `PastWorkoutEditor`). None of it starts a rest, and the
+    // workout in progress keeps its own: reload() carries it over.
+
+    override fun updatePastSet(setId: Long, draft: SetDraft) = launch {
+        database.workouts().update(setId, draft)
+        pagesChanged()
+    }
+
+    override fun setPastSetDone(setId: Long, isDone: Boolean) = launch {
+        database.workouts().setDone(setId, isDone)
+        pagesChanged()
+    }
+
+    override suspend fun addPastSet(workoutId: Long, exerciseId: Long, dayId: Long?): Long =
+        database.workouts().addDoneSetLikeLast(workoutId, exerciseId, dayId, settings.value.unit.defaultWeightKg).also { pagesChanged() }
+
+    override fun deletePastSet(setId: Long) = launch {
+        database.workouts().deleteSet(setId)
+        pagesChanged()
+    }
+
+    /**
+     * A workout left with no sets is removed. One that was changed and is the latest of its day
+     * offers its sets to the day; an older one never does, as they'd undo what came after it.
+     */
+    override suspend fun endEditing(workoutId: Long, hasChanges: Boolean): EditEnding {
+        val workouts = database.workouts()
+        val ending = when {
+            !workouts.endEditing(workoutId) -> EditEnding.Deleted
+            hasChanges && workouts.isLatestOfDay(workoutId) -> EditEnding.OffersPlan
+            else -> EditEnding.Done
+        }
+        reload()
+        return ending
+    }
+
+    override fun updatePlanFrom(workoutId: Long, addedSetIds: List<Long>) = launch {
+        database.workouts().applyEdits(workoutId, addedSetIds)
+        reload()
+    }
+
+    /**
+     * The pages read what's saved again, as a past workout's sets change: its page, History,
+     * records and You. Today and the plans wait for editing to end.
+     */
+    private fun pagesChanged() {
+        state = state.copy(revision = state.revision + 1)
     }
 
     override suspend fun saveExercise(draft: ExerciseDraft, id: Long?): Long {

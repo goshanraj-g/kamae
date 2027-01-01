@@ -64,9 +64,11 @@ import ca.gureet.kitae.R
 import ca.gureet.kitae.database.DayWithExercises
 import ca.gureet.kitae.database.EpochDay
 import ca.gureet.kitae.database.FinishMode
+import ca.gureet.kitae.database.MuscleGroup
 import ca.gureet.kitae.exercises.ExercisePageScreen
 import ca.gureet.kitae.exercises.ExercisesScreen
 import ca.gureet.kitae.history.HistoryScreen
+import ca.gureet.kitae.history.PastWorkoutActions
 import ca.gureet.kitae.history.PastWorkoutScreen
 import ca.gureet.kitae.model.AppSettings
 import ca.gureet.kitae.model.WeightFormatter
@@ -99,7 +101,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.TimeZone
 
 /** What people do around the app, beside the workout's own actions. */
-interface AppActions : WorkoutActions, EditActions, SettingsActions, BodyActions {
+interface AppActions : WorkoutActions, EditActions, PastWorkoutActions, SettingsActions, BodyActions {
     fun pickDay(id: Long)
     fun start(day: DayWithExercises)
 
@@ -199,7 +201,7 @@ fun KamaeRoot(
                     )
                 }
                 Tab.Exercises -> {
-                    val list = rememberPage(state.revision) { pages.exerciseList() }
+                    val list = rememberPage(state.revision) { pages.exerciseList(recent = RECENT_IN_SEARCH) }
                     ExercisesScreen(
                         list?.value,
                         formatter,
@@ -225,11 +227,34 @@ fun KamaeRoot(
             Route.Settings -> SettingsScreen(settings, state.backup, version, actions, onBack = nav.back, textSize = textSize)
             Route.Body -> BodyScreen(state.bodyLog, formatter, today, actions, onBack = nav.back)
             Route.Workout -> state.workout?.let { workout ->
-                WorkoutScreen(workout, settings, actions, state.restsFinished, frozenNow, onOpen = nav.open, library = state.library, notes = state.notes)
+                WorkoutScreen(
+                    workout,
+                    settings,
+                    actions,
+                    state.restsFinished,
+                    frozenNow,
+                    saveProblems = state.saveProblems,
+                    onOpen = nav.open,
+                    library = state.library,
+                    notes = state.notes,
+                    bestsReached = state.bestsReached,
+                )
             }
             is Route.PastWorkout -> {
                 val record = rememberPage(route, state.revision) { pages.workoutRecord(route.id) }
-                PastWorkoutScreen(record?.value, record != null, formatter, today, nav.open, nav.back, actions::deleteWorkout, bodyLog = state.bodyLog)
+                PastWorkoutScreen(
+                    record?.value,
+                    record != null,
+                    formatter,
+                    today,
+                    nav.open,
+                    nav.back,
+                    actions::deleteWorkout,
+                    bodyLog = state.bodyLog,
+                    // The workout in progress is changed from its own screen.
+                    actions = actions.takeIf { route.id != state.workout?.id },
+                    defaultRestSeconds = settings.defaultRestSeconds,
+                )
             }
             is Route.ExercisePage -> {
                 val details = rememberPage(route, state.revision) { pages.exerciseDetails(route.id) }
@@ -271,7 +296,7 @@ fun KamaeRoot(
                 val loaded = rememberPage(route, state.revision) {
                     val plan = pages.plan(route.planId)
                     val day = plan?.days?.firstOrNull { it.day.id == route.dayId }
-                    day to pages.exerciseList(recent = RECENT_IN_PICKER + (day?.exercises?.size ?: 0))
+                    day to pages.exerciseList(recent = maxOf(RECENT_IN_SEARCH, RECENT_IN_PICKER + (day?.exercises?.size ?: 0)))
                 }
                 val day = loaded?.value?.first
                 ExercisePickerScreen(
@@ -291,6 +316,25 @@ fun KamaeRoot(
             }
             Route.WorkoutPicker -> {
                 val inWorkout = state.workout?.exercises?.map { it.exercise.id }?.toSet().orEmpty()
+                val list = rememberPage(route) { pages.exerciseList(recent = maxOf(RECENT_IN_SEARCH, RECENT_IN_PICKER + inWorkout.size)) }
+                ExercisePickerScreen(
+                    list?.value,
+                    stringResource(R.string.add_to_this_workout),
+                    inWorkout,
+                    settings.defaultRestSeconds,
+                    onPick = { exerciseId ->
+                        // With the sets of the last time it was done.
+                        actions.addExercise(exerciseId)
+                        nav.back()
+                    },
+                    onBack = nav.back,
+                    onSaveExercise = { actions.saveExercise(it, null) },
+                )
+            }
+            is Route.ReplacePicker -> {
+                val inWorkout = state.workout?.exercises?.map { it.exercise.id }?.toSet().orEmpty()
+                // Kept from when it opened, as the swap takes the old exercise away.
+                val old = remember(route) { state.workout?.exercises?.firstOrNull { it.exercise.id == route.exerciseId }?.exercise }
                 val list = rememberPage(route) { pages.exerciseList(recent = RECENT_IN_PICKER + inWorkout.size) }
                 ExercisePickerScreen(
                     list?.value,
@@ -298,12 +342,14 @@ fun KamaeRoot(
                     inWorkout,
                     settings.defaultRestSeconds,
                     onPick = { exerciseId ->
-                        // Its first set, like the last time it was done.
-                        actions.addSet(exerciseId)
+                        actions.replaceExercise(route.exerciseId, exerciseId)
                         nav.back()
                     },
                     onBack = nav.back,
                     onSaveExercise = { actions.saveExercise(it, null) },
+                    title = old?.let { stringResource(R.string.replace_named, it.name) },
+                    // It starts on the muscle of the exercise being replaced.
+                    startMuscle = old?.let { MuscleGroup.fromStored(it.target) },
                 )
             }
         }
@@ -423,6 +469,7 @@ fun KamaeRoot(
             asked,
             going.dayName ?: stringResource(R.string.workout),
             going.progress.addedDoneCount,
+            hasDoneSwaps = going.progress.hasDoneSwaps,
             onQuestion = { question = it },
             onFinish = { mode, addNewSets ->
                 switchingTo = null

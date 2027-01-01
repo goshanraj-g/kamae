@@ -12,7 +12,8 @@ import os
 /// `welcome` and `plans` for the first launch and `newplan` for naming a new plan; or `planedit`, `planset`,
 /// `plansettyping`, `addexercise`, `newday` and `firstday` for the plan editor, and `editworkout` and
 /// `workoutedit` for it while a workout is going, from Today and from the workout; `history` and
-/// `workoutdetail` for History, `exercises`, `exercise` and `howto` (Deadlift's page, which has no
+/// `workoutdetail` for History, `workoutfix` for fixing a past workout's sets and `workoutfixplan`
+/// for the question about its day's plan, `exercises`, `exercise` and `howto` (Deadlift's page, which has no
 /// workouts) for Exercises, and `you`, `settings` and `body` for You, with five weeks of example
 /// workouts and weigh-ins; `donetoday` for Today after a workout and `workoutdone` for its
 /// summary; `motions` for every exercise animation.
@@ -25,7 +26,7 @@ enum DebugLaunch {
         "workout", "typing", "finish", "options", "minimized", "switch", "editworkout", "workoutedit", "history",
         "emptyworkout",
     ]
-    private static let historyScreens: Set = ["history", "workoutdetail"]
+    private static let historyScreens: Set = ["history", "workoutdetail", "workoutfix", "workoutfixplan"]
     private static let exerciseScreens: Set = ["exercises", "exercise", "howto"]
     private static let youScreens: Set = ["you", "settings", "body"]
     /// Screens after a workout was finished today.

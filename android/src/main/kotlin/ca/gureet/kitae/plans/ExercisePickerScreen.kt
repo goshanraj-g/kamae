@@ -24,7 +24,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import ca.gureet.kitae.R
 import ca.gureet.kitae.app.ExerciseList
-import ca.gureet.kitae.app.exerciseGroups
+import ca.gureet.kitae.app.ExerciseResults
+import ca.gureet.kitae.app.exerciseResults
 import ca.gureet.kitae.database.Exercise
 import ca.gureet.kitae.database.ExerciseDraft
 import ca.gureet.kitae.database.MuscleGroup
@@ -32,6 +33,7 @@ import ca.gureet.kitae.exercises.ExerciseEditorSheet
 import ca.gureet.kitae.exercises.ExerciseRow
 import ca.gureet.kitae.exercises.SectionHeader
 import ca.gureet.kitae.exercises.exerciseSections
+import ca.gureet.kitae.exercises.searchResults
 import ca.gureet.kitae.exercises.startingMuscle
 import ca.gureet.kitae.ui.components.KamaeIcon
 import ca.gureet.kitae.ui.components.MuscleChips
@@ -45,8 +47,9 @@ const val RECENT_IN_PICKER = 5
 
 /**
  * Picks an exercise to add to a day (the iPhone's `ExercisePicker`): one done lately, or search by
- * name, narrow it down by muscle, or make a new one, which is added straight away. The day's own
- * exercises are ticked and can't be added twice.
+ * name, best matches first, narrow it down by muscle, or make a new one, which is added straight
+ * away. The day's own exercises are ticked and can't be added twice. A workout's Replace opens it
+ * too, with its own [title] and the replaced exercise's muscle as [startMuscle].
  */
 @Composable
 fun ExercisePickerScreen(
@@ -58,12 +61,14 @@ fun ExercisePickerScreen(
     onBack: () -> Unit,
     onSaveExercise: suspend (ExerciseDraft) -> Long,
     modifier: Modifier = Modifier,
+    title: String? = null,
+    startMuscle: MuscleGroup? = null,
 ) {
     var search by rememberSaveable { mutableStateOf("") }
-    var muscle by rememberSaveable { mutableStateOf<MuscleGroup?>(null) }
+    var muscle by rememberSaveable { mutableStateOf(startMuscle) }
     var editing by remember { mutableStateOf<ExerciseDraft?>(null) }
     val exercises = list?.exercises.orEmpty()
-    val groups = exerciseGroups(exercises, muscle, search)
+    val results = remember(list, muscle, search) { list?.let { exerciseResults(it, muscle, search) } ?: ExerciseResults() }
     val recent = if (muscle == null && search.isBlank()) {
         val byId = exercises.associateBy { it.id }
         list?.recentIds.orEmpty().filter { it !in added }.mapNotNull { byId[it] }.take(RECENT_IN_PICKER)
@@ -79,13 +84,13 @@ fun ExercisePickerScreen(
         }
     }
     Column(modifier.fillMaxSize()) {
-        PageTopBar(onBack, title = stringResource(R.string.add_to, dayName)) {
+        PageTopBar(onBack, title = title ?: stringResource(R.string.add_to, dayName)) {
             IconButton(onClick = { editing = newDraft() }) { KamaeIcon(R.drawable.ic_add, stringResource(R.string.new_exercise)) }
         }
         SearchField(search, { search = it }, pluralStringResource(R.plurals.search_exercises, exercises.size, exercises.size), Modifier.padding(horizontal = 16.dp))
         MuscleChips(muscle, { muscle = it }, Modifier.padding(top = 12.dp))
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (list != null && groups.isEmpty() && search.isNotBlank()) {
+            if (list != null && results.isEmpty && search.isNotBlank()) {
                 NoExerciseFound(search, onMake = { editing = newDraft() }, Modifier.align(Alignment.Center).padding(bottom = 64.dp))
             }
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 24.dp)) {
@@ -93,7 +98,8 @@ fun ExercisePickerScreen(
                     item(key = "recent") { SectionHeader(stringResource(R.string.caption_recent)) }
                     itemsIndexed(recent, key = { _, exercise -> "recent ${exercise.id}" }) { index, exercise -> row(exercise, index, recent.size) }
                 }
-                exerciseSections(groups, first = recent.isEmpty()) { exercise, index, count -> row(exercise, index, count) }
+                exerciseSections(results.groups, first = recent.isEmpty()) { exercise, index, count -> row(exercise, index, count) }
+                searchResults(results, search, onMake = { editing = newDraft() }) { exercise, index, count -> row(exercise, index, count) }
             }
         }
     }

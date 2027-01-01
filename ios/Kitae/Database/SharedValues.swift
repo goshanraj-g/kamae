@@ -148,7 +148,7 @@ nonisolated extension ActiveSession {
 nonisolated extension WorkoutExercise {
     init(_ exercise: KitaeCore.WorkoutExercise) {
         self.init(id: exercise.exercise.id, exercise: Exercise(exercise.exercise), sets: exercise.sets.map { WorkoutSet($0) },
-                  isInDay: exercise.isInDay)
+                  isInDay: exercise.isInDay, replaces: exercise.replaces?.int64Value)
     }
 }
 
@@ -221,6 +221,7 @@ nonisolated extension NewBest {
     init(_ best: KitaeCore.NewBest) {
         let record: Record = switch best.record.name {
         case "LeastHelp": .leastHelp
+        case "EstimatedMax": .estimatedMax
         case "MostReps": .mostReps
         case "LongestHold": .longestHold
         default: .heaviest

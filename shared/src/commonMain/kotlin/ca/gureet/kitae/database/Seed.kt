@@ -35,9 +35,24 @@ class Seed(
         val reference: String? = null,
         val restSeconds: Int? = null,
         val instructions: String? = null,
+        /**
+         * Other names people know it by, like "rdl" for Romanian Deadlift, which search finds it
+         * by too ([ExerciseSearch]).
+         */
+        val aliases: List<String> = emptyList(),
+        /**
+         * The muscle groups earlier versions filed it under. Opening a database moves it from one
+         * of them to [target] ([ExerciseLibrary.correct]).
+         */
+        val formerTargets: List<String> = emptyList(),
+        /**
+         * Its instructions in earlier versions, exactly. Where it still has one of them, opening a
+         * database gives it [instructions], so instructions people wrote themselves stay.
+         */
+        val formerInstructions: List<String> = emptyList(),
     ) {
-        /** Adds it to the `exercises` table, with its id if it has one. */
-        internal fun insert(connection: SQLiteConnection) {
+        /** Adds it to the `exercises` table, with its id if it has one, under [name] or another. */
+        internal fun insert(connection: SQLiteConnection, name: String = this.name) {
             connection.execute(
                 "INSERT INTO `exercises` (`id`, `name`, `target`, `reference`, `isIsometric`, `restSeconds`, " +
                     "`instructions`, `libraryKey`, `usesWeight`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -88,6 +103,14 @@ class Seed(
     /** The library keys of the exercises that don't use weight. */
     val weightlessKeys: Set<String>
         get() = exercises.filterNot { it.usesWeight }.map { it.key }.toSet()
+
+    /**
+     * Search that finds Kitae's exercises by their other names too: their [Exercise.aliases], and
+     * the names they had before they were renamed ([ExerciseLibrary.formerNames]).
+     */
+    fun exerciseSearch(): ExerciseSearch = ExerciseSearch(
+        exercises.associate { it.key to (it.aliases + ExerciseLibrary.formerNames[it.key].orEmpty()) },
+    )
 
     /**
      * Adds the starter exercises and plan to a new database. The library's later exercises come

@@ -19,6 +19,13 @@ struct WorkoutView: View {
     @State private var addsExercise = false
     /// The exercise its ⋯ is asking to take out of the workout.
     @State private var removing: WorkoutExercise?
+    /// The exercise its ⋯ is swapping for another, for this workout only.
+    @State private var replacing: WorkoutExercise?
+    /// Whether "Couldn't save that change" is showing.
+    @State private var showsSaveProblem = false
+    /// The set whose weight was changed last, which the keyboard bar offers to give to the
+    /// remaining sets.
+    @State private var changedWeight: WorkoutSet.ID?
 
     var body: some View {
         NavigationStack {
@@ -42,12 +49,18 @@ struct WorkoutView: View {
             .scrollIndicators(.hidden)
             .background(Color.paper)
             .safeAreaBar(edge: .bottom) {
-                // The bottom of the safe area sits on top of the keyboard while one is up.
-                if typing == nil {
-                    bottomBar
-                } else {
-                    keyboardBar
+                // The bottom of the safe area sits on top of the keyboard while one is up. Notices
+                // go above the bars, so they never cover the rest timer or Finish.
+                VStack(spacing: 8) {
+                    notices
+                    if typing == nil {
+                        bottomBar
+                    } else {
+                        keyboardBar
+                    }
                 }
+                .animation(.snappy, value: workout.deleted?.id)
+                .animation(.snappy, value: showsSaveProblem)
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { mainToolbar }
@@ -86,40 +99,66 @@ struct WorkoutView: View {
             }
             .environment(model)
         }
+        // Replace starts on the old exercise's muscle.
+        .sheet(item: $replacing) { old in
+            ExercisePicker(
+                dayName: "this workout",
+                added: Set(workout.exercises.map(\.id)),
+                title: "Replace \(old.exercise.name)",
+                muscle: old.exercise.muscle
+            ) { exercise in
+                workout.replace(old.id, with: exercise.id)
+            }
+            .environment(model)
+        }
         .sensoryFeedback(.success, trigger: workout.doneCount) { old, new in new > old }
+        // A light tap on top when the set ticked is a new best, marked on its row.
+        .sensoryFeedback(.impact(weight: .light), trigger: workout.bestsReached)
         .sensoryFeedback(.warning, trigger: workout.restsFinished)
+        .sensoryFeedback(.error, trigger: workout.saveProblems)
+        .onChange(of: workout.saveProblems) { showsSaveProblem = true }
         .task { await openDebugScreen() }
     }
 
-    /// The field being typed in. The focus can stay on a field for good when its set is deleted, so
-    /// one whose set is gone doesn't count.
-    private var typing: SetField? {
-        switch focus {
-        case .reps(let id)?, .weight(let id)?: workout.set(id) == nil ? nil : focus
-        case nil: nil
-        }
-    }
+    /// The field being typed in, unless its set is gone.
+    private var typing: SetField? { workout.typing(focus) }
 
     // MARK: Exercises and sets
 
     private func exerciseSection(_ exercise: WorkoutExercise) -> some View {
         let labels = setLabels(for: exercise.sets.map(\.type))
+        let lastTime = lastTimeLine(of: exercise)
+        // A skipped exercise shows only what was done of it.
+        let isSkipped = workout.skipped.contains(exercise.id)
+        let shown = Array(exercise.sets.enumerated()).filter { !isSkipped || $0.element.isDone }
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
+                    // The name, and under it what it was last time, open the exercise's page.
                     NavigationLink(value: AppRoute.exercise(exercise.id)) {
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text(exercise.exercise.name)
-                                .font(.kitaeDisplay(26, relativeTo: .title2))
-                                .foregroundStyle(.olive)
-                                .multilineTextAlignment(.leading)
-                            Image(systemName: "chevron.forward")
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(.inkFaint)
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                                Text(exercise.exercise.name)
+                                    .font(.kitaeDisplay(26, relativeTo: .title2))
+                                    .foregroundStyle(.olive)
+                                    .multilineTextAlignment(.leading)
+                                Image(systemName: "chevron.forward")
+                                    .font(.system(size: 12, weight: .bold))
+                                    .foregroundStyle(.inkFaint)
+                            }
+                            if let lastTime {
+                                Text("Last · \(lastTime.date) · \(lastTime.sets)")
+                                    .font(.kitaeMono(12, relativeTo: .caption))
+                                    .foregroundStyle(.inkSoft)
+                                    .multilineTextAlignment(.leading)
+                                    .lineLimit(2)
+                            }
                         }
                         .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(exercise.exercise.name)
+                    .accessibilityValue(lastTime.map { "Last time \($0.date): \($0.sets)" } ?? "")
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityHint("Shows how to do it and how it's gone")
                     if let work = ExerciseMuscles.work(for: exercise.exercise) {
@@ -145,25 +184,41 @@ struct WorkoutView: View {
                         .accessibilityLabel("Note: \(note)")
                         .accessibilityHint("Changes the note")
                     }
+                    if isSkipped {
+                        skippedLine(exercise)
+                    }
                 }
                 Spacer()
-                // Exercises added during the workout can be taken out again; the day's are
-                // changed in the plan.
-                if !exercise.isInDay {
-                    Menu {
+                // Any exercise can be swapped for another in this workout. The day's can be
+                // skipped, and the ones added during the workout taken out again.
+                Menu {
+                    Button("Replace", systemImage: "arrow.left.arrow.right") {
+                        focus = nil
+                        replacing = exercise
+                    }
+                    if !exercise.isInDay {
                         Button("Remove from workout", systemImage: "trash", role: .destructive) {
                             focus = nil
                             removing = exercise
                         }
-                    } label: {
-                        Image(systemName: "ellipsis")
-                            .font(.system(size: 17, weight: .bold))
-                            .foregroundStyle(.inkSoft)
-                            .frame(width: 44, height: 44)
-                            .contentShape(.rect)
+                    } else if isSkipped {
+                        Button("Don't skip", systemImage: "arrow.uturn.backward") {
+                            workout.setSkipped(exercise.id, false)
+                        }
+                    } else {
+                        Button("Skip", systemImage: "forward.end") {
+                            focus = nil
+                            workout.setSkipped(exercise.id, true)
+                        }
                     }
-                    .accessibilityLabel("More for \(exercise.exercise.name)")
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(.inkSoft)
+                        .frame(width: 44, height: 44)
+                        .contentShape(.rect)
                 }
+                .accessibilityLabel("More for \(exercise.exercise.name)")
                 Button {
                     focus = nil
                     workout.addSet(to: exercise.id)
@@ -181,16 +236,20 @@ struct WorkoutView: View {
             }
             .padding(.leading, 8)
 
-            ForEach(Array(exercise.sets.enumerated()), id: \.element.id) { index, set in
+            ForEach(shown, id: \.element.id) { index, set in
                 SetRow(
                     set: set,
                     label: labels[index],
                     isIsometric: exercise.exercise.isIsometric,
                     usesWeight: exercise.exercise.usesWeight,
+                    isBest: workout.bestSetIDs.contains(set.id),
                     formatter: model.weightFormatter,
                     focus: $focus,
                     onReps: { reps in workout.update(set.id) { $0.reps = reps } },
-                    onWeight: { kg in workout.update(set.id) { $0.weightKg = kg } },
+                    onWeight: { kg in
+                        workout.update(set.id) { $0.weightKg = kg }
+                        changedWeight = set.id
+                    },
                     onToggleDone: {
                         focus = nil
                         workout.toggleDone(set.id)
@@ -208,11 +267,39 @@ struct WorkoutView: View {
         }
     }
 
+    /// What the exercise was the last time it was done, in another workout: its day, like
+    /// "Dec 24", and its sets, like "3 × 8 · 80.0 kg". nil the first time it's done.
+    private func lastTimeLine(of exercise: WorkoutExercise) -> (date: String, sets: String)? {
+        guard let last = workout.lastTimes[exercise.id], !last.sets.isEmpty else { return nil }
+        let sets = model.weightFormatter.setsSummary(last.sets, isIsometric: exercise.exercise.isIsometric,
+                                                     usesWeight: exercise.exercise.usesWeight)
+        return (HistoryDates.dayAndMonth(last.date), sets)
+    }
+
+    /// Under a skipped exercise's name: how many of its sets are left for Finish to keep as
+    /// skipped. Tapping it brings them back.
+    private func skippedLine(_ exercise: WorkoutExercise) -> some View {
+        let left = exercise.sets.filter { !$0.isDone }.count
+        return Button {
+            workout.setSkipped(exercise.id, false)
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Image(systemName: "forward.end")
+                Text(left == 1 ? "Skipped · 1 set" : "Skipped · \(left) sets")
+            }
+            .font(.footnote)
+            .foregroundStyle(.inkSoft)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Brings its sets back")
+    }
+
     /// What an empty workout shows until it has an exercise.
     private var emptyHint: some View {
         VStack(alignment: .leading, spacing: 6) {
             Caption(".empty workout")
-            Text("Add exercises as you go. Each starts with a set like the last time you did it.")
+            Text("Add exercises as you go. Each starts with the sets from the last time you did it.")
                 .font(.subheadline)
                 .foregroundStyle(.inkSoft)
         }
@@ -240,6 +327,36 @@ struct WorkoutView: View {
         }
         .buttonStyle(.plain)
         .padding(.top, 8)
+    }
+
+    // MARK: Notices
+
+    /// Undo for the set deleted last, for 5 seconds, and a few seconds' word when a change
+    /// couldn't be saved (`WorkoutScreen.kt`'s snackbars on Android).
+    @ViewBuilder
+    private var notices: some View {
+        if showsSaveProblem {
+            NoticeBar(text: "Couldn't save that change")
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .task(id: workout.saveProblems) {
+                    AccessibilityNotification.Announcement("Couldn't save that change").post()
+                    guard (try? await Task.sleep(for: .seconds(4))) != nil else { return }
+                    showsSaveProblem = false
+                }
+        }
+        if let deleted = workout.deleted {
+            NoticeBar(text: "Set deleted") {
+                Button("Undo") { workout.undoDelete() }
+                    .accessibilityHint("Puts the set back")
+            }
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .task(id: deleted.id) {
+                AccessibilityNotification.Announcement("Set deleted").post()
+                // Leaving the workout keeps it, to count again when the workout's back.
+                guard (try? await Task.sleep(for: .seconds(5))) != nil else { return }
+                workout.forgetDeleted(deleted.id)
+            }
+        }
     }
 
     // MARK: Bottom bar
@@ -318,73 +435,20 @@ struct WorkoutView: View {
         }
     }
 
-    /// Steps for the field being typed in, and Done, just above the keyboard.
+    /// Steps for the field being typed in, and Done, just above the keyboard. Once a weight is
+    /// changed, All remaining above them gives it to the exercise's sets still to do.
     private var keyboardBar: some View {
-        HStack(spacing: 8) {
-            HStack(spacing: 0) {
-                switch typing {
-                case .weight(let id)?:
-                    ForEach(model.weightFormatter.unit.steps, id: \.self) { step in
-                        stepButton((step < 0 ? "−" : "+") + stepNumber(abs(step))) { changeWeight(id, by: step) }
-                            .accessibilityLabel("\(step < 0 ? "Minus" : "Plus") \(stepNumber(abs(step))) \(model.weightFormatter.unit.symbol)")
-                    }
-                case .reps(let id)?:
-                    let isHeld = workout.exercise(containing: id)?.exercise.isIsometric ?? false
-                    stepButton("−1") { workout.update(id) { $0.reps = max($0.reps - 1, 0) } }
-                        .accessibilityLabel(isHeld ? "One second less" : "One rep less")
-                    stepButton("+1") { workout.update(id) { $0.reps += 1 } }
-                        .accessibilityLabel(isHeld ? "One second more" : "One rep more")
-                case nil:
-                    EmptyView()
-                }
-            }
-            .padding(.horizontal, 4)
-            .glassEffect(.regular.interactive(), in: .capsule)
-
-            Spacer(minLength: 0)
-
-            Button {
-                focus = nil
-            } label: {
-                Text("Done")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(.olive)
-                    .padding(.horizontal, 20)
-                    .frame(minHeight: 48)
-                    .contentShape(.capsule)
-            }
-            .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .capsule)
-        }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 8)
-    }
-
-    private func stepButton(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(.kitaeMono(15, relativeTo: .body))
-                .foregroundStyle(.ink)
-                .frame(minWidth: 52, minHeight: 48)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-    }
-
-    /// 5 or 2.5, written with the decimal separator from Settings.
-    private func stepNumber(_ size: Double) -> String {
-        if size == size.rounded() { return "\(Int(size))" }
-        let formatter = model.weightFormatter
-        let separator = formatter.decimals.separator(for: formatter.locale)
-        return "\(Int(size))\(separator)\(Int((size * 10).rounded()) % 10)"
-    }
-
-    private func changeWeight(_ id: WorkoutSet.ID, by step: Double) {
-        let unit = model.weightFormatter.unit
-        workout.update(id) { set in
-            let shown = unit.fromKilograms(set.weightKg)
-            set.weightKg = unit.toKilograms(max(shown + step, 0))
-        }
+        SetKeyboardBar(
+            editor: workout,
+            typing: typing,
+            formatter: model.weightFormatter,
+            allRemaining: AllRemainingOffer(
+                changedWeight: changedWeight,
+                onWeightChanged: { changedWeight = $0 },
+                remainingLike: { workout.remainingLike($0) },
+                apply: { workout.copyWeightToRemaining($0) }
+            )
+        ) { focus = nil }
     }
 
     // MARK: Finishing
@@ -427,5 +491,38 @@ struct WorkoutView: View {
             break
         }
         #endif
+    }
+}
+
+/// A short message above the bottom bar, with an optional button, like Undo.
+private struct NoticeBar<Action: View>: View {
+    let text: String
+    @ViewBuilder var action: () -> Action
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(text)
+                .foregroundStyle(.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            action()
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.olive)
+                .buttonStyle(.plain)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(.rect)
+        }
+        .font(.subheadline)
+        .padding(.leading, 20)
+        .padding(.trailing, 12)
+        .frame(minHeight: 48)
+        .glassEffect(.regular, in: .capsule)
+        .padding(.horizontal, 16)
+        .accessibilityElement(children: .contain)
+    }
+}
+
+extension NoticeBar where Action == EmptyView {
+    init(text: String) {
+        self.init(text: text) { EmptyView() }
     }
 }

@@ -17,6 +17,7 @@ import ca.gureet.kitae.database.DayExerciseWithSets
 import ca.gureet.kitae.database.DoneSet
 import ca.gureet.kitae.database.Exercise
 import ca.gureet.kitae.database.ExerciseDraft
+import ca.gureet.kitae.database.ExerciseSearch
 import ca.gureet.kitae.database.ExerciseSession
 import ca.gureet.kitae.database.ExerciseSetCount
 import ca.gureet.kitae.database.FinishMode
@@ -29,6 +30,7 @@ import ca.gureet.kitae.database.Seed
 import ca.gureet.kitae.database.SetDraft
 import ca.gureet.kitae.database.TrainingTotals
 import ca.gureet.kitae.database.WorkoutExercise
+import ca.gureet.kitae.database.WorkoutSet
 import ca.gureet.kitae.database.WorkoutSummary
 import ca.gureet.kitae.database.WorkoutWithDay
 import ca.gureet.kitae.database.buildKitaeDatabase
@@ -58,6 +60,9 @@ import kotlinx.serialization.json.jsonPrimitive
  */
 class IPhoneDatabase(private val path: String, seed: String) {
     private val seed = Seed.decode(seed)
+
+    /** Search for the exercise picker, which finds Kitae's exercises by their other names too. */
+    val exerciseSearch: ExerciseSearch = this.seed.exerciseSearch()
 
     @Volatile
     private var database: KitaeDatabase = build()
@@ -209,10 +214,13 @@ class IPhoneDatabase(private val path: String, seed: String) {
     fun workoutExercises(workoutId: Long, dayId: Long?): List<WorkoutExercise> =
         blocking { database.workouts().exercises(workoutId, dayId) }
 
-    /** The workout's sets as its screen counts them. [dayId] is its day's, null if that was deleted. */
+    /**
+     * The workout's sets as its screen counts them. [dayId] is its day's, null if that was deleted,
+     * and [skipped] the exercises skipped in it.
+     */
     @Throws(Exception::class)
-    fun workoutProgress(workoutId: Long, dayId: Long?): WorkoutProgress =
-        blocking { WorkoutProgress(database.workouts().exercises(workoutId, dayId), hasDay = dayId != null) }
+    fun workoutProgress(workoutId: Long, dayId: Long?, skipped: List<Long>): WorkoutProgress =
+        blocking { WorkoutProgress(database.workouts().exercises(workoutId, dayId), hasDay = dayId != null, skipped = skipped.toSet()) }
 
     /** The workout's done sets, for its energy. */
     @Throws(Exception::class)
@@ -236,8 +244,30 @@ class IPhoneDatabase(private val path: String, seed: String) {
     fun addSetLikeLast(workoutId: Long, exerciseId: Long, dayId: Long?, defaultWeightKg: Double): Long =
         blocking { database.workouts().addSetLikeLast(workoutId, exerciseId, dayId, defaultWeightKg) }
 
+    /** Adds an exercise to the workout with the sets done the last time it was trained. */
+    @Throws(Exception::class)
+    fun addWorkoutExercise(workoutId: Long, exerciseId: Long, dayId: Long?, defaultWeightKg: Double): List<Long> =
+        blocking { database.workouts().addExercise(workoutId, exerciseId, dayId, defaultWeightKg) }
+
+    /** Swaps an exercise for another in the workout only, the new one taking the sets left to do. */
+    @Throws(Exception::class)
+    fun replaceWorkoutExercise(workoutId: Long, exerciseId: Long, replacementId: Long, dayId: Long?, defaultWeightKg: Double) =
+        blocking { database.workouts().replaceExercise(workoutId, exerciseId, replacementId, dayId, defaultWeightKg) }
+
     @Throws(Exception::class)
     fun deleteSet(setId: Long) = blocking { database.workouts().deleteSet(setId) }
+
+    /** Deletes a set and returns it as it was, for Undo. */
+    @Throws(Exception::class)
+    fun takeSet(setId: Long): WorkoutSet? = blocking { database.workouts().takeSet(setId) }
+
+    /** Puts back a set [takeSet] deleted; false when it can't go back. */
+    @Throws(Exception::class)
+    fun restoreSet(set: WorkoutSet): Boolean = blocking { database.workouts().restoreSet(set) }
+
+    /** Gives a set's weight to the rest of its exercise's undone sets of its type; how many changed. */
+    @Throws(Exception::class)
+    fun copyWeightToRemaining(setId: Long): Int = blocking { database.workouts().copyWeightToRemaining(setId) }
 
     /** Takes an exercise that isn't one of the day's out of the workout, with its sets. */
     @Throws(Exception::class)
@@ -251,6 +281,26 @@ class IPhoneDatabase(private val path: String, seed: String) {
 
     @Throws(Exception::class)
     fun discardWorkout(workoutId: Long) = blocking { database.workouts().discard(workoutId) }
+
+    // Editing a finished workout
+
+    /** Adds a done set to a finished workout, like the exercise's last one in it. */
+    @Throws(Exception::class)
+    fun addDoneSetLikeLast(workoutId: Long, exerciseId: Long, dayId: Long?, defaultWeightKg: Double): Long =
+        blocking { database.workouts().addDoneSetLikeLast(workoutId, exerciseId, dayId, defaultWeightKg) }
+
+    /** Whether a finished workout is the latest of its day, so its corrections can go into the plan. */
+    @Throws(Exception::class)
+    fun isLatestOfDay(workoutId: Long): Boolean = blocking { database.workouts().isLatestOfDay(workoutId) }
+
+    /** Takes a finished workout's corrections into its day, if it's the latest of it. Returns whether it did. */
+    @Throws(Exception::class)
+    fun applyWorkoutEdits(workoutId: Long, addedSetIds: List<Long>): Boolean =
+        blocking { database.workouts().applyEdits(workoutId, addedSetIds) }
+
+    /** Removes a finished workout left with no sets. Returns whether it's still there. */
+    @Throws(Exception::class)
+    fun endEditingWorkout(workoutId: Long): Boolean = blocking { database.workouts().endEditing(workoutId) }
 
     // History
 
@@ -334,11 +384,21 @@ class IPhoneDatabase(private val path: String, seed: String) {
     @Throws(Exception::class)
     fun workoutBests(workoutId: Long): List<NewBest> = blocking { database.exercises().newBests(workoutId) }
 
+    /** The workout in progress's done sets to mark "New best", [exercises] as its screen has them. */
+    @Throws(Exception::class)
+    fun workoutBestSetIds(workoutId: Long, exercises: List<WorkoutExercise>): List<Long> =
+        blocking { database.exercises().bestSetIds(workoutId, exercises) }
+
     @Throws(Exception::class)
     fun recentExerciseIds(limit: Int): List<Long> = blocking { database.exercises().recentIds(limit) }
 
     @Throws(Exception::class)
     fun lastSessions(): Map<Long, ExerciseSession> = blocking { database.exercises().lastSessions() }
+
+    /** What each of [exerciseIds] was the last time it was done, in a finished workout but [workoutId]. */
+    @Throws(Exception::class)
+    fun lastTimes(exerciseIds: List<Long>, workoutId: Long): Map<Long, ExerciseSession> =
+        blocking { database.exercises().lastTimes(exerciseIds, workoutId) }
 
     // Stats
 

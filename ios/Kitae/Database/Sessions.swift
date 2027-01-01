@@ -73,9 +73,17 @@ nonisolated enum Sessions {
     }
 
     /// The same sets as the shared module counts them, for the workout in progress. `dayID` is
-    /// the workout's day, nil if it was deleted.
-    static func progress(_ db: Database, sessionID: Int64, dayID: Int64?) throws -> KitaeCore.WorkoutProgress {
-        try db.core.workoutProgress(workoutId: sessionID, dayId: dayID?.kotlin)
+    /// the workout's day, nil if it was deleted, and `skipped` the exercises skipped in it.
+    static func progress(_ db: Database, sessionID: Int64, dayID: Int64?,
+                         skipped: Set<Int64> = []) throws -> KitaeCore.WorkoutProgress {
+        try db.core.workoutProgress(workoutId: sessionID, dayId: dayID?.kotlin, skipped: skipped.sorted().map(\.kotlin))
+    }
+
+    /// The done sets to mark "New best", from the workout's `exercises` as its screen has them:
+    /// the ones Finish will list for their exercise's heaviest set (least help on an assisted
+    /// machine) or estimated one-rep max (`NewBest.bestSetIds`).
+    static func bestSetIDs(_ db: Database, sessionID: Int64, exercises: [KitaeCore.WorkoutExercise]) throws -> Set<Int64> {
+        Set(int64s(try db.core.workoutBestSetIds(workoutId: sessionID, exercises: exercises)))
     }
 
     /// A workout's done sets, for its energy.
@@ -118,8 +126,47 @@ nonisolated enum Sessions {
                                    defaultWeightKg: defaultWeightKg)
     }
 
+    /// Adds an exercise to the workout with the sets done the last time it was trained, not done
+    /// yet, as the plan editor starts it (`suggestedSets`). Never done, it gets three like the day's
+    /// planned sets of it, or of 12 reps of `defaultWeightKg`. Returns the new sets' ids.
+    @discardableResult
+    static func addExercise(_ db: Database, sessionID: Int64, exerciseID: Int64, dayID: Int64?,
+                            defaultWeightKg: Double) throws -> [Int64] {
+        int64s(try db.core.addWorkoutExercise(workoutId: sessionID, exerciseId: exerciseID, dayId: dayID?.kotlin,
+                                              defaultWeightKg: defaultWeightKg))
+    }
+
+    /// Swaps an exercise for another in this workout only, as its ⋯ › Replace does: the new one
+    /// takes the sets left to do, with their types and planned sets, and its own last values. The
+    /// old one's done sets stay, and Finish asks whether the swap joins the day.
+    static func replaceExercise(_ db: Database, sessionID: Int64, exerciseID: Int64, with replacementID: Int64,
+                                dayID: Int64?, defaultWeightKg: Double) throws {
+        try db.core.replaceWorkoutExercise(workoutId: sessionID, exerciseId: exerciseID, replacementId: replacementID,
+                                           dayId: dayID?.kotlin, defaultWeightKg: defaultWeightKg)
+    }
+
     static func deleteSet(_ db: Database, setID: Int64) throws {
         try db.core.deleteSet(setId: setID)
+    }
+
+    /// Deletes a set, as swiping it away does, and returns it as it was so `restoreSet` can put
+    /// it back. nil when there's no such set.
+    static func takeSet(_ db: Database, setID: Int64) throws -> KitaeCore.WorkoutSet? {
+        try db.core.takeSet(setId: setID)
+    }
+
+    /// Gives a set's weight to its exercise's undone sets of its type after it, as "All remaining"
+    /// does, and returns how many changed. Done sets and warm-ups keep theirs.
+    @discardableResult
+    static func copyWeightToRemaining(_ db: Database, setID: Int64) throws -> Int {
+        Int(try db.core.doCopyWeightToRemaining(setId: setID))
+    }
+
+    /// Puts back a set `takeSet` deleted, with its id, place, values and done state, as Undo
+    /// does. False, changing nothing, once the workout is finished or the set is back already.
+    @discardableResult
+    static func restoreSet(_ db: Database, set: KitaeCore.WorkoutSet) throws -> Bool {
+        try db.core.restoreSet(set: set)
     }
 
     /// Takes an exercise that isn't one of the day's out of the workout, with its sets.
@@ -143,5 +190,36 @@ nonisolated enum Sessions {
     /// Removes a workout and all its sets. The plan stays as it was.
     static func discard(_ db: Database, sessionID: Int64) throws {
         try db.core.discardWorkout(workoutId: sessionID)
+    }
+
+    // MARK: Editing a finished workout
+
+    /// Adds a done set to a finished workout, like the exercise's last one in it, and returns
+    /// its id. A set added to a past workout is one that was done.
+    @discardableResult
+    static func addDoneSetLikeLast(_ db: Database, sessionID: Int64, exerciseID: Int64, dayID: Int64?,
+                                   defaultWeightKg: Double) throws -> Int64 {
+        try db.core.addDoneSetLikeLast(workoutId: sessionID, exerciseId: exerciseID, dayId: dayID?.kotlin,
+                                       defaultWeightKg: defaultWeightKg)
+    }
+
+    /// Whether a finished workout is the latest of its day: no later workout of it has a set
+    /// done. Only then can its corrections go back into the day's plan.
+    static func isLatestOfDay(_ db: Database, sessionID: Int64) throws -> Bool {
+        try db.core.isLatestOfDay(workoutId: sessionID)
+    }
+
+    /// Takes a finished workout's corrections into its day, as Finish does, with `addedSetIDs`,
+    /// the sets added while editing, joining it. Changes nothing and returns false unless it's
+    /// the latest workout of its day.
+    @discardableResult
+    static func applyEdits(_ db: Database, sessionID: Int64, addedSetIDs: [Int64]) throws -> Bool {
+        try db.core.applyWorkoutEdits(workoutId: sessionID, addedSetIds: addedSetIDs.map(\.kotlin))
+    }
+
+    /// Ends editing a finished workout: one left with no sets is removed. Returns whether it's
+    /// still there.
+    static func endEditing(_ db: Database, sessionID: Int64) throws -> Bool {
+        try db.core.endEditingWorkout(workoutId: sessionID)
     }
 }
