@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -57,7 +58,7 @@ import ca.gureet.kitae.database.DayExerciseWithSets
 import ca.gureet.kitae.database.DayWithExercises
 import ca.gureet.kitae.database.PlanWithDays
 import ca.gureet.kitae.database.PlannedSet
-import ca.gureet.kitae.database.setLabels
+import ca.gureet.kitae.database.setNames
 import ca.gureet.kitae.model.WeightFormatter
 import ca.gureet.kitae.model.restLabel
 import ca.gureet.kitae.ui.components.BarTextButton
@@ -405,7 +406,7 @@ private fun ExerciseCard(
 ) {
     val colors = kitaeColors
     val index = day.exercises.indexOf(item)
-    val labels = setLabels(item.sets.map { it.setType })
+    val names = setNames(item.sets.map { it.setType })
     var menuOpen by remember { mutableStateOf(false) }
     Column(modifier.fillMaxWidth().background(colors.card, RoundedCornerShape(24.dp))) {
         Swipeable(onSwiped = { actions.removeFromDay(item.dayExercise.id) }, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)) {
@@ -445,13 +446,18 @@ private fun ExerciseCard(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .clickable(onClickLabel = stringResource(R.string.set_options, labels[setIndex]), role = Role.Button) { onSet(set) }
+                        .clickable(onClickLabel = stringResource(R.string.set_options, names[setIndex]), role = Role.Button) { onSet(set) }
                         .heightIn(min = 44.dp)
                         .padding(start = 44.dp, end = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(labels[setIndex], Modifier.width(28.dp), color = colors.inkSoft, style = KitaeType.step.copy(fontWeight = FontWeight.Bold))
+                    Text(
+                        set.setType.letter.orEmpty(),
+                        Modifier.width(28.dp).semantics { contentDescription = names[setIndex] },
+                        color = colors.inkSoft,
+                        style = KitaeType.step.copy(fontWeight = FontWeight.Bold),
+                    )
                     Text(
                         setSummary(formatter, set.reps, item.exercise.weight(set.weightKg), item.exercise.isIsometric),
                         Modifier.weight(1f),

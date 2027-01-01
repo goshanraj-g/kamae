@@ -64,8 +64,9 @@ fun WorkoutSet.draft(reps: Int = this.reps, weightKg: Double = this.weightKg) =
     SetDraft(reps, weightKg, SetType.fromStored(type), restSeconds)
 
 /**
- * A set as the workout shows it (the iPhone's `SetRow`), at least 60 tall: its label, which opens
- * its options; its reps, or seconds for a hold; its weight, left out for exercises without weight;
+ * A set as the workout shows it (the iPhone's `SetRow`), at least 60 tall: its options button,
+ * showing its type's letter, like W, or a quiet ellipsis for a standard set, with TalkBack calling
+ * it by its [name], like "Set 2" or "Warm-up set 1" (`setNames`); its reps, or seconds for a hold; its weight, left out for exercises without weight;
  * and its done button. Typing goes straight into the fields and is saved as it's typed; a field
  * left empty goes back to what it was. A done set that's a new best ([isBest]) says so, small, over
  * its weight.
@@ -73,7 +74,7 @@ fun WorkoutSet.draft(reps: Int = this.reps, weightKg: Double = this.weightKg) =
 @Composable
 fun SetRow(
     set: WorkoutSet,
-    label: String,
+    name: String,
     exercise: Exercise,
     formatter: WeightFormatter,
     focused: FieldKey?,
@@ -90,7 +91,7 @@ fun SetRow(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val optionsLabel = stringResource(R.string.set_options, label)
+        val optionsLabel = stringResource(R.string.set_options, name)
         Box(
             Modifier
                 .width(52.dp)
@@ -99,7 +100,12 @@ fun SetRow(
                 .semantics { contentDescription = optionsLabel },
             contentAlignment = Alignment.CenterStart,
         ) {
-            Text(label, Modifier.padding(start = 2.dp), color = colors.inkSoft, style = KitaeType.setLabel, maxLines = 1)
+            val letter = SetType.fromStored(set.type).letter
+            if (letter != null) {
+                Text(letter, Modifier.padding(start = 2.dp), color = colors.inkSoft, style = KitaeType.setLabel, maxLines = 1)
+            } else {
+                KamaeIcon(R.drawable.ic_more_horiz, null, Modifier.padding(start = 2.dp), tint = colors.inkSoft.copy(alpha = 0.6f), size = 20.dp)
+            }
         }
         val reps = FieldKey(set.id, isWeight = false)
         NumberField(
@@ -129,7 +135,7 @@ fun SetRow(
                 badge = if (isBest && set.isDone) stringResource(R.string.new_best) else null,
             )
         }
-        val doneLabel = stringResource(if (set.isDone) R.string.mark_set_not_done else R.string.mark_set_done, label)
+        val doneLabel = stringResource(if (set.isDone) R.string.mark_set_not_done else R.string.mark_set_done, name.lowercase())
         Box(
             Modifier
                 .size(48.dp)

@@ -11,7 +11,7 @@ enum class SetType(val stored: String) {
     RestPause("RestPause"),
     ;
 
-    /** The letter in front of its sets' numbers, like W1; standard sets have only a number, like 01. */
+    /** The letter its sets show, like W; standard sets show none. */
     val letter: String?
         get() = when (this) {
             Warmup -> "W"
@@ -28,15 +28,23 @@ enum class SetType(val stored: String) {
 }
 
 /**
- * The labels of sets of these [types], in order, as the iPhone numbers them: each type counts on
- * its own, so W1 W2 01 02 03 F1.
+ * What screen readers call sets of these [types], in order: the type, then the set's place among
+ * the sets of that type, so "Warm-up set 1", "Set 1", "Set 2", "Failure set 1". Sets show no
+ * numbers, only their type's [SetType.letter], so this is what tells them apart out loud.
  */
-fun setLabels(types: List<SetType>): List<String> {
+fun setNames(types: List<SetType>): List<String> {
     val counts = mutableMapOf<SetType, Int>()
     return types.map { type ->
         val number = (counts[type] ?: 0) + 1
         counts[type] = number
-        type.letter?.let { "$it$number" } ?: number.toString().padStart(2, '0')
+        val kind = when (type) {
+            SetType.Warmup -> "Warm-up set"
+            SetType.Standard -> "Set"
+            SetType.Failure -> "Failure set"
+            SetType.Drop -> "Drop set"
+            SetType.RestPause -> "Rest-pause set"
+        }
+        "$kind $number"
     }
 }
 

@@ -39,9 +39,7 @@ import ca.gureet.kitae.R
 import ca.gureet.kitae.database.SetType
 import ca.gureet.kitae.database.WorkoutExercise
 import ca.gureet.kitae.database.WorkoutSet
-import ca.gureet.kitae.database.setLabels
 import ca.gureet.kitae.model.restLabel
-import ca.gureet.kitae.ui.components.Caption
 import ca.gureet.kitae.ui.components.Hairline
 import ca.gureet.kitae.ui.components.KamaeIcon
 import ca.gureet.kitae.ui.components.SectionCaption
@@ -64,8 +62,8 @@ fun setTypeName(type: SetType): String = stringResource(
 )
 
 /**
- * A set's options, from its label (the iPhone's `SetOptionsSheet`): its type, with its label
- * following the type as it changes, so 03 turns into F1; its rest; and deleting it.
+ * A set's options, from its options button (the iPhone's `SetOptionsSheet`): its type, its rest
+ * and deleting it.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,8 +78,6 @@ fun SetOptionsSheet(
 ) {
     val colors = kitaeColors
     val type = SetType.fromStored(set.type)
-    val labels = setLabels(exercise.sets.map { SetType.fromStored(it.type) })
-    val label = labels.getOrNull(exercise.sets.indexOfFirst { it.id == set.id }) ?: ""
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -90,9 +86,8 @@ fun SetOptionsSheet(
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp)) {
             Column(Modifier.padding(horizontal = 24.dp)) {
                 Text(exercise.exercise.name, color = colors.olive, style = KitaeType.sectionTitle)
-                Caption(stringResource(R.string.set_caption, label), style = KitaeType.smallCaption)
             }
-            SetTypeChoices(label, type, onType)
+            SetTypeChoices(type, onType)
             Hairline(Modifier.padding(vertical = 4.dp, horizontal = 24.dp), start = 0.dp)
             RestRow(set.restSeconds, defaultRestSeconds, onRest)
             Hairline(Modifier.padding(vertical = 4.dp, horizontal = 24.dp), start = 0.dp)
@@ -101,9 +96,9 @@ fun SetOptionsSheet(
     }
 }
 
-/** ".set type" and the five types, the picked one showing the set's label (the iPhone's `SetTypeSection`). */
+/** ".set type" and the five types, each with its letter, standard's left blank (the iPhone's `SetTypeSection`). */
 @Composable
-fun SetTypeChoices(label: String, type: SetType, onType: (SetType) -> Unit) {
+fun SetTypeChoices(type: SetType, onType: (SetType) -> Unit) {
     val colors = kitaeColors
     Column {
         SectionCaption(stringResource(R.string.caption_set_type), Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 8.dp))
@@ -126,7 +121,7 @@ fun SetTypeChoices(label: String, type: SetType, onType: (SetType) -> Unit) {
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        if (picked) label else option.letter ?: "01",
+                        option.letter.orEmpty(),
                         color = if (picked) colors.onOliveSoft else colors.inkSoft,
                         style = KitaeType.chip.copy(fontWeight = FontWeight.Bold),
                     )

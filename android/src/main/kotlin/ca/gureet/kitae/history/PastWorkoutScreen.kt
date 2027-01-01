@@ -39,6 +39,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -52,7 +53,7 @@ import ca.gureet.kitae.database.SetDraft
 import ca.gureet.kitae.database.SetType
 import ca.gureet.kitae.database.WorkoutExercise
 import ca.gureet.kitae.database.WorkoutSet
-import ca.gureet.kitae.database.setLabels
+import ca.gureet.kitae.database.setNames
 import ca.gureet.kitae.model.BodyLog
 import ca.gureet.kitae.model.WeightFormatter
 import ca.gureet.kitae.model.activeKilocalories
@@ -391,7 +392,7 @@ private fun Header(record: WorkoutRecord, today: Long, bodyLog: BodyLog) {
 @Composable
 private fun ExerciseCard(item: WorkoutExercise, formatter: WeightFormatter, onOpen: () -> Unit) {
     val colors = kitaeColors
-    val labels = setLabels(item.sets.map { SetType.fromStored(it.type) })
+    val names = setNames(item.sets.map { SetType.fromStored(it.type) })
     Column(Modifier.fillMaxWidth().background(colors.card, RoundedCornerShape(24.dp))) {
         ExerciseHeader(item.exercise, onOpen)
         item.sets.forEachIndexed { index, set ->
@@ -401,7 +402,12 @@ private fun ExerciseCard(item: WorkoutExercise, formatter: WeightFormatter, onOp
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(labels[index], Modifier.width(28.dp), color = colors.inkSoft, style = KitaeType.step.copy(fontWeight = FontWeight.Bold))
+                Text(
+                    SetType.fromStored(set.type).letter.orEmpty(),
+                    Modifier.width(28.dp).semantics { contentDescription = names[index] },
+                    color = colors.inkSoft,
+                    style = KitaeType.step.copy(fontWeight = FontWeight.Bold),
+                )
                 Text(
                     setSummary(formatter, set.reps, item.exercise.weight(set.weightKg), item.exercise.isIsometric),
                     Modifier.weight(1f),
@@ -446,13 +452,13 @@ private fun EditableExercise(
                 }
             }
         }
-        val labels = setLabels(exercise.sets.map { SetType.fromStored(it.type) })
+        val names = setNames(exercise.sets.map { SetType.fromStored(it.type) })
         exercise.sets.forEachIndexed { index, set ->
             key(set.id) {
                 Swipeable(onSwiped = { onDelete(set.id) }, shape = RoundedCornerShape(18.dp), background = colors.paper) {
                     SetRow(
                         set,
-                        labels[index],
+                        names[index],
                         exercise.exercise,
                         formatter,
                         focused,

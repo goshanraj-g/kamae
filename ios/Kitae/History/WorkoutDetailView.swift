@@ -118,7 +118,7 @@ struct WorkoutDetailView: View {
     }
 
     private func exerciseSection(_ exercise: WorkoutExercise) -> some View {
-        let labels = setLabels(for: exercise.sets.map(\.type))
+        let names = setNames(for: exercise.sets.map(\.type))
         return Section {
             NavigationLink(value: AppRoute.exercise(exercise.id)) {
                 HStack(spacing: 10) {
@@ -138,15 +138,15 @@ struct WorkoutDetailView: View {
             .accessibilityHint("Shows the exercise's page")
 
             ForEach(Array(exercise.sets.enumerated()), id: \.element.id) { index, set in
-                setRow(set, label: labels[index], of: exercise.exercise)
+                setRow(set, name: names[index], of: exercise.exercise)
             }
         }
     }
 
-    private func setRow(_ set: WorkoutSet, label: String, of exercise: Exercise) -> some View {
+    private func setRow(_ set: WorkoutSet, name: String, of exercise: Exercise) -> some View {
         let summary = model.weightFormatter.summary(reps: set.reps, kilograms: exercise.weight(set.weightKg), isIsometric: exercise.isIsometric)
         return HStack(spacing: 12) {
-            Text(label)
+            Text(set.type.letter ?? "")
                 .font(.kitaeMono(15, relativeTo: .body, bold: true))
                 .foregroundStyle(.inkSoft)
                 .frame(width: 28, alignment: .leading)
@@ -164,7 +164,8 @@ struct WorkoutDetailView: View {
         .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
         .listRowInsets(EdgeInsets(top: 0, leading: 44, bottom: 0, trailing: 16))
         .listRowBackground(Color.card)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(set.isDone ? "\(name), \(summary)" : "\(name), \(summary), skipped")
     }
 
     @ToolbarContentBuilder

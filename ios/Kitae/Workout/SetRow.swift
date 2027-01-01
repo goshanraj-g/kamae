@@ -9,13 +9,16 @@ enum SetField: Hashable {
     case weight(WorkoutSet.ID)
 }
 
-/// One set in the workout: its label, reps and weight you can type into, and the done button.
+/// One set in the workout: its options button, reps and weight you can type into, and the done
+/// button. The options button shows the set's type letter, like W, or a quiet ellipsis for a
+/// standard set. VoiceOver calls the set by its `name`, like "Set 2" or "Warm-up set 1".
 /// A held exercise counts seconds instead of reps, and one that doesn't use weight has no
 /// weight to type. A done set that's a new best says so, small, over its weight (Kitae for
 /// Android's `SetRow`).
 struct SetRow: View {
     let set: WorkoutSet
-    let label: String
+    /// What VoiceOver calls the set (`setNames(for:)`).
+    let name: String
     let isIsometric: Bool
     let usesWeight: Bool
     /// Done, and one of its exercise's new bests so far (`Workout.bestSetIDs`).
@@ -33,16 +36,25 @@ struct SetRow: View {
     var body: some View {
         HStack(spacing: 8) {
             Button(action: onOptions) {
-                Text(label)
-                    .font(.kitaeMono(26, relativeTo: .title2, bold: true))
-                    .minimumScaleFactor(0.5)
-                    .lineLimit(1)
-                    .foregroundStyle(.inkSoft)
-                    .frame(width: 56, height: 56)
-                    .contentShape(.rect)
+                Group {
+                    if let letter = set.type.letter {
+                        Text(letter)
+                            .font(.kitaeMono(26, relativeTo: .title2, bold: true))
+                            .minimumScaleFactor(0.5)
+                            .lineLimit(1)
+                    } else {
+                        Image(systemName: "ellipsis")
+                            .font(.system(size: 15, weight: .semibold))
+                            .opacity(0.6)
+                    }
+                }
+                .foregroundStyle(.inkSoft)
+                .frame(width: 56, height: 56)
+                .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("Set \(label) options")
+            .accessibilityLabel("\(name) options")
+            .accessibilityIdentifier("setOptions")
 
             field(isIsometric ? ".seconds" : ".reps", text: $repsText, keyboard: .numberPad, value: .reps(set.id))
                 .frame(width: usesWeight ? 100 : nil)
@@ -59,7 +71,7 @@ struct SetRow: View {
                     .foregroundStyle(set.isDone ? Color.onOlive : Color.inkSoft)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(set.isDone ? (isBest ? "Set \(label) done, a new best" : "Set \(label) done") : "Mark set \(label) done")
+            .accessibilityLabel(set.isDone ? (isBest ? "\(name) done, a new best" : "\(name) done") : "Mark \(name.lowercased()) done")
             .accessibilityAddTraits(set.isDone ? .isSelected : [])
         }
         .frame(minHeight: 60)

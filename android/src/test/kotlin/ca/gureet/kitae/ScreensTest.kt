@@ -153,7 +153,7 @@ class ScreensTest {
         capture("workout")
         compose.onNodeWithContentDescription("Pause rest").performClick()
         compose.onNodeWithContentDescription("15 seconds more").performClick()
-        compose.onAllNodesWithContentDescription("Mark set 01 done")[0].performClick()
+        compose.onAllNodesWithContentDescription("Mark set 1 done")[0].performClick()
         assertEquals(listOf("pauseRest", "addRest 15", "toggleDone 106"), actions.calls)
         // What the exercise was last time, on any day, under its name.
         compose.onNodeWithText("Last · Oct 7 · 57.5 kg × 10, 10, 8").assertExists()
@@ -251,7 +251,7 @@ class ScreensTest {
     fun swipingASetAwayDeletesIt() {
         show(Samples.emptyWorkoutDone)
         // From the set's done button, at the end of its row, to the other side of the screen.
-        val done = compose.onNodeWithContentDescription("Mark set 01", substring = true).fetchSemanticsNode().boundsInRoot
+        val done = compose.onNodeWithContentDescription("Mark set 1 ", substring = true).fetchSemanticsNode().boundsInRoot
         compose.onRoot().performTouchInput {
             swipe(done.center, Offset(24f, done.center.y), durationMillis = 400)
         }
@@ -260,13 +260,13 @@ class ScreensTest {
     }
 
     /** Where a set's row is: its done button, at the end of it. */
-    private fun rowOfSet(label: String, exercise: Int = 0) =
-        compose.onAllNodesWithContentDescription("Mark set $label", substring = true)[exercise].fetchSemanticsNode().boundsInRoot.center
+    private fun rowOfSet(number: Int, exercise: Int = 0) =
+        compose.onAllNodesWithContentDescription("Mark set $number ", substring = true)[exercise].fetchSemanticsNode().boundsInRoot.center
 
     @Test
     fun swipingASetFromItsFieldsDeletesIt() {
         show(Samples.emptyWorkoutDone)
-        val row = rowOfSet("01")
+        val row = rowOfSet(1)
         compose.onRoot().performTouchInput {
             swipe(Offset(width * 0.7f, row.y), Offset(24f, row.y), durationMillis = 300)
         }
@@ -277,7 +277,7 @@ class ScreensTest {
     @Test
     fun swipingASetOfADaysWorkoutDeletesIt() {
         show(Samples.inProgress)
-        val row = rowOfSet("01")
+        val row = rowOfSet(1)
         compose.onRoot().performTouchInput {
             swipe(Offset(width * 0.7f, row.y), Offset(24f, row.y), durationMillis = 300)
         }
@@ -290,7 +290,7 @@ class ScreensTest {
     @Test
     fun slidingASetBackKeepsIt() {
         show(Samples.emptyWorkoutDone)
-        val row = rowOfSet("01")
+        val row = rowOfSet(1)
         compose.onRoot().performTouchInput {
             down(row)
             repeat(20) { moveBy(Offset(-width * 0.035f, 0f), delayMillis = 16) }
@@ -310,7 +310,7 @@ class ScreensTest {
     fun swipingASetAfterScrollingFromIt() {
         show(Samples.inProgress)
         // A set of the second exercise, which stays on screen.
-        fun row() = rowOfSet("01", exercise = 1)
+        fun row() = rowOfSet(1, exercise = 1)
         val before = row()
         compose.onRoot().performTouchInput { swipe(before, before - Offset(0f, 200f), durationMillis = 400) }
         compose.waitForIdle()
@@ -349,7 +349,7 @@ class ScreensTest {
     @Test
     fun setOptions() {
         show(Samples.inProgress)
-        compose.onAllNodesWithContentDescription("Set 03 options")[1].performClick()
+        compose.onAllNodesWithContentDescription("Set 3 options")[1].performClick()
         compose.waitForIdle()
         capture("set-options")
         compose.onNodeWithText("Failure").performClick()
@@ -413,7 +413,7 @@ class ScreensTest {
         compose.onNodeWithText("Edit").performClick()
         compose.waitForIdle()
         capture("past-workout-edit")
-        compose.onAllNodesWithContentDescription("Mark set 01 not done")[0].performClick()
+        compose.onAllNodesWithContentDescription("Mark set 1 not done")[0].performClick()
         compose.onNodeWithText("Done").performClick()
         compose.waitForIdle()
         // Samples answer as the latest workout of its day would, so Done asks about the plan.

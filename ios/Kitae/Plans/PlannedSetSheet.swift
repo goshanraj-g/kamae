@@ -58,7 +58,6 @@ struct PlannedSetSheet: View {
             .background(Color.paper)
             .scrollDismissesKeyboard(.interactively)
             .navigationTitle(exercise?.exercise.name ?? "Set")
-            .navigationSubtitle("set \(label)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -104,12 +103,6 @@ struct PlannedSetSheet: View {
     private var exercise: DayExercise? { editor.exercise(containing: target.id) }
     private var isIsometric: Bool { exercise?.exercise.isIsometric ?? false }
     private var usesWeight: Bool { exercise?.exercise.usesWeight ?? true }
-
-    /// The set's label as it is now, so changing its type to failure turns 03 into F1.
-    private var label: String {
-        guard let exercise, let index = exercise.sets.firstIndex(where: { $0.id == target.id }) else { return "" }
-        return setLabels(for: exercise.sets.map(\.type))[index]
-    }
 
     private var exerciseRest: Int {
         exercise?.exercise.restSeconds ?? defaultRestSeconds

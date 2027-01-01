@@ -7,7 +7,7 @@ struct SetOptionsTarget: Identifiable {
     let id: WorkoutSet.ID
 }
 
-/// Opens from a set's label: its type, its rest and deleting it. For the workout in progress,
+/// Opens from a set's options button: its type, its rest and deleting it. For the workout in progress,
 /// or a past one being fixed (`PastWorkoutEditor`).
 struct SetOptionsSheet<Editor: SetEditing>: View {
     let workout: Editor
@@ -35,7 +35,6 @@ struct SetOptionsSheet<Editor: SetEditing>: View {
             .scrollContentBackground(.hidden)
             .background(Color.paper)
             .navigationTitle(exercise?.exercise.name ?? "Set")
-            .navigationSubtitle("set \(liveLabel)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -48,12 +47,6 @@ struct SetOptionsSheet<Editor: SetEditing>: View {
 
     private var set: WorkoutSet? { workout.set(target.id) }
     private var exercise: WorkoutExercise? { workout.exercise(containing: target.id) }
-
-    /// The set's label as it is now, so changing its type to failure turns 03 into F1.
-    private var liveLabel: String {
-        guard let exercise, let index = exercise.sets.firstIndex(where: { $0.id == target.id }) else { return "" }
-        return setLabels(for: exercise.sets.map(\.type))[index]
-    }
 
     private var exerciseRest: Int {
         exercise?.exercise.restSeconds ?? defaultRestSeconds

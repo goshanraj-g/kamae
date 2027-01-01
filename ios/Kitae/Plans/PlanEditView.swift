@@ -191,11 +191,11 @@ struct PlanEditView: View {
     // MARK: Exercises and sets
 
     private func exerciseSection(_ item: DayExercise, in day: TrainingDay) -> some View {
-        let labels = setLabels(for: item.sets.map(\.type))
+        let names = setNames(for: item.sets.map(\.type))
         return Section {
             exerciseHeader(item, in: day)
             ForEach(Array(item.sets.enumerated()), id: \.element.id) { index, set in
-                setRow(set, label: labels[index], of: item)
+                setRow(set, name: names[index], of: item)
             }
             addSetRow(item)
         }
@@ -239,13 +239,13 @@ struct PlanEditView: View {
         }
     }
 
-    private func setRow(_ set: PlannedSet, label: String, of item: DayExercise) -> some View {
+    private func setRow(_ set: PlannedSet, name: String, of item: DayExercise) -> some View {
         let summary = model.weightFormatter.summary(reps: set.reps, kilograms: item.exercise.weight(set.weightKg), isIsometric: item.exercise.isIsometric)
         return Button {
             sheet = .set(set.id)
         } label: {
             HStack(spacing: 12) {
-                Text(label)
+                Text(set.type.letter ?? "")
                     .font(.kitaeMono(15, relativeTo: .body, bold: true))
                     .foregroundStyle(.inkSoft)
                     .frame(width: 28, alignment: .leading)
@@ -265,7 +265,7 @@ struct PlanEditView: View {
         .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
         .listRowInsets(EdgeInsets(top: 0, leading: 44, bottom: 0, trailing: 16))
         .listRowBackground(Color.card)
-        .accessibilityLabel("Set \(label), \(summary)")
+        .accessibilityLabel("\(name), \(summary)")
         .accessibilityHint("Opens the set's options")
         .swipeActions(edge: .trailing) {
             Button("Delete", systemImage: "trash", role: .destructive) {

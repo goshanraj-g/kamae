@@ -126,7 +126,7 @@ struct WorkoutView: View {
     // MARK: Exercises and sets
 
     private func exerciseSection(_ exercise: WorkoutExercise) -> some View {
-        let labels = setLabels(for: exercise.sets.map(\.type))
+        let names = setNames(for: exercise.sets.map(\.type))
         let lastTime = lastTimeLine(of: exercise)
         // A skipped exercise shows only what was done of it.
         let isSkipped = workout.skipped.contains(exercise.id)
@@ -239,7 +239,7 @@ struct WorkoutView: View {
             ForEach(shown, id: \.element.id) { index, set in
                 SetRow(
                     set: set,
-                    label: labels[index],
+                    name: names[index],
                     isIsometric: exercise.exercise.isIsometric,
                     usesWeight: exercise.exercise.usesWeight,
                     isBest: workout.bestSetIDs.contains(set.id),

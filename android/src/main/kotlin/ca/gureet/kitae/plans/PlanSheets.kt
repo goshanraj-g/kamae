@@ -72,11 +72,9 @@ import ca.gureet.kitae.database.NameProblem
 import ca.gureet.kitae.database.NameProblemException
 import ca.gureet.kitae.database.PlannedSet
 import ca.gureet.kitae.database.SetDraft
-import ca.gureet.kitae.database.setLabels
 import ca.gureet.kitae.exercises.nameProblemText
 import ca.gureet.kitae.model.WeightFormatter
 import ca.gureet.kitae.ui.components.BarTextButton
-import ca.gureet.kitae.ui.components.Caption
 import ca.gureet.kitae.ui.components.DayChip
 import ca.gureet.kitae.ui.components.Hairline
 import ca.gureet.kitae.ui.components.KamaeIcon
@@ -112,7 +110,6 @@ fun PlannedSetSheet(
     val focusManager = LocalFocusManager.current
     val exercise = item.exercise
     val draft = set.draft()
-    val label = setLabels(item.sets.map { it.setType }).getOrNull(item.sets.indexOfFirst { it.id == set.id }).orEmpty()
     var focused by remember { mutableStateOf<Boolean?>(null) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -123,7 +120,6 @@ fun PlannedSetSheet(
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = 16.dp)) {
                 Column(Modifier.padding(horizontal = 24.dp)) {
                     Text(exercise.name, color = colors.olive, style = KitaeType.sectionTitle)
-                    Caption(stringResource(R.string.set_caption, label), style = KitaeType.smallCaption)
                 }
                 Row(Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     NumberField(
@@ -152,7 +148,7 @@ fun PlannedSetSheet(
                         )
                     }
                 }
-                SetTypeChoices(label, set.setType) { onChange(draft.copy(type = it)) }
+                SetTypeChoices(set.setType) { onChange(draft.copy(type = it)) }
                 Hairline(Modifier.padding(vertical = 4.dp, horizontal = 24.dp), start = 0.dp)
                 RestRow(set.restSeconds, exercise.restSeconds ?: defaultRestSeconds) { onChange(draft.copy(restSeconds = it)) }
                 Hairline(Modifier.padding(vertical = 4.dp, horizontal = 24.dp), start = 0.dp)
