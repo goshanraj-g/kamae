@@ -43,11 +43,13 @@ nonisolated func leastHelpSet(_ sets: [SetDraft]) -> SetDraft? {
     ExercisesKt.leastHelpSet(sets: sets.map(\.core)).map { SetDraft($0) }
 }
 
-/// How an exercise went over its last workouts, for the chart on its page: the heaviest set
-/// each time, the least help on an assisted machine, or the most reps or longest hold when it's
-/// done without weight. Kitae for Android's progress chart.
+/// How an exercise went over a stretch of time, for the chart on its page: the heaviest set
+/// each time, or its estimated one-rep max, the least help on an assisted machine, or the most
+/// reps or longest hold when it's done without weight. With more workouts in the range than
+/// `maxPoints`, each point is the best of a week or a few. Kitae for Android's progress chart.
 nonisolated struct ExerciseProgress: Hashable, Sendable {
     enum Measure: Hashable, Sendable {
+        /// Kilograms lifted: the heaviest set's, or the estimated one-rep max (see `metric`).
         case weight
         /// An assisted machine's help, which goes down as people get stronger.
         case help
@@ -58,6 +60,45 @@ nonisolated struct ExerciseProgress: Hashable, Sendable {
         var isWeight: Bool { self == .weight || self == .help }
     }
 
+    /// What the chart can follow for a lift: its best set, or its estimated one-rep max
+    /// (Epley's, up to 12 reps, from working sets).
+    enum Metric: Hashable, Sendable {
+        case best, estimatedMax
+
+        var core: KitaeCore.ExerciseProgress.Metric {
+            self == .estimatedMax ? KitaeCore.ExerciseProgress.Metric.estimatedMax : KitaeCore.ExerciseProgress.Metric.best
+        }
+
+        init(_ metric: KitaeCore.ExerciseProgress.Metric) {
+            self = metric.name == "EstimatedMax" ? .estimatedMax : .best
+        }
+    }
+
+    /// How far back the chart goes, counted back from today.
+    enum Range: Hashable, Sendable, CaseIterable {
+        case oneMonth, threeMonths, sixMonths, oneYear, all
+
+        var core: KitaeCore.ExerciseProgress.Range {
+            switch self {
+            case .oneMonth: KitaeCore.ExerciseProgress.Range.oneMonth
+            case .threeMonths: KitaeCore.ExerciseProgress.Range.threeMonths
+            case .sixMonths: KitaeCore.ExerciseProgress.Range.sixMonths
+            case .oneYear: KitaeCore.ExerciseProgress.Range.oneYear
+            case .all: KitaeCore.ExerciseProgress.Range.all
+            }
+        }
+
+        init(_ range: KitaeCore.ExerciseProgress.Range) {
+            self = switch range.name {
+            case "OneMonth": .oneMonth
+            case "ThreeMonths": .threeMonths
+            case "SixMonths": .sixMonths
+            case "OneYear": .oneYear
+            default: .all
+            }
+        }
+    }
+
     struct Point: Identifiable, Hashable, Sendable {
         /// The workout's id.
         var id: Int64
@@ -66,17 +107,35 @@ nonisolated struct ExerciseProgress: Hashable, Sendable {
         var value: Double
     }
 
-    /// How many workouts the chart shows, like Android's.
+    /// The most points the chart draws, like Android's.
     static let maxPoints = Int(KitaeCore.ExerciseProgress.Companion.shared.MAX_POINTS)
 
+    /// What the chart's switch offers: an estimated one-rep max only for a lift with weight,
+    /// not for a hold, and not on an assisted machine.
+    var metrics: [Metric]
+    /// What the chart follows: `.best` when the one asked for isn't offered.
+    var metric: Metric
     var measure: Measure
     /// Oldest first.
     var points: [Point]
 
-    /// `history` is newest first, as `Exercises.history` reads it.
-    init(history: [ExerciseSession], isIsometric: Bool, usesWeight: Bool = true, assisted: Bool = false) {
-        let progress = KitaeCore.ExerciseProgress(history: history.map(\.core), isIsometric: isIsometric,
-                                                  usesWeight: usesWeight, assisted: assisted)
+    /// `history` is newest first, as `Exercises.history` reads it. `range` counts back from
+    /// `today`, the newest workout's day without it.
+    init(history: [ExerciseSession], isIsometric: Bool, usesWeight: Bool = true, assisted: Bool = false,
+         metric: Metric = .best, range: Range = .all, today: Int? = nil) {
+        self.init(core: history.map(\.core), isIsometric: isIsometric, usesWeight: usesWeight, assisted: assisted,
+                  metric: metric, range: range, today: today ?? history.first?.date ?? 0)
+    }
+
+    /// The same from the shared module's sessions, which a page keeps to switch without
+    /// converting them again.
+    init(core history: [KitaeCore.ExerciseSession], isIsometric: Bool, usesWeight: Bool, assisted: Bool,
+         metric: Metric, range: Range, today: Int) {
+        let progress = KitaeCore.ExerciseProgress(history: history, isIsometric: isIsometric, usesWeight: usesWeight,
+                                                  assisted: assisted, metric: metric.core, range: range.core,
+                                                  today: Int64(today))
+        metrics = progress.metrics.map { Metric($0) }
+        self.metric = Metric(progress.metric)
         measure = switch progress.measure.name {
         case "Help": .help
         case "Reps": .reps
@@ -89,6 +148,16 @@ nonisolated struct ExerciseProgress: Hashable, Sendable {
 
     /// The last value less the first; less help shows as a drop.
     let change: Double
+
+    /// The range the chart opens on: three months, or the shortest longer one with two
+    /// workouts to draw a line between.
+    static func openingRange(history: [ExerciseSession], today: Int) -> Range {
+        openingRange(core: history.map(\.core), today: today)
+    }
+
+    static func openingRange(core history: [KitaeCore.ExerciseSession], today: Int) -> Range {
+        Range(KitaeCore.ExerciseProgress.Companion.shared.openingRange(history: history, today: Int64(today)))
+    }
 }
 
 /// An exercise's best sets ever.
@@ -102,6 +171,9 @@ nonisolated struct ExerciseRecords: Hashable, Sendable {
     var workoutCount: Int
     /// The day of the workout with the best set, the latest if it was done more than once.
     var bestDate: Int?
+    /// The best working set at each rep count from 1 to 12 that's been done, fewest reps
+    /// first: the heaviest, or the one with the least help on an assisted machine.
+    var byReps: [SetDraft]
 
     init(history: [ExerciseSession], assisted: Bool = false) {
         let records = KitaeCore.ExerciseRecords(history: history.map(\.core), assisted: assisted)
@@ -109,6 +181,7 @@ nonisolated struct ExerciseRecords: Hashable, Sendable {
         mostReps = records.mostReps.map { SetDraft($0) }
         workoutCount = Int(records.workoutCount)
         bestDate = records.bestDate.map { Int($0.int64Value) }
+        byReps = records.byReps.map { SetDraft($0) }
     }
 }
 

@@ -320,18 +320,43 @@ fun heaviestSet(sets: List<SetDraft>): SetDraft? =
 fun leastHelpSet(sets: List<SetDraft>): SetDraft? =
     sets.maxWithOrNull(compareBy<SetDraft> { -it.weightKg }.thenBy { it.reps })
 
+/** Sets above this many reps count as this many for an estimated one-rep max. */
+const val ESTIMATE_MAX_REPS = 12
+
 /**
- * How an exercise went over its last workouts, for the chart on its page: the heaviest set each
- * time, the least help on an assisted machine, or the most reps or longest hold when it's done
- * without weight. [history] is newest first, as [Exercises.history] reads it.
+ * The weight [set] suggests could be lifted once, by Epley's formula: the weight times one and a
+ * thirtieth for each rep, with reps above [ESTIMATE_MAX_REPS] counted as that many, as high reps
+ * say little about a single lift. A single is its own weight. Null for a set with no reps or no
+ * weight, and for a warm-up, which isn't a working set.
+ */
+fun estimatedMax(set: SetDraft): Double? {
+    if (set.type == SetType.Warmup || set.reps <= 0 || set.weightKg <= 0) return null
+    if (set.reps == 1) return set.weightKg
+    return set.weightKg * (1 + minOf(set.reps, ESTIMATE_MAX_REPS) / 30.0)
+}
+
+/** Of [sets], the one with the highest [estimatedMax], or null when none has one. */
+fun estimatedMaxSet(sets: List<SetDraft>): SetDraft? =
+    sets.filter { estimatedMax(it) != null }.maxWithOrNull(compareBy<SetDraft> { estimatedMax(it) }.thenBy { it.weightKg })
+
+/**
+ * How an exercise went over a stretch of time, for the chart on its page: the heaviest set each
+ * time, or its estimated one-rep max, the least help on an assisted machine, or the most reps or
+ * longest hold when it's done without weight. [history] is newest first, as [Exercises.history]
+ * reads it. [range] counts back from [today]; with more workouts in it than [MAX_POINTS], each
+ * point is the best of a week or a few (see [thinned]).
  */
 class ExerciseProgress(
     history: List<ExerciseSession>,
     isIsometric: Boolean,
     usesWeight: Boolean = true,
     assisted: Boolean = false,
+    metric: Metric = Metric.Best,
+    range: Range = Range.All,
+    today: Long = history.firstOrNull()?.date ?: 0,
 ) {
     enum class Measure {
+        /** Kilograms lifted: the heaviest set's, or the estimated one-rep max (see [metric]). */
         Weight,
 
         /** An assisted machine's help, which goes down as people get stronger. */
@@ -345,6 +370,22 @@ class ExerciseProgress(
             get() = this == Weight || this == Help
     }
 
+    /** What the chart can follow for a lift: its best set, or its estimated one-rep max. */
+    enum class Metric { Best, EstimatedMax }
+
+    /** How far back the chart goes, in days; [All] goes back to the first workout. */
+    enum class Range(val days: Int) {
+        OneMonth(30),
+        ThreeMonths(91),
+        SixMonths(182),
+        OneYear(365),
+        All(0),
+        ;
+
+        /** Whether a workout on [date] is in the range ending on [today]. */
+        fun contains(date: Long, today: Long): Boolean = this == All || date > today - days
+    }
+
     data class Point(
         /** The workout's id. */
         val id: Long,
@@ -353,27 +394,47 @@ class ExerciseProgress(
         val value: Double,
     )
 
+    /**
+     * What the chart's switch offers: an estimated one-rep max only for a lift with weight, not
+     * for a hold, and not on an assisted machine, where less help is better.
+     */
+    val metrics: List<Metric>
+
+    /** What the chart follows: [Metric.Best] when the one asked for isn't offered. */
+    val metric: Metric
+
     val measure: Measure
 
     /** Oldest first. */
     val points: List<Point>
 
     init {
-        val recent = history.take(MAX_POINTS).reversed()
-        val byWeight = usesWeight && recent.any { (it.heaviest?.weightKg ?: 0.0) > 0 }
+        // Weight counts when any workout had some, so the switch doesn't come and go with the range.
+        val byWeight = usesWeight && history.any { (it.heaviest?.weightKg ?: 0.0) > 0 }
+        metrics = if (byWeight && !assisted && !isIsometric) Metric.entries.toList() else listOf(Metric.Best)
+        this.metric = if (metric in metrics) metric else Metric.Best
         measure = when {
             byWeight -> if (assisted) Measure.Help else Measure.Weight
             isIsometric -> Measure.Seconds
             else -> Measure.Reps
         }
-        points = recent.map { session ->
-            val value = when (measure) {
-                Measure.Weight -> session.heaviest?.weightKg ?: 0.0
-                Measure.Help -> session.leastHelp?.weightKg ?: 0.0
-                Measure.Reps, Measure.Seconds -> session.mostReps.toDouble()
-            }
-            Point(session.id, session.date, value)
-        }
+        val shown = history.filter { range.contains(it.date, today) }.reversed()
+        points = thinned(
+            shown.mapNotNull { session ->
+                val value = when (measure) {
+                    // A workout of only warm-ups has no estimate.
+                    Measure.Weight -> if (this.metric == Metric.EstimatedMax) {
+                        session.sets.mapNotNull(::estimatedMax).maxOrNull() ?: return@mapNotNull null
+                    } else {
+                        session.heaviest?.weightKg ?: 0.0
+                    }
+                    Measure.Help -> session.leastHelp?.weightKg ?: 0.0
+                    Measure.Reps, Measure.Seconds -> session.mostReps.toDouble()
+                }
+                Point(session.id, session.date, value)
+            },
+            lowerIsBetter = measure == Measure.Help,
+        )
     }
 
     /** The last value less the first; less help shows as a drop. */
@@ -381,8 +442,34 @@ class ExerciseProgress(
         get() = (points.lastOrNull()?.value ?: 0.0) - (points.firstOrNull()?.value ?: 0.0)
 
     companion object {
-        /** How many workouts the chart shows. */
-        const val MAX_POINTS = 12
+        /** The most points the chart draws, so a year or more stays readable. */
+        const val MAX_POINTS = 30
+
+        /**
+         * [points] (oldest first) as the chart draws them: as they are when there are at most
+         * [MAX_POINTS], or else the best of each stretch of whole weeks from the first, one week
+         * or as few more as it takes to fit. Each point stays the workout that was best, with its
+         * id and day. On an assisted machine, where [lowerIsBetter], the best is the least help.
+         */
+        fun thinned(points: List<Point>, lowerIsBetter: Boolean = false): List<Point> {
+            if (points.size <= MAX_POINTS) return points
+            val first = points.first().date
+            val weeks = (points.last().date - first) / 7 + 1
+            val days = 7 * ((weeks + MAX_POINTS - 1) / MAX_POINTS)
+            return points.groupBy { (it.date - first) / days }.values.map { stretch ->
+                // The latest of equals, as the line ends on the newest.
+                if (lowerIsBetter) stretch.asReversed().minBy { it.value } else stretch.asReversed().maxBy { it.value }
+            }
+        }
+
+        /**
+         * The range the chart opens on: three months, or the shortest longer one with two
+         * workouts to draw a line between.
+         */
+        fun openingRange(history: List<ExerciseSession>, today: Long): Range =
+            listOf(Range.ThreeMonths, Range.SixMonths, Range.OneYear).firstOrNull { range ->
+                history.count { range.contains(it.date, today) } >= 2
+            } ?: Range.All
     }
 }
 
@@ -405,12 +492,30 @@ class ExerciseRecords(history: List<ExerciseSession>, assisted: Boolean = false)
     /** The day of the workout with the best set, the latest if it was done more than once. */
     val bestDate: Long?
 
+    /**
+     * The best set at each rep count from 1 to [REP_RECORDS] that's been done, fewest reps first:
+     * the heaviest, or on an assisted machine the one with the least help. Only working sets
+     * count, never warm-ups, and on a lift with weight only sets with some. The exercise's page
+     * shows them for lifts with weight.
+     */
+    val byReps: List<SetDraft>
+
     init {
         val sets = history.flatMap { it.workSets }
         best = if (assisted) leastHelpSet(sets) else heaviestSet(sets)
         bestDate = best?.let { best -> history.firstOrNull { best in it.workSets }?.date }
         val load = { set: SetDraft -> if (assisted) -set.weightKg else set.weightKg }
         mostReps = sets.maxWithOrNull(compareBy<SetDraft> { it.reps }.thenBy(load))
+        byReps = history.flatMap { it.sets }
+            .filter { it.type != SetType.Warmup && it.reps in 1..REP_RECORDS && (assisted || it.weightKg > 0) }
+            .groupBy { it.reps }
+            .map { (_, done) -> done.maxBy(load) }
+            .sortedBy { it.reps }
+    }
+
+    companion object {
+        /** The most reps the rep records go up to. */
+        const val REP_RECORDS = 12
     }
 }
 

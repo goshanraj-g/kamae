@@ -296,10 +296,11 @@ class ExercisesTest : DatabaseFileTest() {
         }.reversed()
         val progress = ExerciseProgress(sessions, isIsometric = false)
         assertEquals(ExerciseProgress.Measure.Weight, progress.measure)
-        assertEquals(12, progress.points.size)
-        assertEquals(2, progress.points.first().id)
+        // Every workout, when there's room for them all.
+        assertEquals(14, progress.points.size)
+        assertEquals(0, progress.points.first().id)
         assertEquals(52.5, progress.points.last().value)
-        assertEquals(27.5, progress.change)
+        assertEquals(32.5, progress.change)
 
         val bodyweight = listOf(
             ExerciseSession(id = 2, date = 2, sets = listOf(SetDraft(reps = 12, weightKg = 0.0))),
@@ -344,5 +345,130 @@ class ExercisesTest : DatabaseFileTest() {
         assertTrue(Exercise(id = 4, name = "Assisted Pull-ups", target = "Lats", libraryKey = "assisted-pull-ups").isAssisted)
         assertFalse(Exercise(id = 2, name = "Dips", target = "Triceps", libraryKey = "dips").isAssisted)
         assertFalse(Exercise(id = 3, name = "Assisted Dips", target = "Triceps").isAssisted)
+        // Less help is still the line, with no estimated one-rep max.
+        val asked = ExerciseProgress(sessions, isIsometric = false, assisted = true, metric = ExerciseProgress.Metric.EstimatedMax)
+        assertEquals(listOf(ExerciseProgress.Metric.Best), asked.metrics)
+        assertEquals(ExerciseProgress.Measure.Help, asked.measure)
+        assertEquals(listOf(30.0, 25.0, 20.0), asked.points.map { it.value })
+        assertEquals(listOf(SetDraft(reps = 8, weightKg = 20.0), SetDraft(reps = 10, weightKg = 25.0)), records.byReps)
+    }
+
+    @Test
+    fun estimatedMaxesFollowEpleyUpToTwelveReps() {
+        assertEquals(100.0, estimatedMax(SetDraft(reps = 1, weightKg = 100.0)))
+        assertEquals(100.0 * (1 + 5 / 30.0), estimatedMax(SetDraft(reps = 5, weightKg = 100.0)))
+        assertEquals(60.0 * 1.4, estimatedMax(SetDraft(reps = 12, weightKg = 60.0)))
+        // Twenty reps count as twelve.
+        assertEquals(60.0 * 1.4, estimatedMax(SetDraft(reps = 20, weightKg = 60.0)))
+        assertNull(estimatedMax(SetDraft(reps = 10, weightKg = 60.0, type = SetType.Warmup)))
+        assertNull(estimatedMax(SetDraft(reps = 0, weightKg = 60.0)))
+        assertNull(estimatedMax(SetDraft(reps = 10, weightKg = 0.0)))
+        assertEquals(
+            SetDraft(reps = 10, weightKg = 90.0),
+            estimatedMaxSet(listOf(SetDraft(reps = 5, weightKg = 100.0), SetDraft(reps = 10, weightKg = 90.0), SetDraft(reps = 15, weightKg = 95.0, type = SetType.Warmup))),
+        )
+    }
+
+    @Test
+    fun progressCanFollowTheEstimatedMax() {
+        val sessions = listOf(
+            ExerciseSession(id = 3, date = 30, sets = listOf(SetDraft(reps = 15, weightKg = 110.0, type = SetType.Warmup), SetDraft(reps = 10, weightKg = 90.0))),
+            ExerciseSession(id = 2, date = 20, sets = listOf(SetDraft(reps = 20, weightKg = 40.0, type = SetType.Warmup))),
+            ExerciseSession(id = 1, date = 10, sets = listOf(SetDraft(reps = 5, weightKg = 100.0), SetDraft(reps = 8, weightKg = 80.0))),
+        )
+        val best = ExerciseProgress(sessions, isIsometric = false)
+        assertEquals(listOf(ExerciseProgress.Metric.Best, ExerciseProgress.Metric.EstimatedMax), best.metrics)
+        assertEquals(listOf(100.0, 40.0, 90.0), best.points.map { it.value })
+        val estimated = ExerciseProgress(sessions, isIsometric = false, metric = ExerciseProgress.Metric.EstimatedMax)
+        assertEquals(ExerciseProgress.Metric.EstimatedMax, estimated.metric)
+        assertEquals(ExerciseProgress.Measure.Weight, estimated.measure)
+        // The warm-ups don't count, so the workout of only warm-ups has no point.
+        assertEquals(listOf(1L, 3L), estimated.points.map { it.id })
+        assertEquals(listOf(100.0 * (1 + 5 / 30.0), 90.0 * (1 + 10 / 30.0)), estimated.points.map { it.value })
+
+        // Not for a hold or without weight, where the chart keeps its own measure.
+        val held = ExerciseProgress(sessions, isIsometric = true, metric = ExerciseProgress.Metric.EstimatedMax)
+        assertEquals(listOf(ExerciseProgress.Metric.Best), held.metrics)
+        assertEquals(ExerciseProgress.Metric.Best, held.metric)
+        assertEquals(ExerciseProgress.Measure.Weight, held.measure)
+        val weightless = ExerciseProgress(sessions, isIsometric = false, usesWeight = false, metric = ExerciseProgress.Metric.EstimatedMax)
+        assertEquals(ExerciseProgress.Measure.Reps, weightless.measure)
+    }
+
+    @Test
+    fun rangesCountBackFromToday() {
+        // A workout every four days for two years, the newest yesterday.
+        val today = 20_000L
+        val sessions = (0 until 183).map { index ->
+            ExerciseSession(id = index.toLong(), date = today - 1 - index * 4L, sets = listOf(SetDraft(reps = 5, weightKg = 100.0 - index * 0.25)))
+        }
+        fun progress(range: ExerciseProgress.Range) = ExerciseProgress(sessions, isIsometric = false, range = range, today = today)
+        val month = progress(ExerciseProgress.Range.OneMonth)
+        assertEquals(8, month.points.size)
+        assertTrue(month.points.all { it.date > today - 30 })
+        assertEquals(sessions.first().id, month.points.last().id)
+        assertEquals(23, progress(ExerciseProgress.Range.ThreeMonths).points.size)
+        // Six months has 46 workouts, more than fit, so each point is the best of a week.
+        val half = progress(ExerciseProgress.Range.SixMonths)
+        assertEquals(26, half.points.size)
+        assertEquals(sessions.first().id, half.points.last().id)
+        assertEquals(100.0, half.points.last().value)
+        // Two years are thinned to the best of each four weeks.
+        val all = progress(ExerciseProgress.Range.All)
+        assertEquals(27, all.points.size)
+        assertTrue(all.points.first().date < sessions.last().date + 28)
+        assertEquals(100.0, all.points.last().value)
+        // Oldest first.
+        assertEquals(all.points.sortedBy { it.date }, all.points)
+
+        // The chart opens on three months, or further back when that has too few workouts.
+        assertEquals(ExerciseProgress.Range.ThreeMonths, ExerciseProgress.openingRange(sessions, today))
+        val old = listOf(
+            ExerciseSession(id = 2, date = today - 200, sets = listOf(SetDraft(reps = 5, weightKg = 100.0))),
+            ExerciseSession(id = 1, date = today - 300, sets = listOf(SetDraft(reps = 5, weightKg = 95.0))),
+        )
+        assertEquals(ExerciseProgress.Range.OneYear, ExerciseProgress.openingRange(old, today))
+        assertEquals(ExerciseProgress.Range.All, ExerciseProgress.openingRange(old.take(1), today))
+        assertTrue(ExerciseProgress(old, isIsometric = false, range = ExerciseProgress.Range.ThreeMonths, today = today).points.isEmpty())
+    }
+
+    @Test
+    fun manyPointsAreThinnedToTheBestOfEachWeek() {
+        // Forty workouts over five weeks, twice on some days.
+        val points = (0 until 40).map { index -> ExerciseProgress.Point(id = index.toLong(), date = 1_000L + index * 35 / 40, value = (index % 7).toDouble()) }
+        val weekly = ExerciseProgress.thinned(points)
+        assertEquals(5, weekly.size)
+        assertEquals(listOf(6.0, 6.0, 6.0, 6.0, 6.0), weekly.map { it.value })
+        // Each point is a workout that was done, the latest of equals.
+        assertTrue(weekly.all { it in points })
+        assertEquals(listOf(6L, 13L, 20L, 27L, 34L), weekly.map { it.id })
+        // On an assisted machine the least help is the best.
+        assertEquals(listOf(0.0, 0.0, 0.0, 0.0, 0.0), ExerciseProgress.thinned(points, lowerIsBetter = true).map { it.value })
+        // A few are left as they are.
+        assertEquals(points.take(ExerciseProgress.MAX_POINTS), ExerciseProgress.thinned(points.take(ExerciseProgress.MAX_POINTS)))
+    }
+
+    @Test
+    fun repRecordsAreTheHeaviestAtEachCountUpToTwelve() {
+        val sessions = listOf(
+            ExerciseSession(
+                id = 2,
+                date = 20,
+                sets = listOf(
+                    SetDraft(reps = 5, weightKg = 60.0, type = SetType.Warmup),
+                    SetDraft(reps = 5, weightKg = 100.0),
+                    SetDraft(reps = 8, weightKg = 85.0),
+                    SetDraft(reps = 15, weightKg = 60.0),
+                ),
+            ),
+            ExerciseSession(id = 1, date = 10, sets = listOf(SetDraft(reps = 5, weightKg = 95.0), SetDraft(reps = 8, weightKg = 87.5), SetDraft(reps = 1, weightKg = 120.0))),
+        )
+        assertEquals(
+            listOf(SetDraft(reps = 1, weightKg = 120.0), SetDraft(reps = 5, weightKg = 100.0), SetDraft(reps = 8, weightKg = 87.5)),
+            ExerciseRecords(sessions).byReps,
+        )
+        // Warm-ups alone make no records.
+        val warmups = listOf(ExerciseSession(id = 1, date = 10, sets = listOf(SetDraft(reps = 10, weightKg = 40.0, type = SetType.Warmup))))
+        assertTrue(ExerciseRecords(warmups).byReps.isEmpty())
     }
 }

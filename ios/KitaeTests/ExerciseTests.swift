@@ -216,10 +216,11 @@ struct ExerciseTests {
         }.reversed()
         let progress = ExerciseProgress(history: Array(sessions), isIsometric: false)
         #expect(progress.measure == .weight)
-        #expect(progress.points.count == 12)
-        #expect(progress.points.first?.id == 2)
+        // Every workout, when there's room for them all.
+        #expect(progress.points.count == 14)
+        #expect(progress.points.first?.id == 0)
         #expect(progress.points.last?.value == 52.5)
-        #expect(progress.change == 27.5)
+        #expect(progress.change == 32.5)
 
         let bodyweight = [
             ExerciseSession(id: 2, date: 2, sets: [SetDraft(reps: 12, weightKg: 0)]),
@@ -263,6 +264,43 @@ struct ExerciseTests {
         #expect(Exercise(id: 4, name: "Assisted Pull-ups", target: "Lats", libraryKey: "assisted-pull-ups").isAssisted)
         #expect(!Exercise(id: 2, name: "Dips", target: "Triceps", libraryKey: "dips").isAssisted)
         #expect(!Exercise(id: 3, name: "Assisted Dips", target: "Triceps").isAssisted)
+        // Less help is still the line, with no estimated one-rep max.
+        let asked = ExerciseProgress(history: sessions, isIsometric: false, assisted: true, metric: .estimatedMax)
+        #expect(asked.metrics == [.best])
+        #expect(asked.measure == .help)
+        #expect(records.byReps == [SetDraft(reps: 8, weightKg: 20), SetDraft(reps: 10, weightKg: 25)])
+    }
+
+    @Test func progressCanFollowTheEstimatedMax() {
+        let sessions = [
+            ExerciseSession(id: 3, date: 30, sets: [SetDraft(reps: 15, weightKg: 110, type: .warmup), SetDraft(reps: 10, weightKg: 90)]),
+            ExerciseSession(id: 2, date: 20, sets: [SetDraft(reps: 20, weightKg: 40, type: .warmup)]),
+            ExerciseSession(id: 1, date: 10, sets: [SetDraft(reps: 5, weightKg: 100), SetDraft(reps: 8, weightKg: 80)]),
+        ]
+        let best = ExerciseProgress(history: sessions, isIsometric: false)
+        #expect(best.metrics == [.best, .estimatedMax])
+        #expect(best.points.map(\.value) == [100, 40, 90])
+        let estimated = ExerciseProgress(history: sessions, isIsometric: false, metric: .estimatedMax)
+        #expect(estimated.metric == .estimatedMax)
+        #expect(estimated.measure == .weight)
+        // The workout of only warm-ups has no estimate.
+        #expect(estimated.points.map(\.id) == [1, 3])
+        #expect(estimated.points.map(\.value) == [100 * (1 + 5 / 30.0), 90 * (1 + 10 / 30.0)])
+        #expect(ExerciseProgress(history: sessions, isIsometric: true, metric: .estimatedMax).metric == .best)
+    }
+
+    @Test func rangesCountBackFromToday() {
+        let today = 20_000
+        let sessions = (0..<183).map { index in
+            ExerciseSession(id: Int64(index), date: today - 1 - index * 4, sets: [SetDraft(reps: 5, weightKg: 100 - Double(index) * 0.25)])
+        }
+        #expect(ExerciseProgress(history: sessions, isIsometric: false, range: .oneMonth, today: today).points.count == 8)
+        #expect(ExerciseProgress(history: sessions, isIsometric: false, range: .threeMonths, today: today).points.count == 23)
+        // More than fit are thinned to the best of each week or few.
+        let all = ExerciseProgress(history: sessions, isIsometric: false, range: .all, today: today)
+        #expect(all.points.count <= ExerciseProgress.maxPoints)
+        #expect(all.points.last?.value == 100)
+        #expect(ExerciseProgress.openingRange(history: sessions, today: today) == .threeMonths)
     }
 
     @Test func chartAxesUseRoundSteps() {
