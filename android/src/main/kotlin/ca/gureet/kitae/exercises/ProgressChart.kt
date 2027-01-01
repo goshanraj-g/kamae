@@ -52,10 +52,17 @@ class ChartScale(values: List<Double>, minimumStep: Double = 0.0) {
 
 /**
  * The line of an exercise's progress, oldest first (the iPhone's `ProgressChart`): round values up
- * the side, the area under the line, and a dot for each workout, the last one filled.
+ * the side, the area under the line, and a dot for each workout, the last one filled. [positions]
+ * place each value along the line, like its day; without them they're evenly spaced.
  */
 @Composable
-fun ProgressChart(values: List<Double>, minimumStep: Double, label: (Double) -> String, modifier: Modifier = Modifier) {
+fun ProgressChart(
+    values: List<Double>,
+    minimumStep: Double,
+    label: (Double) -> String,
+    modifier: Modifier = Modifier,
+    positions: List<Double>? = null,
+) {
     val colors = kitaeColors
     val measurer = rememberTextMeasurer()
     val scale = ChartScale(values, minimumStep)
@@ -75,8 +82,11 @@ fun ProgressChart(values: List<Double>, minimumStep: Double, label: (Double) -> 
         }
         if (values.isEmpty()) return@Canvas
         val span = (size.width - left - 2 * inset).coerceAtLeast(1f)
+        val xs = positions?.takeIf { it.size == values.size } ?: values.indices.map(Int::toDouble)
+        val start = xs.first()
+        val width = max(xs.last() - start, 1.0)
         val points = values.mapIndexed { index, value ->
-            val x = left + inset + if (values.size > 1) span * index / (values.size - 1) else span / 2
+            val x = left + inset + if (values.size > 1) (span * (xs[index] - start) / width).toFloat() else span / 2
             Offset(x, y(value))
         }
         val line = Path().apply {

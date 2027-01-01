@@ -348,6 +348,22 @@ class ScreensTest {
     }
 
     @Test
+    fun exercisePageCharts() {
+        show(Samples.today, navigator = on(Tab.Exercises, Route.ExercisePage(101)))
+        // It opens on three months, and switches to the estimated one-rep max and to a month.
+        compose.onNodeWithText(".heaviest set").assertExists()
+        compose.onNodeWithText("Est. 1RM").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText(".estimated 1RM").assertExists()
+        compose.onNodeWithText("1M").performClick()
+        compose.waitForIdle()
+        capture("exercise-estimated-max")
+        // Incline Bench's best at ten and at twelve reps.
+        compose.onNodeWithText("10 reps").assertExists()
+        compose.onNodeWithText("12 reps").assertExists()
+    }
+
+    @Test
     fun howToDoIt() {
         show(Samples.today, navigator = on(Tab.Exercises, Route.ExercisePage(101)))
         compose.onNodeWithText("See it done").performScrollTo()
