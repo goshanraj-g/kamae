@@ -42,12 +42,17 @@ struct WorkoutView: View {
             .scrollIndicators(.hidden)
             .background(Color.paper)
             .safeAreaBar(edge: .bottom) {
-                // The bottom of the safe area sits on top of the keyboard while one is up.
-                if typing == nil {
-                    bottomBar
-                } else {
-                    keyboardBar
+                // The bottom of the safe area sits on top of the keyboard while one is up. Notices
+                // go above the bars, so they never cover the rest timer or Finish.
+                VStack(spacing: 8) {
+                    notices
+                    if typing == nil {
+                        bottomBar
+                    } else {
+                        keyboardBar
+                    }
                 }
+                .animation(.snappy, value: workout.deleted?.id)
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { mainToolbar }
@@ -242,6 +247,26 @@ struct WorkoutView: View {
         .padding(.top, 8)
     }
 
+    // MARK: Notices
+
+    /// Undo for the set deleted last, for 5 seconds (`WorkoutScreen.kt`'s snackbar on Android).
+    @ViewBuilder
+    private var notices: some View {
+        if let deleted = workout.deleted {
+            NoticeBar(text: "Set deleted") {
+                Button("Undo") { workout.undoDelete() }
+                    .accessibilityHint("Puts the set back")
+            }
+            .transition(.move(edge: .bottom).combined(with: .opacity))
+            .task(id: deleted.id) {
+                AccessibilityNotification.Announcement("Set deleted").post()
+                // Leaving the workout keeps it, to count again when the workout's back.
+                guard (try? await Task.sleep(for: .seconds(5))) != nil else { return }
+                workout.forgetDeleted(deleted.id)
+            }
+        }
+    }
+
     // MARK: Bottom bar
 
     private var bottomBar: some View {
@@ -427,5 +452,38 @@ struct WorkoutView: View {
             break
         }
         #endif
+    }
+}
+
+/// A short message above the bottom bar, with an optional button, like Undo.
+private struct NoticeBar<Action: View>: View {
+    let text: String
+    @ViewBuilder var action: () -> Action
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(text)
+                .foregroundStyle(.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            action()
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.olive)
+                .buttonStyle(.plain)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(.rect)
+        }
+        .font(.subheadline)
+        .padding(.leading, 20)
+        .padding(.trailing, 12)
+        .frame(minHeight: 48)
+        .glassEffect(.regular, in: .capsule)
+        .padding(.horizontal, 16)
+        .accessibilityElement(children: .contain)
+    }
+}
+
+extension NoticeBar where Action == EmptyView {
+    init(text: String) {
+        self.init(text: text) { EmptyView() }
     }
 }

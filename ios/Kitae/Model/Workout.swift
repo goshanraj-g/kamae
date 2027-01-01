@@ -27,6 +27,13 @@ nonisolated struct WorkoutExercise: Identifiable, Hashable, Sendable {
     var isInDay = false
 }
 
+/// A set just deleted from the workout, as it was, which Undo can put back for a few seconds.
+struct DeletedSet: Identifiable {
+    /// Counts up with each deletion, so a new one gets its own few seconds.
+    let id: Int
+    let set: KitaeCore.WorkoutSet
+}
+
 /// A workout in progress: the day's sets, which are done, and the rest timer.
 ///
 /// Every change is saved straight away and the sets are read back, so the screen always
@@ -48,6 +55,9 @@ final class Workout: Identifiable {
     /// tell a new rest apart and the screen can tap the phone.
     private(set) var restsStarted = 0
     private(set) var restsFinished = 0
+    /// The set deleted last, while Undo can still put it back.
+    private(set) var deleted: DeletedSet?
+    @ObservationIgnored private var deletions = 0
     var defaultRestSeconds: Int
     var defaultWeightKg: Double
     /// Called after every change, so the Lock Screen and alerts can follow.
@@ -153,8 +163,28 @@ final class Workout: Identifiable {
         }
     }
 
+    /// Deletes a set, keeping it so Undo can put it back (`AppModel.kt`'s `deleteSet` on
+    /// Android).
     func deleteSet(_ id: WorkoutSet.ID) {
-        save { db in try Sessions.deleteSet(db, setID: id) }
+        var taken: KitaeCore.WorkoutSet?
+        save { db in taken = try Sessions.takeSet(db, setID: id) }
+        if let taken {
+            deletions += 1
+            deleted = DeletedSet(id: deletions, set: taken)
+        }
+    }
+
+    /// Puts back the set deleted last, with its values, done state and place, as Undo does.
+    func undoDelete() {
+        guard let deleted else { return }
+        self.deleted = nil
+        save { db in _ = try Sessions.restoreSet(db, set: deleted.set) }
+    }
+
+    /// Stops offering Undo for the deletion `id` once its few seconds are up, unless another
+    /// set has been deleted since.
+    func forgetDeleted(_ id: DeletedSet.ID) {
+        if deleted?.id == id { deleted = nil }
     }
 
     /// Takes an exercise added to this workout out of it, with its sets.

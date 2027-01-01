@@ -122,6 +122,19 @@ nonisolated enum Sessions {
         try db.core.deleteSet(setId: setID)
     }
 
+    /// Deletes a set, as swiping it away does, and returns it as it was so `restoreSet` can put
+    /// it back. nil when there's no such set.
+    static func takeSet(_ db: Database, setID: Int64) throws -> KitaeCore.WorkoutSet? {
+        try db.core.takeSet(setId: setID)
+    }
+
+    /// Puts back a set `takeSet` deleted, with its id, place, values and done state, as Undo
+    /// does. False, changing nothing, once the workout is finished or the set is back already.
+    @discardableResult
+    static func restoreSet(_ db: Database, set: KitaeCore.WorkoutSet) throws -> Bool {
+        try db.core.restoreSet(set: set)
+    }
+
     /// Takes an exercise that isn't one of the day's out of the workout, with its sets.
     static func removeExercise(_ db: Database, sessionID: Int64, exerciseID: Int64) throws {
         try db.core.removeWorkoutExercise(workoutId: sessionID, exerciseId: exerciseID)

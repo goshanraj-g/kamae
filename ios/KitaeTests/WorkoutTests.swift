@@ -448,6 +448,31 @@ struct AppModelTests {
         #expect(workout.rest.isActive == false)
     }
 
+    @Test func aDeletedSetCanBePutBack() throws {
+        let day = try #require(model.selectedDay)
+        model.startWorkout(day)
+        let workout = try #require(model.workout)
+        let set = try #require(workout.exercises.first?.sets[1])
+        workout.update(set.id) { $0.reps = 6; $0.weightKg = 27.5; $0.type = .failure; $0.restSeconds = 75 }
+        workout.toggleDone(set.id)
+        let before = try #require(workout.exercises.first?.sets)
+
+        workout.deleteSet(set.id)
+        #expect(workout.exercises.first?.sets.map(\.id) == before.map(\.id).filter { $0 != set.id })
+        let deleted = try #require(workout.deleted)
+        workout.undoDelete()
+        #expect(workout.deleted == nil)
+        // The same set, values, done state and place.
+        #expect(workout.exercises.first?.sets == before)
+
+        // An older deletion's seconds running out leave a newer one's Undo.
+        workout.deleteSet(set.id)
+        workout.forgetDeleted(deleted.id)
+        let newer = try #require(workout.deleted)
+        workout.forgetDeleted(newer.id)
+        #expect(workout.deleted == nil)
+    }
+
     @Test func discardingKeepsTheSameDayUpNext() throws {
         let day = try #require(model.selectedDay)
         model.startWorkout(day)
