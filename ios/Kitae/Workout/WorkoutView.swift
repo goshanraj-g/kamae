@@ -91,14 +91,8 @@ struct WorkoutView: View {
         .task { await openDebugScreen() }
     }
 
-    /// The field being typed in. The focus can stay on a field for good when its set is deleted, so
-    /// one whose set is gone doesn't count.
-    private var typing: SetField? {
-        switch focus {
-        case .reps(let id)?, .weight(let id)?: workout.set(id) == nil ? nil : focus
-        case nil: nil
-        }
-    }
+    /// The field being typed in, unless its set is gone.
+    private var typing: SetField? { workout.typing(focus) }
 
     // MARK: Exercises and sets
 
@@ -320,71 +314,7 @@ struct WorkoutView: View {
 
     /// Steps for the field being typed in, and Done, just above the keyboard.
     private var keyboardBar: some View {
-        HStack(spacing: 8) {
-            HStack(spacing: 0) {
-                switch typing {
-                case .weight(let id)?:
-                    ForEach(model.weightFormatter.unit.steps, id: \.self) { step in
-                        stepButton((step < 0 ? "−" : "+") + stepNumber(abs(step))) { changeWeight(id, by: step) }
-                            .accessibilityLabel("\(step < 0 ? "Minus" : "Plus") \(stepNumber(abs(step))) \(model.weightFormatter.unit.symbol)")
-                    }
-                case .reps(let id)?:
-                    let isHeld = workout.exercise(containing: id)?.exercise.isIsometric ?? false
-                    stepButton("−1") { workout.update(id) { $0.reps = max($0.reps - 1, 0) } }
-                        .accessibilityLabel(isHeld ? "One second less" : "One rep less")
-                    stepButton("+1") { workout.update(id) { $0.reps += 1 } }
-                        .accessibilityLabel(isHeld ? "One second more" : "One rep more")
-                case nil:
-                    EmptyView()
-                }
-            }
-            .padding(.horizontal, 4)
-            .glassEffect(.regular.interactive(), in: .capsule)
-
-            Spacer(minLength: 0)
-
-            Button {
-                focus = nil
-            } label: {
-                Text("Done")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(.olive)
-                    .padding(.horizontal, 20)
-                    .frame(minHeight: 48)
-                    .contentShape(.capsule)
-            }
-            .buttonStyle(.plain)
-            .glassEffect(.regular.interactive(), in: .capsule)
-        }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 8)
-    }
-
-    private func stepButton(_ title: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(.kitaeMono(15, relativeTo: .body))
-                .foregroundStyle(.ink)
-                .frame(minWidth: 52, minHeight: 48)
-                .contentShape(.rect)
-        }
-        .buttonStyle(.plain)
-    }
-
-    /// 5 or 2.5, written with the decimal separator from Settings.
-    private func stepNumber(_ size: Double) -> String {
-        if size == size.rounded() { return "\(Int(size))" }
-        let formatter = model.weightFormatter
-        let separator = formatter.decimals.separator(for: formatter.locale)
-        return "\(Int(size))\(separator)\(Int((size * 10).rounded()) % 10)"
-    }
-
-    private func changeWeight(_ id: WorkoutSet.ID, by step: Double) {
-        let unit = model.weightFormatter.unit
-        workout.update(id) { set in
-            let shown = unit.fromKilograms(set.weightKg)
-            set.weightKg = unit.toKilograms(max(shown + step, 0))
-        }
+        SetKeyboardBar(editor: workout, typing: typing, formatter: model.weightFormatter) { focus = nil }
     }
 
     // MARK: Finishing

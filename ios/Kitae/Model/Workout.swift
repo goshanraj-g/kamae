@@ -27,12 +27,44 @@ nonisolated struct WorkoutExercise: Identifiable, Hashable, Sendable {
     var isInDay = false
 }
 
+/// What the set rows, the keyboard's steps and a set's options change: the workout in progress
+/// (`Workout`) or a past one being fixed (`PastWorkoutEditor`). Each change is saved straight
+/// away. Kitae for Android passes the same changes to its `SetRow` as callbacks.
+protocol SetEditing: AnyObject {
+    var exercises: [WorkoutExercise] { get }
+    /// Changes a set's reps, weight, type or rest.
+    func update(_ id: WorkoutSet.ID, _ change: (inout WorkoutSet) -> Void)
+    func deleteSet(_ id: WorkoutSet.ID)
+}
+
+extension SetEditing {
+    func set(_ id: WorkoutSet.ID) -> WorkoutSet? {
+        for exercise in exercises {
+            if let found = exercise.sets.first(where: { $0.id == id }) { return found }
+        }
+        return nil
+    }
+
+    func exercise(containing setID: WorkoutSet.ID) -> WorkoutExercise? {
+        exercises.first { $0.sets.contains { $0.id == setID } }
+    }
+
+    /// The field being typed in. The focus can stay on a field for good when its set is deleted,
+    /// so one whose set is gone doesn't count.
+    func typing(_ focus: SetField?) -> SetField? {
+        switch focus {
+        case .reps(let id)?, .weight(let id)?: set(id) == nil ? nil : focus
+        case nil: nil
+        }
+    }
+}
+
 /// A workout in progress: the day's sets, which are done, and the rest timer.
 ///
 /// Every change is saved straight away and the sets are read back, so the screen always
 /// shows what's in the database.
 @Observable
-final class Workout: Identifiable {
+final class Workout: Identifiable, SetEditing {
     let id: Int64
     /// The plan this workout is from. nil if the plan was deleted.
     let planID: Int64?
@@ -92,17 +124,6 @@ final class Workout: Identifiable {
     var notDoneCount: Int { Int(progress.notDoneCount) }
     /// Sets added during the workout and done, which Finish offers to add to the day.
     var addedDoneCount: Int { Int(progress.addedDoneCount) }
-
-    func set(_ id: WorkoutSet.ID) -> WorkoutSet? {
-        for exercise in exercises {
-            if let found = exercise.sets.first(where: { $0.id == id }) { return found }
-        }
-        return nil
-    }
-
-    func exercise(containing setID: WorkoutSet.ID) -> WorkoutExercise? {
-        exercises.first { $0.sets.contains { $0.id == setID } }
-    }
 
     /// The first set that isn't done yet, in the order of the screen.
     var nextSet: (exercise: Exercise, set: WorkoutSet)? {

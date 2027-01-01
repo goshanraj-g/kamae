@@ -7,9 +7,10 @@ struct SetOptionsTarget: Identifiable {
     let id: WorkoutSet.ID
 }
 
-/// Opens from a set's label: its type, its rest and deleting it.
-struct SetOptionsSheet: View {
-    let workout: Workout
+/// Opens from a set's label: its type, its rest and deleting it. For the workout in progress,
+/// or a past one being fixed (`PastWorkoutEditor`).
+struct SetOptionsSheet<Editor: SetEditing>: View {
+    let workout: Editor
     let target: SetOptionsTarget
     let defaultRestSeconds: Int
     @Environment(\.dismiss) private var dismiss
