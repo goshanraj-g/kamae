@@ -55,6 +55,8 @@ final class Workout: Identifiable {
     /// tell a new rest apart and the screen can tap the phone.
     private(set) var restsStarted = 0
     private(set) var restsFinished = 0
+    /// Goes up each time a change couldn't be saved, so the screen can say so.
+    private(set) var saveProblems = 0
     /// The set deleted last, while Undo can still put it back.
     private(set) var deleted: DeletedSet?
     @ObservationIgnored private var deletions = 0
@@ -144,12 +146,13 @@ final class Workout: Identifiable {
 
     /// Ticks a set off, or unticks it. Ticking starts the rest timer, unless it was the last set.
     /// Unticking the set whose tick started the rest that's going ends that rest, as a tick
-    /// taken back (`WorkoutProgress.untickingEndsRest`).
+    /// taken back (`WorkoutProgress.untickingEndsRest`). A tick that couldn't be saved leaves
+    /// the rest as it was.
     func toggleDone(_ id: WorkoutSet.ID) {
         guard let set = set(id) else { return }
         let seconds = progress.restAfterTicking(setId: id, defaultRestSeconds: Int32(clamping: defaultRestSeconds))
         let endsRest = rest.isActive && progress.untickingEndsRest(setId: id, restStartedBy: restStartedBy?.kotlin)
-        save { db in try Sessions.setDone(db, setID: id, isDone: !set.isDone) }
+        guard save({ db in try Sessions.setDone(db, setID: id, isDone: !set.isDone) }) else { return }
         if let seconds {
             startRest(seconds: seconds.intValue)
             restStartedBy = id
@@ -187,7 +190,7 @@ final class Workout: Identifiable {
     /// Android).
     func deleteSet(_ id: WorkoutSet.ID) {
         var taken: KitaeCore.WorkoutSet?
-        save { db in taken = try Sessions.takeSet(db, setID: id) }
+        guard save({ db in taken = try Sessions.takeSet(db, setID: id) }) else { return }
         if let taken {
             deletions += 1
             deleted = DeletedSet(id: deletions, set: taken)
@@ -218,19 +221,25 @@ final class Workout: Identifiable {
         save { _ in }
     }
 
-    /// Saves a change, then reads the sets back.
-    private func save(_ change: (Database) throws -> Void) {
+    /// Saves a change, then reads the sets back. Returns false when that failed, after counting
+    /// it in `saveProblems` so the screen says "Couldn't save that change" rather than nothing.
+    @discardableResult
+    private func save(_ change: (Database) throws -> Void) -> Bool {
         let sessionID = id
         let dayID = dayID
+        var saved = true
         do {
             try database.write(change)
             progress = try database.read { db in try Sessions.progress(db, sessionID: sessionID, dayID: dayID) }
             exercises = progress.exercises.map { WorkoutExercise($0) }
         } catch {
+            saved = false
+            saveProblems += 1
             Self.log.error("Couldn't save the workout: \(error.localizedDescription, privacy: .public)")
             assertionFailure("Couldn't save the workout: \(error)")
         }
         onChange?()
+        return saved
     }
 
     // MARK: Rest timer

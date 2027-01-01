@@ -19,6 +19,8 @@ struct WorkoutView: View {
     @State private var addsExercise = false
     /// The exercise its ⋯ is asking to take out of the workout.
     @State private var removing: WorkoutExercise?
+    /// Whether "Couldn't save that change" is showing.
+    @State private var showsSaveProblem = false
     /// The set whose weight was changed last, which the keyboard bar offers to give to the
     /// remaining sets.
     @State private var changedWeight: WorkoutSet.ID?
@@ -56,6 +58,7 @@ struct WorkoutView: View {
                     }
                 }
                 .animation(.snappy, value: workout.deleted?.id)
+                .animation(.snappy, value: showsSaveProblem)
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { mainToolbar }
@@ -96,6 +99,8 @@ struct WorkoutView: View {
         }
         .sensoryFeedback(.success, trigger: workout.doneCount) { old, new in new > old }
         .sensoryFeedback(.warning, trigger: workout.restsFinished)
+        .sensoryFeedback(.error, trigger: workout.saveProblems)
+        .onChange(of: workout.saveProblems) { showsSaveProblem = true }
         .task { await openDebugScreen() }
     }
 
@@ -255,9 +260,19 @@ struct WorkoutView: View {
 
     // MARK: Notices
 
-    /// Undo for the set deleted last, for 5 seconds (`WorkoutScreen.kt`'s snackbar on Android).
+    /// Undo for the set deleted last, for 5 seconds, and a few seconds' word when a change
+    /// couldn't be saved (`WorkoutScreen.kt`'s snackbars on Android).
     @ViewBuilder
     private var notices: some View {
+        if showsSaveProblem {
+            NoticeBar(text: "Couldn't save that change")
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .task(id: workout.saveProblems) {
+                    AccessibilityNotification.Announcement("Couldn't save that change").post()
+                    guard (try? await Task.sleep(for: .seconds(4))) != nil else { return }
+                    showsSaveProblem = false
+                }
+        }
         if let deleted = workout.deleted {
             NoticeBar(text: "Set deleted") {
                 Button("Undo") { workout.undoDelete() }
