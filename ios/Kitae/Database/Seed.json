@@ -634,7 +634,8 @@
    "name": "Machine Chest Press",
    "aliases": [
     "Seated Chest Press",
-    "Chest Press Machine"
+    "Chest Press Machine",
+    "Pin-Stack Chest Press"
    ],
    "target": "Chest",
    "isIsometric": false,
@@ -1287,7 +1288,8 @@
    "aliases": [
     "Selectorized Shoulder Press",
     "Shoulder Press Machine",
-    "Seated Machine Shoulder Press"
+    "Seated Machine Shoulder Press",
+    "Pin-Stack Shoulder Press"
    ],
    "target": "Shoulders",
    "isIsometric": false,
