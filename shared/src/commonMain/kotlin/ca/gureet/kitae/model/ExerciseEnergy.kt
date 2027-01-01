@@ -328,6 +328,41 @@ data class ExerciseEnergy(
         "smith-machine-romanian-deadlift" to ExerciseEnergy(perKilogram = HINGE, bodyShare = 0.55), // Smith Machine Romanian Deadlift
         "machine-reverse-hack-squats" to ExerciseEnergy(perKilogram = SQUAT, bodyShare = 0.7, loadFactor = 0.7), // Reverse Hack Squats
         "cable-external-rotations" to ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.0, sides = 2.0), // Cable External Rotations
+        "plate-loaded-chest-press" to ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.05), // Plate-Loaded Chest Press
+        "plate-loaded-incline-press" to ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.05), // Plate-Loaded Incline Press
+        "plate-loaded-decline-press" to ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.05), // Plate-Loaded Decline Press
+        "cable-chest-press" to ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.05, loadFactor = 2.0), // Cable Chest Press
+        "smith-machine-decline-press" to ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.05), // Smith Machine Decline Press
+        "plate-loaded-shoulder-press" to ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.05), // Plate-Loaded Shoulder Press
+        "machine-rear-delt-rows" to ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.05), // Machine Rear Delt Rows
+        "plate-loaded-low-rows" to ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.05), // Plate-Loaded Low Rows
+        "machine-shrugs" to ExerciseEnergy(perKilogram = 0.007, bodyShare = 0.0), // Machine Shrugs
+        "smith-machine-bent-over-rows" to ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.1), // Smith Machine Rows
+        "reverse-grip-lat-pulldowns" to ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.05), // Reverse-Grip Lat Pull-down
+        "plate-loaded-preacher-curls" to ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.02), // Plate-Loaded Preacher Curls
+        "machine-tricep-extensions" to ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.02), // Machine Tricep Extensions
+        "machine-dips" to ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.05), // Machine Dips
+        "plate-loaded-dips" to ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.05), // Plate-Loaded Dips
+        "wrist-roller" to ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.02), // Wrist Roller
+        "machine-v-squats" to ExerciseEnergy(perKilogram = SQUAT, bodyShare = 0.7, loadFactor = 0.7), // V-Squats
+        "single-leg-leg-extensions" to ExerciseEnergy(perKilogram = LEG_MACHINE, bodyShare = 0.05, sides = 2.0), // Single-Leg Leg Extensions
+        "single-leg-lying-leg-curls" to ExerciseEnergy(perKilogram = LEG_MACHINE, bodyShare = 0.1, sides = 2.0), // Single-Leg Lying Leg Curls
+        "kneeling-leg-curls" to ExerciseEnergy(perKilogram = LEG_MACHINE, bodyShare = 0.05, sides = 2.0), // Kneeling Leg Curls
+        "machine-standing-calf-raises" to ExerciseEnergy(perKilogram = CALF, bodyShare = 1.0), // Machine Standing Calf Raises
+        "hack-squat-calf-raises" to ExerciseEnergy(perKilogram = CALF, bodyShare = 0.7, loadFactor = 0.7), // Hack Squat Calf Raises
+        "single-leg-leg-press" to ExerciseEnergy(perKilogram = SQUAT, bodyShare = 0.1, loadFactor = 0.7, sides = 2.0), // Single-Leg Leg Press
+        "plate-loaded-hip-thrusts" to ExerciseEnergy(perKilogram = 0.007, bodyShare = 0.4), // Plate-Loaded Hip Thrusts
+        "machine-glute-kickbacks" to ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.15, sides = 2.0), // Machine Glute Kickbacks
+        "machine-standing-hip-abductions" to ExerciseEnergy(perKilogram = 0.006, bodyShare = 0.05, sides = 2.0), // Standing Machine Hip Abductions
+        "cable-hip-adductions" to ExerciseEnergy(perKilogram = 0.006, bodyShare = 0.05, sides = 2.0), // Cable Hip Adductions
+        "machine-reverse-hyperextensions" to ExerciseEnergy(perKilogram = HINGE, bodyShare = 0.35), // Reverse Hyperextensions
+        "machine-back-extensions" to ExerciseEnergy(perKilogram = LEG_MACHINE, bodyShare = 0.1), // Machine Back Extensions
+        "machine-torso-rotations" to ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.05, sides = 2.0), // Machine Torso Rotations
+        "roman-chair-side-bends" to ExerciseEnergy(perKilogram = CORE, bodyShare = 0.4, sides = 2.0), // Roman Chair Side Bends
+        "cable-side-bends" to ExerciseEnergy(perKilogram = 0.006, bodyShare = 0.3, sides = 2.0), // Cable Side Bends
+        "cable-horizontal-woodchoppers" to ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.05, sides = 2.0), // Horizontal Cable Woodchoppers
+        "landmine-rotations" to ExerciseEnergy(perKilogram = ARMS, bodyShare = 0.05), // Landmine Rotations
+        "ghd-sit-ups" to ExerciseEnergy(perKilogram = CORE * 2, bodyShare = 0.5), // GHD Sit-ups
         )
 
         /**
