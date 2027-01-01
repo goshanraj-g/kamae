@@ -1,0 +1,69 @@
+Xcode 27.1
+Build version 27A9275
+/Users/runner/work/kamae/kamae/ios/Kitae/Database/Exercises.swift:75:71: error: type 'ExerciseProgress.Metric' has no member 'estimatedMax'
+    |                                                                       `- error: type 'ExerciseProgress.Metric' has no member 'estimatedMax'
+/Users/runner/work/kamae/kamae/ios/Kitae/Database/Exercises.swift:89:62: error: type 'ExerciseProgress.Range' has no member 'oneMonth'
+    |                                                              `- error: type 'ExerciseProgress.Range' has no member 'oneMonth'
+/Users/runner/work/kamae/kamae/ios/Kitae/Database/Sessions.swift:162:25: error: value of type 'IPhoneDatabase' has no member 'copyWeightToRemaining'
+    |                         `- error: value of type 'IPhoneDatabase' has no member 'copyWeightToRemaining'
+--- end of the log ---
+SwiftCompile normal arm64 /Users/runner/work/kamae/kamae/ios/Kitae/Model/Workout.swift (in target 'Kitae' from project 'Kitae')
+    cd /Users/runner/work/kamae/kamae/ios
+    builtin-SwiftPerFileCompile Workout.swift
+
+SwiftCompile normal arm64 /Users/runner/work/kamae/kamae/ios/Kitae/Model/WorkoutEnergy.swift (in target 'Kitae' from project 'Kitae')
+    cd /Users/runner/work/kamae/kamae/ios
+    builtin-SwiftPerFileCompile WorkoutEnergy.swift
+
+SwiftCompile normal arm64 /Users/runner/work/kamae/kamae/ios/Kitae/Plans/ExercisePicker.swift (in target 'Kitae' from project 'Kitae')
+    cd /Users/runner/work/kamae/kamae/ios
+    builtin-SwiftPerFileCompile ExercisePicker.swift
+
+SwiftCompile normal arm64 /Users/runner/work/kamae/kamae/ios/Kitae/Plans/NameSheet.swift (in target 'Kitae' from project 'Kitae')
+    cd /Users/runner/work/kamae/kamae/ios
+    builtin-SwiftPerFileCompile NameSheet.swift
+
+SwiftCompile normal arm64 /Users/runner/work/kamae/kamae/ios/Kitae/Plans/PlanEditor.swift (in target 'Kitae' from project 'Kitae')
+    cd /Users/runner/work/kamae/kamae/ios
+    builtin-SwiftPerFileCompile PlanEditor.swift
+
+SwiftCompile normal arm64 /Users/runner/work/kamae/kamae/ios/Kitae/Plans/PlanEditView.swift (in target 'Kitae' from project 'Kitae')
+    cd /Users/runner/work/kamae/kamae/ios
+    builtin-SwiftPerFileCompile PlanEditView.swift
+
+SwiftCompile normal arm64 /Users/runner/work/kamae/kamae/ios/Kitae/Plans/PlannedSetSheet.swift (in target 'Kitae' from project 'Kitae')
+    cd /Users/runner/work/kamae/kamae/ios
+    builtin-SwiftPerFileCompile PlannedSetSheet.swift
+
+SwiftCompile normal arm64 /Users/runner/work/kamae/kamae/ios/Kitae/Plans/PlansView.swift (in target 'Kitae' from project 'Kitae')
+    cd /Users/runner/work/kamae/kamae/ios
+    builtin-SwiftPerFileCompile PlansView.swift
+
+SwiftCompile normal arm64 /Users/runner/work/kamae/kamae/ios/Kitae/Theme/ChoiceBar.swift (in target 'Kitae' from project 'Kitae')
+    cd /Users/runner/work/kamae/kamae/ios
+    builtin-SwiftPerFileCompile ChoiceBar.swift
+
+SwiftCompile normal arm64 /Users/runner/work/kamae/kamae/ios/Kitae/Theme/Components.swift (in target 'Kitae' from project 'Kitae')
+    cd /Users/runner/work/kamae/kamae/ios
+    builtin-SwiftPerFileCompile Components.swift
+
+SwiftCompile normal arm64 /Users/runner/work/kamae/kamae/ios/Kitae/Today/TodayView.swift (in target 'Kitae' from project 'Kitae')
+    cd /Users/runner/work/kamae/kamae/ios
+    builtin-SwiftPerFileCompile TodayView.swift
+
+PruneExplicitPrecompiledModules /Users/runner/work/_temp/derived/Build/Intermediates.noindex/ExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/runner/work/_temp/derived/Build/Intermediates.noindex/SwiftExplicitPrecompiledModules
+
+PruneExplicitPrecompiledModules /Users/runner/work/_temp/derived/SDKExplicitPrecompiledModules
+
+note: Run script build phase 'Build the shared Kotlin module' will be run during every build because the option to run the script phase "Based on dependency analysis" is unchecked. (in target 'Kitae' from project 'Kitae')
+** BUILD FAILED **
+
+
+The following build commands failed:
+	SwiftCompile normal arm64 Compiling\ AppModel.swift,\ AppRoute.swift,\ RootView.swift,\ BackupController.swift,\ Backups.swift,\ PreferencesFile.swift,\ BodyTables.swift,\ ExerciseNotes.swift,\ Exercises.swift,\ History.swift,\ KitaeDatabase.swift,\ PlanEdits.swift,\ Plans.swift,\ Seed.swift,\ KitaeFonts.swift,\ RestActivity.swift,\ RestActivityViews.swift,\ RestTimerIntents.swift,\ Sessions.swift,\ SharedValues.swift,\ Stats.swift,\ DebugLaunch.swift /Users/runner/work/kamae/kamae/ios/Kitae/App/AppModel.swift /Users/runner/work/kamae/kamae/ios/Kitae/App/AppRoute.swift /Users/runner/work/kamae/kamae/ios/Kitae/App/RootView.swift /Users/runner/work/kamae/kamae/ios/Kitae/Backup/BackupController.swift /Users/runner/work/kamae/kamae/ios/Kitae/Backup/Backups.swift /Users/runner/work/kamae/kamae/ios/Kitae/Backup/PreferencesFile.swift /Users/runner/work/kamae/kamae/ios/Kitae/Database/BodyTables.swift /Users/runner/work/kamae/kamae/ios/Kitae/Database/ExerciseNotes.swift /Users/runner/work/kamae/kamae/ios/Kitae/Database/Exercises.swift /Users/runner/work/kamae/kamae/ios/Kitae/Database/History.swift /Users/runner/work/kamae/kamae/ios/Kitae/Database/KitaeDatabase.swift /Users/runner/work/kamae/kamae/ios/Kitae/Database/PlanEdits.swift /Users/runner/work/kamae/kamae/ios/Kitae/Database/Plans.swift /Users/runner/work/kamae/kamae/ios/Kitae/Database/Seed.swift /Users/runner/work/kamae/kamae/ios/Shared/KitaeFonts.swift /Users/runner/work/kamae/kamae/ios/Shared/RestActivity.swift /Users/runner/work/kamae/kamae/ios/Shared/RestActivityViews.swift /Users/runner/work/kamae/kamae/ios/Shared/RestTimerIntents.swift /Users/runner/work/kamae/kamae/ios/Kitae/Database/Sessions.swift /Users/runner/work/kamae/kamae/ios/Kitae/Database/SharedValues.swift /Users/runner/work/kamae/kamae/ios/Kitae/Database/Stats.swift /Users/runner/work/kamae/kamae/ios/Kitae/Debug/DebugLaunch.swift (in target 'Kitae' from project 'Kitae')
+	SwiftCompile normal arm64 /Users/runner/work/kamae/kamae/ios/Kitae/Database/Exercises.swift (in target 'Kitae' from project 'Kitae')
+	SwiftCompile normal arm64 /Users/runner/work/kamae/kamae/ios/Kitae/Database/Sessions.swift (in target 'Kitae' from project 'Kitae')
+	Building project Kitae with scheme Kitae
+(4 failures)
