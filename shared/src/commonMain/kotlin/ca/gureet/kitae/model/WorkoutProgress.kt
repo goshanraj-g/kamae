@@ -21,9 +21,16 @@ class WorkoutProgress(val exercises: List<WorkoutExercise>, val hasDay: Boolean 
     val notDoneCount: Int
         get() = setCount - doneCount
 
-    /** Sets added during the workout and done, which Finish offers to add to the day. */
+    /**
+     * Sets added during the workout and done, which Finish offers to add to the day. Those of an
+     * exercise swapped in for one of the day's count too: added, the swap takes its place.
+     */
     val addedDoneCount: Int
-        get() = if (!hasDay) 0 else exercises.sumOf { exercise -> exercise.sets.count { it.isAdded && it.isDone } }
+        get() = if (!hasDay) 0 else exercises.sumOf { exercise -> exercise.sets.count { (it.isAdded || exercise.replaces != null) && it.isDone } }
+
+    /** Whether an exercise swapped in for one of the day's has a set done, so Finish can say what adding does. */
+    val hasDoneSwaps: Boolean
+        get() = hasDay && exercises.any { exercise -> exercise.replaces != null && exercise.sets.any { it.isDone } }
 
     /** The first set that isn't done yet, in the order of the screen. */
     val nextSet: NextSet?

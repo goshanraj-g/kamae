@@ -241,6 +241,11 @@ class IPhoneDatabase(private val path: String, seed: String) {
     fun addWorkoutExercise(workoutId: Long, exerciseId: Long, dayId: Long?, defaultWeightKg: Double): List<Long> =
         blocking { database.workouts().addExercise(workoutId, exerciseId, dayId, defaultWeightKg) }
 
+    /** Swaps an exercise for another in the workout only, the new one taking the sets left to do. */
+    @Throws(Exception::class)
+    fun replaceWorkoutExercise(workoutId: Long, exerciseId: Long, replacementId: Long, dayId: Long?, defaultWeightKg: Double) =
+        blocking { database.workouts().replaceExercise(workoutId, exerciseId, replacementId, dayId, defaultWeightKg) }
+
     @Throws(Exception::class)
     fun deleteSet(setId: Long) = blocking { database.workouts().deleteSet(setId) }
 
