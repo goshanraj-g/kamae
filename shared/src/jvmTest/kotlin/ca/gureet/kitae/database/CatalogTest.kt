@@ -137,6 +137,10 @@ class CatalogTest {
         }
         for ((key, name) in names) assertEquals(name, starters[key]?.name, key)
         for ((key, target) in targets) assertEquals(target, starters[key]?.target, key)
+        // What's written in Seed.json by hand for the starters, it keeps from the file as it was.
+        val kept = assertNotNull(Regex("(?m)^KEPT = \\((.*)\\)$").find(script), "KEPT").groupValues[1]
+        val fields = Regex("\"([^\"]+)\"").findAll(kept).map { it.groupValues[1] }.toSet()
+        assertEquals(setOf("aliases", "instructions", "formerTargets", "formerInstructions"), fields)
     }
 
     /** The string entries of the Python dictionary [name] = { "key": "value", ... } in this script. */

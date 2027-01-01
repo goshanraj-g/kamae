@@ -8,7 +8,8 @@ Kitae for iPhone starts from the same exercises, with the same ids, and the same
 both apps begin alike. The plan's description is left out: it's text from Kenko, and
 Kitae for iPhone doesn't include Kenko's work. The exercises Kitae's library adds after the
 starters have no id and aren't in Android's database: they're written in Seed.json by hand,
-and this keeps them. Run this again when the Android app's starter data changes:
+and this keeps them. So are the starters' other names, instructions and former details
+(KEPT), which this keeps too. Run this again when the Android app's starter data changes:
 
     python3 scripts/make_seed.py path/to/kitae/app/src/main/assets/kenko.db
 """
@@ -121,6 +122,13 @@ TARGETS = {
 }
 
 
+# What Seed.json has for each starter that Kitae for Android's database doesn't, written there by
+# hand, which a new run keeps: the other names people search by, Kitae's own instructions, and the
+# muscle groups and instructions earlier versions had, which `ExerciseLibrary` in the shared module
+# replaces in existing databases.
+KEPT = ("aliases", "instructions", "formerTargets", "formerInstructions")
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         sys.exit(__doc__)
@@ -128,28 +136,32 @@ def main() -> None:
     db.row_factory = sqlite3.Row
 
     out = Path(__file__).resolve().parent.parent / "ios" / "Kitae" / "Database" / "Seed.json"
-    # The other names people search starters by are written in Seed.json by hand, so they're kept.
-    aliases = {}
+    kept = {}
     if out.exists():
-        aliases = {e["key"]: e["aliases"] for e in json.loads(out.read_text())["exercises"] if "aliases" in e}
+        kept = {
+            e["key"]: {field: e[field] for field in KEPT if field in e}
+            for e in json.loads(out.read_text())["exercises"]
+        }
 
     exercises = []
     for row in db.execute("SELECT * FROM exercises ORDER BY id"):
-        exercise = {
-            "id": row["id"],
-            "key": KEYS[row["id"]],
-            "name": NAMES.get(KEYS[row["id"]], row["name"]),
-        }
-        if KEYS[row["id"]] in aliases:
-            exercise["aliases"] = aliases[KEYS[row["id"]]]
+        key = KEYS[row["id"]]
+        mine = kept.get(key, {})
+        exercise = {"id": row["id"], "key": key, "name": NAMES.get(key, row["name"])}
+        if "aliases" in mine:
+            exercise["aliases"] = mine["aliases"]
         exercise |= {
-            "target": TARGETS.get(KEYS[row["id"]], row["target"]),
+            "target": TARGETS.get(key, row["target"]),
             "isIsometric": bool(row["isIsometric"]),
-            "usesWeight": KEYS[row["id"]] not in WEIGHTLESS,
+            "usesWeight": key not in WEIGHTLESS,
         }
         for column in ("reference", "restSeconds", "instructions"):
-            if row[column] is not None:
-                exercise[column] = row[column]
+            value = mine.get(column, row[column])
+            if value is not None:
+                exercise[column] = value
+        for field in ("formerTargets", "formerInstructions"):
+            if field in mine:
+                exercise[field] = mine[field]
         exercises.append(exercise)
 
     plans = []
