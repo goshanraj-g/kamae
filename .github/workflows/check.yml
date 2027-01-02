@@ -20,6 +20,24 @@ jobs:
           java-version: 17
           cache: gradle
 
+      # Robolectric downloads this Android jar on first use, and repo1.maven.org often answers
+      # GitHub's runners with 429. Fetch it first from Google's copy of Maven Central, with
+      # retries, into the local repository Robolectric looks in. Keep the version in step with
+      # the Robolectric version in gradle/libs.versions.toml.
+      - name: Fetch Robolectric's Android jar
+        run: |
+          path=org/robolectric/android-all-instrumented/14-robolectric-10818077-i7
+          file=android-all-instrumented-14-robolectric-10818077-i7
+          mkdir -p "$HOME/.m2/repository/$path"
+          for ext in jar pom; do
+            out="$HOME/.m2/repository/$path/$file.$ext"
+            curl -fsSL --retry 6 --retry-delay 10 --retry-all-errors -o "$out" \
+              "https://maven-central.storage-download.googleapis.com/maven2/$path/$file.$ext" ||
+            curl -fsSL --retry 6 --retry-delay 20 --retry-all-errors -o "$out" \
+              "https://repo1.maven.org/maven2/$path/$file.$ext"
+          done
+          ls -l "$HOME/.m2/repository/$path"
+
       # The app's screen tests record what they draw, to compare with the Kamae canvas.
       - name: Test, lint and build a debug APK
         run: ./gradlew check :android:assembleDebug -Proborazzi.test.record=true
