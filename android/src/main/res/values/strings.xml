@@ -44,6 +44,11 @@
     <string name="start_empty_workout">Start an empty workout</string>
     <string name="continue_workout_long">Continue workout</string>
     <string name="or_start_empty_workout">or start an empty workout</string>
+    <!-- Today, after Kamae finished a workout left for two hours. %1$s is its day, or "your workout". -->
+    <string name="idle_finished">Kamae finished %1$s for you after 2 hours without a set.</string>
+    <string name="idle_discarded">Kamae discarded %1$s after 2 hours without a set, as nothing was done in it.</string>
+    <string name="idle_your_workout">your workout</string>
+    <string name="dismiss">Dismiss</string>
     <string name="continue_empty_workout">continue the empty workout</string>
     <string name="an_empty_workout">an empty workout</string>
     <string name="no_days_title">No days yet</string>

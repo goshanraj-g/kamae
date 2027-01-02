@@ -14,6 +14,7 @@ import ca.gureet.kitae.database.KitaeDatabaseConstructor
 import ca.gureet.kitae.database.Seed
 import ca.gureet.kitae.database.buildKitaeDatabase
 import ca.gureet.kitae.model.RestTimer
+import ca.gureet.kitae.model.WorkoutActivity
 import ca.gureet.kitae.motion.ExerciseMotions
 import ca.gureet.kitae.muscles.ExerciseMuscles
 
@@ -55,6 +56,8 @@ class AppContainer(context: Context) {
     val rest = RestStore(context.getSharedPreferences("rest", Context.MODE_PRIVATE))
 
     val restNotifications = RestNotifications(context.applicationContext, rest)
+
+    val activity = ActivityStore(context.getSharedPreferences("activity", Context.MODE_PRIVATE))
 
     val resolver: android.content.ContentResolver = context.contentResolver
 
@@ -126,4 +129,32 @@ class RestStore(private val preferences: SharedPreferences) {
     var askedForNotifications: Boolean
         get() = preferences.getBoolean("askedForNotifications", false)
         set(value) = preferences.edit { putBoolean("askedForNotifications", value) }
+}
+
+/**
+ * Keeps the last change to the workout in progress beside the rest, since sets have no times of
+ * their own, so a workout left for two hours is finished at that time (`IdleWorkout`).
+ */
+class ActivityStore(private val preferences: SharedPreferences) {
+    fun load(): WorkoutActivity? {
+        val workoutId = preferences.getLong("workout", -1).takeIf { it >= 0 } ?: return null
+        val at = preferences.getLong("at", -1).takeIf { it >= 0 } ?: return null
+        return WorkoutActivity(workoutId, at)
+    }
+
+    /** Keeps [activity], or nothing when it's null. */
+    fun save(activity: WorkoutActivity?) {
+        preferences.edit {
+            if (activity == null) {
+                remove("workout")
+                remove("at")
+            } else {
+                putLong("workout", activity.workoutId)
+                putLong("at", activity.at)
+            }
+        }
+    }
+
+    /** Something changed in the workout [workoutId] at [at]. */
+    fun record(workoutId: Long, at: Long) = save(WorkoutActivity(workoutId, at))
 }

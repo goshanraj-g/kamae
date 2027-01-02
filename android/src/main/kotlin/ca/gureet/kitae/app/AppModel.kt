@@ -35,6 +35,8 @@ import ca.gureet.kitae.history.EditEnding
 import ca.gureet.kitae.model.AppSettings
 import ca.gureet.kitae.model.BodyLog
 import ca.gureet.kitae.model.BodyProfile
+import ca.gureet.kitae.model.IdleEnding
+import ca.gureet.kitae.model.IdleWorkout
 import ca.gureet.kitae.model.RestTimer
 import ca.gureet.kitae.model.WeightFormatter
 import ca.gureet.kitae.model.WeightUnit
@@ -53,6 +55,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
 
@@ -94,6 +98,8 @@ data class AppState(
     val doneTodaySets: Map<Long, List<DoneSet>> = emptyMap(),
     /** Whether the welcome is showing. */
     val isWelcoming: Boolean = false,
+    /** A workout Kamae finished after two hours without a change, for Today to say so until it's dismissed. */
+    val idleFinish: IdleFinish? = null,
 ) {
     val days: List<DayWithExercises>
         get() = plan?.days.orEmpty()
@@ -108,6 +114,13 @@ data class AppState(
     val hasDoneSets: Boolean
         get() = hadDoneSets || (workout?.progress?.doneCount ?: 0) > 0
 }
+
+/**
+ * A workout Kamae finished for people after two hours without a change (`AppModel.finishIdle`):
+ * its day's name, null for an empty workout or one whose day was deleted, and whether it was
+ * discarded as nothing was done in it.
+ */
+data class IdleFinish(val dayName: String?, val discarded: Boolean)
 
 /** Where backups go, how the last one went, and a backup being restored. */
 data class BackupState(
@@ -200,10 +213,13 @@ class AppModel(
 
     private var restEnd: Job? = null
     private var deletions = 0
+    /** One look at a workout left open at a time, as opening Kamae and coming back both look. */
+    private val idleCheck = Mutex()
 
     init {
         viewModelScope.launch {
             reload()
+            finishIdle()
             when {
                 state.plan != null -> Unit
                 !container.settings.onboardingDone.first() -> state = state.copy(isWelcoming = true)
@@ -283,8 +299,50 @@ class AppModel(
         syncRest()
     }
 
-    /** Reads everything again, as when Kamae comes back to the front, maybe on another day. */
-    fun refresh() = launch { reload() }
+    /**
+     * Reads everything again, as when Kamae comes back to the front, maybe on another day, and
+     * finishes a workout left for two hours.
+     */
+    fun refresh() = launch {
+        reload()
+        finishIdle()
+    }
+
+    /**
+     * As Kamae opens or comes back: a workout with nothing changed for two hours is finished for
+     * them, as Finish does without asking, at the time of its last change, so it stays on the day
+     * it was done and its length is right (`IdleWorkout`). One with nothing done is discarded, as
+     * Finish discards it, and Today says which. A workout with no time kept, from an older version,
+     * gets its two hours from now.
+     */
+    private suspend fun finishIdle(): Unit = idleCheck.withLock<Unit> {
+        val workouts = database.workouts()
+        val kept = container.activity.load()
+        // The workout in progress, or one kept from before yesterday that's still open.
+        val id = state.workout?.id ?: kept?.workoutId
+        val going = id?.let { workouts.workout(it) }?.takeIf { !it.workout.isFinished }
+        val check = IdleWorkout.check(clock(), kept, going?.workout?.id, going?.workout?.startedAt)
+        val finishAt = check.finishAt
+        if (going == null || finishAt == null) {
+            container.activity.save(check.keep)
+            return@withLock
+        }
+        val ending = workouts.finishIdle(going.workout.id, finishAt)
+        if (state.workout?.id == going.workout.id) close(going.workout.id) else container.activity.save(null)
+        reload()
+        when (ending) {
+            IdleEnding.Finished -> {
+                state = state.copy(idleFinish = IdleFinish(going.dayName, discarded = false))
+                if (settings.value.backUpAfterWorkouts && state.backup.place.folderUri != null) backUp()
+            }
+            IdleEnding.Discarded -> state = state.copy(idleFinish = IdleFinish(going.dayName, discarded = true))
+            IdleEnding.Gone -> Unit
+        }
+    }
+
+    override fun dismissIdleFinish() {
+        state = state.copy(idleFinish = null)
+    }
 
     private fun launch(block: suspend () -> Unit) {
         viewModelScope.launch { block() }
@@ -328,7 +386,7 @@ class AppModel(
             return
         }
         val now = clock()
-        database.workouts().start(day.day.id, today(now), now)
+        container.activity.record(database.workouts().start(day.day.id, today(now), now), now)
         state = state.copy(pickedDayId = null, isWorkoutPresented = true)
         reload()
     }
@@ -341,7 +399,7 @@ class AppModel(
             return
         }
         val now = clock()
-        database.workouts().startEmpty(today(now), now)
+        container.activity.record(database.workouts().startEmpty(today(now), now), now)
         state = state.copy(isWorkoutPresented = true)
         reload()
     }
@@ -410,6 +468,7 @@ class AppModel(
     private fun close(workoutId: Long) {
         restEnd?.cancel()
         container.rest.save(workoutId, RestTimer())
+        container.activity.save(null)
         state = state.copy(workout = null, isWorkoutPresented = false)
         container.restNotifications.refresh(clock())
     }
@@ -443,10 +502,12 @@ class AppModel(
      * Saves a change to the workout's sets and reads them again, and returns whether that
      * worked. When it didn't, it counts in [AppState.saveProblems], for the screen to say
      * "Couldn't save that change" as the iPhone's `Workout.save` does, rather than closing Kamae.
+     * A change that worked starts the workout's two hours again (`IdleWorkout`).
      */
     private suspend fun saveWorkout(change: suspend () -> Unit): Boolean =
         try {
             change()
+            state.workout?.let { container.activity.record(it.id, clock()) }
             reloadWorkout()
             true
         } catch (cancelled: CancellationException) {
@@ -906,6 +967,7 @@ class AppModel(
     override fun resetKamae() = launch {
         restEnd?.cancel()
         state.workout?.let { container.rest.save(it.id, RestTimer()) }
+        container.activity.save(null)
         container.restNotifications.refresh(clock())
         withContext(Dispatchers.IO) {
             container.database.close()

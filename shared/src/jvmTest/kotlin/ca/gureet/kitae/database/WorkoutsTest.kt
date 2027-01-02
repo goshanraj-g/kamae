@@ -2,6 +2,7 @@
 
 package ca.gureet.kitae.database
 
+import ca.gureet.kitae.model.IdleEnding
 import ca.gureet.kitae.model.WorkoutProgress
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -697,5 +698,59 @@ class WorkoutsTest : DatabaseFileTest() {
         workouts.finish(id, FinishMode.KeepSkipped, addNewSets = false, now = NOW)
         assertEquals(pushA.exercises.last().sets, plannedSets(pushA).last().sets)
         assertEquals(last.sets.size, sets(id).count { !it.isDone })
+    }
+
+    @Test
+    fun anIdleWorkoutIsFinishedAtItsLastChange() = runBlocking {
+        val id = start(pushA)
+        val first = sets(id).first()
+        workouts.setDone(first.id, true)
+        val lastChange = NOW + 40 * 60_000
+
+        assertEquals(IdleEnding.Finished, workouts.finishIdle(id, endsAt = lastChange))
+
+        val workout = assertNotNull(workouts.workout(id)).workout
+        assertTrue(workout.isFinished)
+        assertEquals(lastChange, workout.finishedAt)
+        assertEquals(TODAY, workout.date)
+        // As Finish without asking: the sets not done stay as skipped, and the plan stays.
+        assertEquals(15, sets(id).size)
+        assertEquals(1, sets(id).count { it.isDone })
+        assertEquals(15, plannedSets(pushA).sumOf { it.sets.size })
+    }
+
+    @Test
+    fun anIdleWorkoutKeepsItsAddedSetsToItself() = runBlocking {
+        val id = start(pushA)
+        val bench = exercises(id, pushA).first()
+        val added = workouts.addSetLikeLast(id, bench.exercise.id, pushA.day.id, defaultWeightKg = 20.0)
+        workouts.setDone(added, true)
+        val before = plannedSets(pushA).first().sets.size
+
+        assertEquals(IdleEnding.Finished, workouts.finishIdle(id, endsAt = NOW + 60_000))
+        assertEquals(before, plannedSets(pushA).first().sets.size)
+    }
+
+    @Test
+    fun anIdleWorkoutWithNothingDoneIsDiscarded() = runBlocking {
+        val id = start(pushA)
+        assertEquals(IdleEnding.Discarded, workouts.finishIdle(id, endsAt = NOW + 60_000))
+        assertNull(workouts.workout(id))
+        assertEquals(15, plannedSets(pushA).sumOf { it.sets.size })
+
+        val empty = workouts.startEmpty(TODAY, NOW)
+        assertEquals(IdleEnding.Discarded, workouts.finishIdle(empty, endsAt = NOW + 60_000))
+        assertNull(workouts.workout(empty))
+    }
+
+    @Test
+    fun aFinishedOrDeletedWorkoutIsntFinishedAgain() = runBlocking {
+        val id = start(pushA)
+        workouts.setDone(sets(id).first().id, true)
+        workouts.finish(id, FinishMode.KeepSkipped, addNewSets = false, now = NOW + 5_000)
+
+        assertEquals(IdleEnding.Gone, workouts.finishIdle(id, endsAt = NOW + 60_000))
+        assertEquals(NOW + 5_000, assertNotNull(workouts.workout(id)).workout.finishedAt)
+        assertEquals(IdleEnding.Gone, workouts.finishIdle(id + 100, endsAt = NOW + 60_000))
     }
 }

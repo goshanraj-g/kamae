@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ca.gureet.kitae.R
 import ca.gureet.kitae.app.AppState
+import ca.gureet.kitae.app.IdleFinish
 import ca.gureet.kitae.database.DayWithExercises
 import ca.gureet.kitae.database.WorkoutSummary
 import ca.gureet.kitae.model.activeKilocalories
@@ -84,12 +85,14 @@ fun TodayScreen(
     onStartEmpty: () -> Unit = {},
     onEditPlan: (dayId: Long?) -> Unit = {},
     onOpenWorkout: (Long) -> Unit = {},
+    onDismissIdleFinish: () -> Unit = {},
     contentPadding: PaddingValues = PaddingValues(),
     line: Int = rememberSaveable { Random.nextInt(6) },
 ) {
     val plan = state.plan
     Column(modifier.fillMaxSize().padding(contentPadding)) {
         TopBar(state, onSelectPlan, onChoosePlan, onEditPlan)
+        state.idleFinish?.let { IdleFinishLine(it, onDismissIdleFinish) }
         when {
             !state.loaded -> Unit
             plan == null -> Centered {
@@ -113,6 +116,31 @@ fun TodayScreen(
                 )
             }
             else -> Day(state, state.selectedDay ?: plan.days.first(), onPickDay, onStart, { onEditPlan(it) }, line, onOpenWorkout, onStartEmpty)
+        }
+    }
+}
+
+/** The line that says Kamae finished a workout left for two hours, until it's dismissed. */
+@Composable
+private fun IdleFinishLine(finish: IdleFinish, onDismiss: () -> Unit) {
+    val colors = kitaeColors
+    val name = finish.dayName ?: stringResource(R.string.idle_your_workout)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .background(colors.card, RoundedCornerShape(12.dp))
+            .padding(start = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(if (finish.discarded) R.string.idle_discarded else R.string.idle_finished, name),
+            color = colors.ink,
+            style = KitaeType.caption,
+            modifier = Modifier.weight(1f).padding(vertical = 10.dp),
+        )
+        IconButton(onClick = onDismiss) {
+            KamaeIcon(R.drawable.ic_close, stringResource(R.string.dismiss), tint = colors.inkSoft, size = 18.dp)
         }
     }
 }

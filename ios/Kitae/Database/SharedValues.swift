@@ -140,7 +140,8 @@ nonisolated extension ActiveSession {
             dayID: workout.workout.dayId?.int64Value,
             dayName: workout.dayName,
             startedAt: workout.workout.startedAt?.int64Value,
-            date: Int(workout.workout.date)
+            date: Int(workout.workout.date),
+            isFinished: workout.workout.isFinished
         )
     }
 }

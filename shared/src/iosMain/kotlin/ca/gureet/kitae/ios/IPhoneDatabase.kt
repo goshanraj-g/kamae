@@ -37,6 +37,7 @@ import ca.gureet.kitae.database.buildKitaeDatabase
 import ca.gureet.kitae.model.ActivityLevel
 import ca.gureet.kitae.model.BodyLog
 import ca.gureet.kitae.model.BodyProfile
+import ca.gureet.kitae.model.IdleEnding
 import ca.gureet.kitae.model.Sex
 import ca.gureet.kitae.model.WorkoutProgress
 import ca.gureet.kitae.model.doneSets
@@ -281,6 +282,11 @@ class IPhoneDatabase(private val path: String, seed: String) {
 
     @Throws(Exception::class)
     fun discardWorkout(workoutId: Long) = blocking { database.workouts().discard(workoutId) }
+
+    /** Finishes a workout left open for two hours at [endsAt], its last change (`Workouts.finishIdle`). */
+    @Throws(Exception::class)
+    fun finishIdleWorkout(workoutId: Long, endsAt: Long): IdleEnding =
+        blocking { database.workouts().finishIdle(workoutId, endsAt) }
 
     // Editing a finished workout
 
