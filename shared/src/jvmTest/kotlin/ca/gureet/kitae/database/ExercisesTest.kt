@@ -114,6 +114,22 @@ class ExercisesTest : DatabaseFileTest() {
     }
 
     @Test
+    fun latsAreShownAsBackButStayStoredAsLats() = runBlocking {
+        assertEquals(MuscleGroup.UpperBack, MuscleGroup.Lats.shown)
+        assertEquals(MuscleGroup.UpperBack, MuscleGroup.UpperBack.shown)
+        assertEquals(MuscleGroup.Traps, MuscleGroup.Traps.shown)
+        assertEquals(MuscleGroup.LowerBack, MuscleGroup.LowerBack.shown)
+        assertEquals(listOf(MuscleGroup.Lats), MuscleGroup.entries.filter { it.shown != it })
+
+        // Editing an exercise stored as Lats without touching its muscle keeps it as it's stored.
+        val id = exercises.create(ExerciseDraft(name = "Straight-arm Pulldown", muscle = MuscleGroup.Lats))
+        val saved = assertNotNull(exercises.exercise(id))
+        assertEquals("Lats", saved.target)
+        exercises.update(id, ExerciseDraft(saved).copy(name = "Straight-arm Cable Pulldown"))
+        assertEquals("Lats", assertNotNull(exercises.exercise(id)).target)
+    }
+
+    @Test
     fun exercisesAreListedByName() = runBlocking {
         val all = exercises.all()
         assertEquals(bundledSeed.exercises.size, all.size)

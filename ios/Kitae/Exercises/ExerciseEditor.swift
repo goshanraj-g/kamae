@@ -45,7 +45,7 @@ struct ExerciseEditor: View {
                         .submitLabel(.done)
                         .focused($isNameFocused)
                         .listRowBackground(Color.card)
-                    Picker("Muscle", selection: $draft.muscle) {
+                    Picker("Muscle", selection: $draft.shownMuscle) {
                         ForEach(muscleOrder) { muscle in
                             Text(muscle.name).tag(muscle)
                         }

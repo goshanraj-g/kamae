@@ -8,7 +8,7 @@ The key is the exercise's permanent ID. The apps find an exercise's animation, m
 
 The sources are the pages that the steps and muscles were checked against. ExRx blocks automated reads, so the few ExRx links come from search results, not from reading the pages.
 
-Groups: [Chest](#chest), [Back](#back), [Lats](#lats), [Shoulders](#shoulders), [Biceps](#biceps), [Triceps](#triceps), [Forearms](#forearms), [Traps](#traps), [Lower back](#lower-back), [Core](#core), [Quads](#quads), [Hamstrings](#hamstrings), [Glutes](#glutes), [Adductors](#adductors), [Abductors](#abductors), [Calves](#calves).
+Groups: [Chest](#chest), [Back](#back), [Shoulders](#shoulders), [Biceps](#biceps), [Triceps](#triceps), [Forearms](#forearms), [Traps](#traps), [Lower back](#lower-back), [Core](#core), [Quads](#quads), [Hamstrings](#hamstrings), [Glutes](#glutes), [Adductors](#adductors), [Abductors](#abductors), [Calves](#calves).
 
 ## Chest
 
@@ -46,47 +46,40 @@ Groups: [Chest](#chest), [Back](#back), [Lats](#lats), [Shoulders](#shoulders), 
 
 ## Back
 
-16 exercises.
-
-| Exercise | Key | Works most | Helps | Equipment | Sources |
-|---|---|---|---|---|---|
-| Bent-over Rows | `barbell-bent-over-rows` | upper back, lats | rear delts, traps, biceps, lower back | Barbell | [StrengthLog: barbell row](https://www.strengthlog.com/barbell-row/), [StrengthLog: back exercises](https://strengthlog.com/back-exercises) |
-| Chest-Supported Rows | `chest-supported-dumbbell-rows` | upper back, lats | rear delts, biceps |  | [StrengthLog: dumbbell row](https://www.strengthlog.com/dumbbell-row/), [StrengthLog: seal row](https://www.strengthlog.com/seal-row/), [StrengthLog: back exercises](https://strengthlog.com/back-exercises) |
-| Chest-Supported T-Bar Rows | `chest-supported-t-bar-rows` | upper back, lats | rear delts, biceps | T-bar | [StrengthLog](https://www.strengthlog.com/t-bar-row/), [Life Fitness](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/iso-lateral-t-bar-row) |
-| Dumbbell Bent-over Rows | `dumbbell-bent-over-rows` | upper back, lats | rear delts, biceps, lower back | Dumbbell | [StrengthLog: barbell row](https://www.strengthlog.com/barbell-row/), [StrengthLog: dumbbell row](https://www.strengthlog.com/dumbbell-row/) |
-| Inverted Rows | `inverted-rows` | upper back, lats | rear delts, biceps | Body weight | [StrengthLog](https://www.strengthlog.com/inverted-row/) |
-| Iso-Lateral Machine Rows | `machine-iso-lateral-rows` | upper back, lats | rear delts, biceps | Machine | [Life Fitness](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-row), [StrengthLog](https://www.strengthlog.com/seated-machine-row/) |
-| Machine High Rows | `machine-high-rows` | upper back, lats | rear delts, biceps | Machine | [Life Fitness](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-high-row) |
-| Machine Rows | `machine-rows` | upper back, lats | rear delts, biceps | Machine | [StrengthLog: seated machine row](https://www.strengthlog.com/seated-machine-row/), [StrengthLog: back exercises](https://strengthlog.com/back-exercises) |
-| Meadows Rows | `landmine-meadows-rows` | upper back, lats | rear delts, biceps, forearms | Landmine | [muscleandstrength.com](https://www.muscleandstrength.com/exercises/meadows-row) |
-| Pendlay Rows | `barbell-pendlay-rows` | upper back, lats | rear delts, traps, biceps, lower back | Barbell | [StrengthLog: pendlay row](https://www.strengthlog.com/pendlay-row/), [StrengthLog: back exercises](https://strengthlog.com/back-exercises) |
-| Seal Rows | `barbell-seal-rows` | upper back, lats | rear delts, biceps | Barbell | [StrengthLog: seal row](https://www.strengthlog.com/seal-row/), [StrengthLog: back exercises](https://strengthlog.com/back-exercises) |
-| Seated Cable Rows | `seated-cable-rows` | lats, upper back | rear delts, biceps | Cable | [StrengthLog: cable close grip seated row](https://www.strengthlog.com/cable-close-grip-seated-row/), [StrengthLog: back exercises](https://strengthlog.com/back-exercises) |
-| Single-Arm Cable Rows | `single-arm-cable-rows` | lats, upper back | rear delts, biceps | Cable | [StrengthLog: cable close grip seated row](https://www.strengthlog.com/cable-close-grip-seated-row/), [StrengthLog: dumbbell row](https://www.strengthlog.com/dumbbell-row/) |
-| Single-Arm Dumbbell Rows | `single-arm-dumbbell-rows` | lats, upper back | rear delts, biceps | Dumbbell | [StrengthLog: dumbbell row](https://www.strengthlog.com/dumbbell-row/), [StrengthLog: back exercises](https://strengthlog.com/back-exercises) |
-| Smith Machine Rows | `smith-machine-bent-over-rows` | upper back, lats | rear delts, biceps, lower back | Smith machine | [repfitness.com](https://repfitness.com/blogs/training/smith-machine-row), [StrengthLog](https://www.strengthlog.com/barbell-row/) |
-| T-Bar Rows | `t-bar-rows` | upper back, lats | rear delts, traps, biceps, lower back | T-bar | [StrengthLog: t bar row](https://www.strengthlog.com/t-bar-row/), [StrengthLog: back exercises](https://strengthlog.com/back-exercises) |
-
-## Lats
-
-16 exercises.
+32 exercises.
 
 | Exercise | Key | Works most | Helps | Equipment | Sources |
 |---|---|---|---|---|---|
 | Assisted Pull-ups | `assisted-pull-ups` | lats | biceps, upper back, rear delts | Machine | [StrengthLog: pull up](https://www.strengthlog.com/pull-up/), [StrengthLog: back exercises](https://strengthlog.com/back-exercises) |
+| Bent-over Rows | `barbell-bent-over-rows` | upper back, lats | rear delts, traps, biceps, lower back | Barbell | [StrengthLog: barbell row](https://www.strengthlog.com/barbell-row/), [StrengthLog: back exercises](https://strengthlog.com/back-exercises) |
+| Chest-Supported Rows | `chest-supported-dumbbell-rows` | upper back, lats | rear delts, biceps |  | [StrengthLog: dumbbell row](https://www.strengthlog.com/dumbbell-row/), [StrengthLog: seal row](https://www.strengthlog.com/seal-row/), [StrengthLog: back exercises](https://strengthlog.com/back-exercises) |
+| Chest-Supported T-Bar Rows | `chest-supported-t-bar-rows` | upper back, lats | rear delts, biceps | T-bar | [StrengthLog](https://www.strengthlog.com/t-bar-row/), [Life Fitness](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/iso-lateral-t-bar-row) |
 | Chin-ups | `chin-ups` | lats, biceps | upper back, forearms | Body weight | [StrengthLog](https://www.strengthlog.com/chin-up/), [NASM](https://www.nasm.org/resource-center/blog/training/the-biomechanics-of-the-lat-pulldown-muscles-grip-and-form) |
 | Close-Grip Lat Pull-down | `close-grip-lat-pulldowns` | lats | biceps, upper back | Cable | [NASM](https://www.nasm.org/resource-center/blog/training/the-biomechanics-of-the-lat-pulldown-muscles-grip-and-form), [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC12452428/) |
+| Dumbbell Bent-over Rows | `dumbbell-bent-over-rows` | upper back, lats | rear delts, biceps, lower back | Dumbbell | [StrengthLog: barbell row](https://www.strengthlog.com/barbell-row/), [StrengthLog: dumbbell row](https://www.strengthlog.com/dumbbell-row/) |
 | Dumbbell Pullovers | `dumbbell-pullovers` | chest | lats, triceps | Dumbbell | [StrengthLog: dumbbell pullover](https://www.strengthlog.com/dumbbell-pullover/), [StrengthLog: back exercises](https://strengthlog.com/back-exercises) |
+| Inverted Rows | `inverted-rows` | upper back, lats | rear delts, biceps | Body weight | [StrengthLog](https://www.strengthlog.com/inverted-row/) |
+| Iso-Lateral Machine Rows | `machine-iso-lateral-rows` | upper back, lats | rear delts, biceps | Machine | [Life Fitness](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-row), [StrengthLog](https://www.strengthlog.com/seated-machine-row/) |
 | Lat Prayers | `lat-prayers` | lats | rear delts, triceps | Cable | [us.humankinetics.com](https://us.humankinetics.com/blogs/excerpt/lat-prayer-exercise), [mennohenselmans.com](https://mennohenselmans.com/lat-prayers/) |
 | Lat Pull-down | `lat-pulldowns` | lats | biceps, upper back, rear delts | Cable | [NASM](https://www.nasm.org/resource-center/blog/training/the-biomechanics-of-the-lat-pulldown-muscles-grip-and-form), [StrengthLog](https://www.strengthlog.com/lat-pulldown-with-pronated-grip/), [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC12452428/) |
+| Machine High Rows | `machine-high-rows` | upper back, lats | rear delts, biceps | Machine | [Life Fitness](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-high-row) |
 | Machine Lat Pull-down | `machine-lat-pulldowns` | lats | biceps, upper back, rear delts | Machine | [Life Fitness](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-front-lat-pulldown), [NASM](https://www.nasm.org/resource-center/blog/training/the-biomechanics-of-the-lat-pulldown-muscles-grip-and-form) |
 | Machine Pullovers | `machine-pullovers` | lats | chest, triceps | Machine | [Life Fitness](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-pullover), [StrengthLog](https://www.strengthlog.com/dumbbell-pullover/) |
+| Machine Rows | `machine-rows` | upper back, lats | rear delts, biceps | Machine | [StrengthLog: seated machine row](https://www.strengthlog.com/seated-machine-row/), [StrengthLog: back exercises](https://strengthlog.com/back-exercises) |
+| Meadows Rows | `landmine-meadows-rows` | upper back, lats | rear delts, biceps, forearms | Landmine | [muscleandstrength.com](https://www.muscleandstrength.com/exercises/meadows-row) |
 | Neutral-Grip Pull-ups | `neutral-grip-pull-ups` | lats | biceps, forearms, upper back | Body weight | [NASM](https://www.nasm.org/resource-center/blog/training/the-biomechanics-of-the-lat-pulldown-muscles-grip-and-form), [StrengthLog](https://www.strengthlog.com/pull-up/) |
+| Pendlay Rows | `barbell-pendlay-rows` | upper back, lats | rear delts, traps, biceps, lower back | Barbell | [StrengthLog: pendlay row](https://www.strengthlog.com/pendlay-row/), [StrengthLog: back exercises](https://strengthlog.com/back-exercises) |
 | Plate-Loaded Low Rows | `plate-loaded-low-rows` | lats, upper back | rear delts, biceps | Plate-loaded machine | [Life Fitness](https://www.lifefitness.com/en-us/catalog/strength-training/plate-loaded/plate-loaded-iso-lateral-low-row), [StrengthLog](https://www.strengthlog.com/seated-machine-row/) |
 | Pull-ups | `pull-ups` | lats | biceps, upper back, rear delts, forearms | Body weight | [StrengthLog: pull up](https://www.strengthlog.com/pull-up/), [StrengthLog: back exercises](https://strengthlog.com/back-exercises) |
 | Reverse-Grip Lat Pull-down | `reverse-grip-lat-pulldowns` | lats | biceps, upper back | Cable | [StrengthLog](https://www.strengthlog.com/lat-pulldown-with-supinated-grip/), [NASM](https://www.nasm.org/resource-center/blog/training/the-biomechanics-of-the-lat-pulldown-muscles-grip-and-form), [PMC](https://pmc.ncbi.nlm.nih.gov/articles/PMC12452428/) |
+| Seal Rows | `barbell-seal-rows` | upper back, lats | rear delts, biceps | Barbell | [StrengthLog: seal row](https://www.strengthlog.com/seal-row/), [StrengthLog: back exercises](https://strengthlog.com/back-exercises) |
+| Seated Cable Rows | `seated-cable-rows` | lats, upper back | rear delts, biceps | Cable | [StrengthLog: cable close grip seated row](https://www.strengthlog.com/cable-close-grip-seated-row/), [StrengthLog: back exercises](https://strengthlog.com/back-exercises) |
+| Single-Arm Cable Rows | `single-arm-cable-rows` | lats, upper back | rear delts, biceps | Cable | [StrengthLog: cable close grip seated row](https://www.strengthlog.com/cable-close-grip-seated-row/), [StrengthLog: dumbbell row](https://www.strengthlog.com/dumbbell-row/) |
+| Single-Arm Dumbbell Rows | `single-arm-dumbbell-rows` | lats, upper back | rear delts, biceps | Dumbbell | [StrengthLog: dumbbell row](https://www.strengthlog.com/dumbbell-row/), [StrengthLog: back exercises](https://strengthlog.com/back-exercises) |
 | Single-Arm Lat Pull-down | `single-arm-lat-pulldowns` | lats | biceps, upper back | Cable | [NASM](https://www.nasm.org/resource-center/blog/training/the-biomechanics-of-the-lat-pulldown-muscles-grip-and-form), [StrengthLog](https://www.strengthlog.com/lat-pulldown-with-pronated-grip/) |
+| Smith Machine Rows | `smith-machine-bent-over-rows` | upper back, lats | rear delts, biceps, lower back | Smith machine | [repfitness.com](https://repfitness.com/blogs/training/smith-machine-row), [StrengthLog](https://www.strengthlog.com/barbell-row/) |
 | Straight-Arm Pulldowns | `straight-arm-pulldowns` | lats | rear delts, triceps | Cable | [StrengthLog: straight arm lat pulldown](https://www.strengthlog.com/straight-arm-lat-pulldown/), [StrengthLog: back exercises](https://strengthlog.com/back-exercises) |
+| T-Bar Rows | `t-bar-rows` | upper back, lats | rear delts, traps, biceps, lower back | T-bar | [StrengthLog: t bar row](https://www.strengthlog.com/t-bar-row/), [StrengthLog: back exercises](https://strengthlog.com/back-exercises) |
 | Weighted Chin-ups | `weighted-chin-ups` | lats, biceps | upper back, forearms | Added weight | [StrengthLog](https://www.strengthlog.com/chin-up/) |
 | Weighted Pull-ups | `weighted-pull-ups` | lats | biceps, upper back, rear delts, forearms | Added weight | [StrengthLog](https://www.strengthlog.com/pull-up/) |
 

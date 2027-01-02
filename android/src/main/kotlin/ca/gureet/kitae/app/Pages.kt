@@ -164,9 +164,12 @@ interface EditActions {
     fun deletePlannedSet(plannedSetId: Long)
 }
 
-/** The order of the muscle chips, and of the sections of exercises (`ExerciseGroups.swift`). */
+/**
+ * The order of the muscle chips, and of the sections of exercises (`ExerciseGroups.swift`). Lats
+ * have no chip: they're shown under Back ([MuscleGroup.shown]).
+ */
 val muscleOrder = listOf(
-    MuscleGroup.Chest, MuscleGroup.UpperBack, MuscleGroup.Lats, MuscleGroup.Shoulders,
+    MuscleGroup.Chest, MuscleGroup.UpperBack, MuscleGroup.Shoulders,
     MuscleGroup.Biceps, MuscleGroup.Triceps, MuscleGroup.Forearms, MuscleGroup.Traps, MuscleGroup.LowerBack,
     MuscleGroup.Core, MuscleGroup.Quads, MuscleGroup.Hamstrings, MuscleGroup.Glutes, MuscleGroup.Adductors,
     MuscleGroup.Abductors, MuscleGroup.Calves,
@@ -198,7 +201,7 @@ data class ExerciseResults(
  * one list with the shared `ExerciseSearch`, the ones done lately first among equals.
  */
 fun exerciseResults(list: ExerciseList, muscle: MuscleGroup?, search: String): ExerciseResults {
-    val exercises = list.exercises.filter { muscle == null || it.muscle == muscle }
+    val exercises = list.exercises.filter { muscle == null || it.muscle?.shown == muscle.shown }
     val query = search.trim()
     if (query.isEmpty()) return ExerciseResults(groups = exerciseGroups(exercises))
     val entries = exercises.map { SearchEntry(it.id, it.name, it.libraryKey) }
@@ -211,7 +214,7 @@ fun exerciseResults(list: ExerciseList, muscle: MuscleGroup?, search: String): E
 /** [exercises] in sections by muscle, in the chips' order, then the ones Kamae doesn't know. */
 fun exerciseGroups(exercises: List<Exercise>): List<ExerciseGroup> {
     val groups = muscleOrder.mapNotNull { group ->
-        exercises.filter { it.muscle == group }.takeIf { it.isNotEmpty() }?.let { ExerciseGroup(group, it) }
+        exercises.filter { it.muscle?.shown == group }.takeIf { it.isNotEmpty() }?.let { ExerciseGroup(group, it) }
     }
     val others = exercises.filter { it.muscle == null }
     return if (others.isEmpty()) groups else groups + ExerciseGroup(null, others)

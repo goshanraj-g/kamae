@@ -181,7 +181,10 @@ fun ExerciseEditorSheet(
                         capitalization = KeyboardCapitalization.Words,
                     )
                     Hairline()
-                    ChoiceRow(stringResource(R.string.muscle), muscleName(muscle), muscleOrder.map { muscleName(it) to it }, onChoose = { muscle = it })
+                    ChoiceRow(stringResource(R.string.muscle), muscleName(muscle), muscleOrder.map { muscleName(it) to it }) {
+                        // Picking Back again keeps an exercise stored as Lats as it is.
+                        if (it != muscle.shown) muscle = it
+                    }
                     Hairline()
                     SwitchRow(stringResource(R.string.isometric), isIsometric) { isIsometric = it }
                     Hairline()
@@ -367,4 +370,4 @@ fun SwitchRow(label: String, checked: Boolean, enabled: Boolean = true, onChange
 }
 
 /** A muscle as the editor starts with it for a search in progress: the chip picked, or chest. */
-fun startingMuscle(selection: MuscleGroup?): MuscleGroup = selection ?: MuscleGroup.Chest
+fun startingMuscle(selection: MuscleGroup?): MuscleGroup = selection?.shown ?: MuscleGroup.Chest

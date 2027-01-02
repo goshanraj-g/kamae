@@ -45,7 +45,9 @@ nonisolated func setLabels(for types: [SetType]) -> [String] {
     SetsKt.setLabels(types: types.map(\.core))
 }
 
-/// The muscle an exercise mainly works. Raw values are how Kitae for Android stores them.
+/// The muscle an exercise mainly works. Raw values are how Kitae for Android stores them. Lats
+/// and the upper back stay apart as stored, but are shown and picked as one group, Back: see
+/// `shown`.
 nonisolated enum MuscleGroup: String, CaseIterable, Identifiable, Hashable, Sendable {
     case biceps = "Biceps"
     case triceps = "Triceps"
@@ -67,9 +69,14 @@ nonisolated enum MuscleGroup: String, CaseIterable, Identifiable, Hashable, Send
 
     var id: Self { self }
 
+    /// The group it's shown and picked under: Back, stored "UpperBack", for the lats too. Older
+    /// versions and upstream's app still tell them apart, so what's stored doesn't change
+    /// (`MuscleGroup.shown` in `Exercises.kt`).
+    var shown: MuscleGroup { self == .lats ? .upperBack : self }
+
     var name: String {
         switch self {
-        case .upperBack: "Back"
+        case .upperBack, .lats: "Back"
         case .lowerBack: "Lower back"
         default: rawValue
         }
@@ -141,6 +148,13 @@ nonisolated struct ExerciseDraft: Hashable, Sendable {
         restSeconds = exercise.restSeconds
         instructions = exercise.instructions ?? ""
         reference = exercise.reference ?? ""
+    }
+
+    /// The muscle as the editor's picker shows it. Picking the group it's already shown under
+    /// leaves it be, so an exercise stored as Lats stays Lats until another group is picked.
+    var shownMuscle: MuscleGroup {
+        get { muscle.shown }
+        set { if newValue != muscle.shown { muscle = newValue } }
     }
 }
 

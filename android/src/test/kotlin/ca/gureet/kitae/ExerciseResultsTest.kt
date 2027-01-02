@@ -8,6 +8,7 @@ import ca.gureet.kitae.app.muscleOrder
 import ca.gureet.kitae.database.Exercise
 import ca.gureet.kitae.database.ExerciseSearch
 import ca.gureet.kitae.database.MuscleGroup
+import ca.gureet.kitae.exercises.startingMuscle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -19,16 +20,26 @@ class ExerciseResultsTest {
     @Test
     fun noSearchListsSectionsByMuscle() {
         val results = exerciseResults(list, null, "  ")
-        assertEquals(listOf(MuscleGroup.Chest, MuscleGroup.UpperBack, MuscleGroup.Lats), results.groups.map { it.muscle })
+        // The lats are in the Back section, with the upper back's exercises.
+        assertEquals(listOf(MuscleGroup.Chest, MuscleGroup.UpperBack), results.groups.map { it.muscle })
+        assertEquals(listOf(120L, 121L, 122L), results.groups[1].exercises.map { it.id })
         assertTrue(results.matches.isEmpty())
         assertEquals(listOf(MuscleGroup.UpperBack), exerciseResults(list, MuscleGroup.UpperBack, "").groups.map { it.muscle })
     }
 
     @Test
     fun everyMuscleHasAChip() {
-        // A muscle without one would leave its exercises out of every list.
-        assertEquals(MuscleGroup.entries.toSet(), muscleOrder.toSet())
-        assertEquals(MuscleGroup.entries.size, muscleOrder.size)
+        // A muscle without one would leave its exercises out of every list. Lats have Back's.
+        assertEquals(MuscleGroup.entries.map { it.shown }.toSet(), muscleOrder.toSet())
+        assertEquals(MuscleGroup.entries.size - 1, muscleOrder.size)
+        assertTrue(MuscleGroup.Lats !in muscleOrder)
+    }
+
+    @Test
+    fun theBackChipStartsANewExerciseAsUpperBack() {
+        assertEquals(MuscleGroup.UpperBack, startingMuscle(MuscleGroup.UpperBack))
+        assertEquals(MuscleGroup.UpperBack, startingMuscle(MuscleGroup.Lats))
+        assertEquals(MuscleGroup.Chest, startingMuscle(null))
     }
 
     @Test
@@ -41,8 +52,9 @@ class ExerciseResultsTest {
 
     @Test
     fun theMuscleChipNarrowsTheMatches() {
-        assertEquals(listOf(122L), exerciseResults(list, MuscleGroup.Lats, "pull").matches.map { it.id })
-        assertEquals(listOf(121L), exerciseResults(list, MuscleGroup.UpperBack, "pull").matches.map { it.id })
+        // Back finds the lats' exercises and the upper back's.
+        assertEquals(setOf(121L, 122L), exerciseResults(list, MuscleGroup.UpperBack, "pull").matches.map { it.id }.toSet())
+        assertTrue(exerciseResults(list, MuscleGroup.Chest, "pull").matches.isEmpty())
     }
 
     @Test

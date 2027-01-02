@@ -349,7 +349,7 @@ fun KamaeRoot(
                     onSaveExercise = { actions.saveExercise(it, null) },
                     title = old?.let { stringResource(R.string.replace_named, it.name) },
                     // It starts on the muscle of the exercise being replaced.
-                    startMuscle = old?.let { MuscleGroup.fromStored(it.target) },
+                    startMuscle = old?.let { MuscleGroup.fromStored(it.target)?.shown },
                 )
             }
         }
