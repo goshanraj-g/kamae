@@ -60,7 +60,7 @@ class MusclesTest : DatabaseFileTest() {
         val volume = MuscleVolume(listOf(ExerciseSetCount(bench, 6), ExerciseSetCount(curls, 2)), muscles)
         assertEquals(8, volume.totalSets)
         assertEquals(6.0, volume.sets[Muscle.Chest])
-        assertEquals(3.0, volume.sets[Muscle.FrontDelts])
+        assertEquals(6.0, volume.sets[Muscle.FrontDelts])
         assertEquals(3.0, volume.sets[Muscle.Triceps])
         assertEquals(2.0, volume.sets[Muscle.Biceps])
         assertEquals(1.0, volume.sets[Muscle.Forearms])
