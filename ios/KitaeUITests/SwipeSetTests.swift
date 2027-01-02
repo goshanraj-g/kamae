@@ -93,7 +93,8 @@ final class SwipeSetTests: XCTestCase {
             // Halfway across is the weight, or the reps of an exercise without weight.
             point(CGPoint(x: 0.5, y: y)).tap()
             XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5), screen)
-            swipeRow(1, from: 0.5, to: 0.1)
+            // From the check, since a drag that starts in the field being typed in moves its cursor.
+            swipeRow(1, from: 0.9, to: 0.3)
             XCTAssertEqual(counts(until: { $0.all == before.all - 1 }).all, before.all - 1, screen)
             XCTAssertTrue(app.buttons["Finish"].waitForExistence(timeout: 5), "\(screen): Finish didn't come back")
         }
