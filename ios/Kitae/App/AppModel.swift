@@ -32,6 +32,7 @@ final class AppModel {
         didSet {
             guard oldValue !== workout else { return }
             workout?.onChange = { [weak self] in self?.workoutChanged() }
+            workout?.onActivity = { [weak self] in self?.recordActivity() }
             workoutChanged()
         }
     }
@@ -42,6 +43,9 @@ final class AppModel {
     var isWelcoming = false
     /// The workout just finished, while its summary shows.
     var finishedWorkout: FinishedWorkout?
+    /// A workout Kamae finished after two hours without a change, for Today to say so until
+    /// it's dismissed.
+    var idleFinish: IdleFinish?
     /// A summary waiting for the workout's screen to close first.
     @ObservationIgnored private var pendingSummary: FinishedWorkout?
     /// Goes up whenever workouts or plans may have changed, so History reads them again.
@@ -63,6 +67,7 @@ final class AppModel {
     @ObservationIgnored var clock: () -> Date = { .now }
 
     private let restStore: RestTimerStore
+    private let activityStore: WorkoutActivityStore
     private let settingsStore: SettingsStore
     private let liveActivity: LiveRestActivity?
     private let restAlerts: RestAlerts?
@@ -71,6 +76,8 @@ final class AppModel {
 
     /// - Parameters:
     ///   - restStore: Where the rest timer is kept while Kitae is closed.
+    ///   - activityStore: Where the time of the workout's last change is kept. Nowhere but in
+    ///     memory unless it's given.
     ///   - settingsStore: Where Settings are kept.
     ///   - backups: Where backups go.
     ///   - liveActivities: Whether rests show on the Lock Screen and in the Dynamic Island.
@@ -78,6 +85,7 @@ final class AppModel {
     init(
         database: KitaeDatabase,
         restStore: RestTimerStore = .standard,
+        activityStore: WorkoutActivityStore = .none,
         settingsStore: SettingsStore = .standard,
         backups: BackupController = .standard,
         liveActivities: Bool = true,
@@ -85,12 +93,14 @@ final class AppModel {
     ) {
         self.database = database
         self.restStore = restStore
+        self.activityStore = activityStore
         self.settingsStore = settingsStore
         settings = settingsStore.load()
         self.backups = backups
         liveActivity = liveActivities ? LiveRestActivity() : nil
         self.restAlerts = restAlerts ? RestAlerts() : nil
         reload()
+        finishIdleWorkout()
         self.restAlerts?.onAllowed = { [weak self] in self?.workoutChanged() }
         if liveActivities {
             RestTimerRemote.perform = { [weak self] action in await self?.perform(action) }
@@ -238,6 +248,7 @@ final class AppModel {
             let id = try database.write { db in
                 try Sessions.start(db, dayID: day.id, today: EpochDay.of(now), now: now.epochMilliseconds)
             }
+            activityStore.record(workoutID: id, at: now)
             workout = try makeWorkout(id: id)
             historyRevision += 1
             pickedDayID = nil
@@ -259,6 +270,7 @@ final class AppModel {
             let id = try database.write { db in
                 try Sessions.startEmpty(db, today: EpochDay.of(now), now: now.epochMilliseconds)
             }
+            activityStore.record(workoutID: id, at: now)
             workout = try makeWorkout(id: id)
             historyRevision += 1
             isWorkoutPresented = workout != nil
@@ -445,6 +457,7 @@ final class AppModel {
         isChoosingPlan = false
         isWelcoming = false
         try database.reset()
+        activityStore.save(nil)
         settings = AppSettings()
         settingsStore.isWelcomeDone = false
         backups.forget()
@@ -490,6 +503,7 @@ final class AppModel {
     }
 
     private func close() {
+        activityStore.save(nil)
         isWorkoutPresented = false
         workout = nil
         pickedDayID = nil
@@ -524,7 +538,64 @@ final class AppModel {
     /// Catches the Lock Screen up when Kitae comes back, as Live Activities can only start
     /// while Kitae is open.
     func sceneBecameActive() {
+        finishIdleWorkout()
         workoutChanged()
+    }
+
+    // MARK: A workout left open
+
+    /// Something changed in the workout's sets: its two hours start again.
+    private func recordActivity() {
+        guard let workout else { return }
+        activityStore.record(workoutID: workout.id, at: clock())
+    }
+
+    /// As Kamae opens or comes back: a workout with nothing changed for two hours is finished for
+    /// them, as Finish does without asking, at the time of its last change, so it stays on the
+    /// day it was done and its length is right (`IdleWorkout.kt`). One with nothing done is
+    /// discarded, as Finish discards it. Today says so. A workout with no time kept, from an
+    /// older version, gets its two hours from now.
+    func finishIdleWorkout() {
+        let kept = activityStore.load()
+        // The workout in progress, or one kept from before yesterday that's still open.
+        let id = workout?.id ?? kept?.workoutID
+        let session = id.flatMap { id in try? database.read { db in try Sessions.session(db, id: id) } }
+        let going = session.flatMap { $0.isFinished ? nil : $0 }
+        let check = IdleWorkouts.check(
+            now: clock().epochMilliseconds,
+            kept: kept,
+            workoutID: going?.id,
+            startedAt: going?.startedAt
+        )
+        guard let going, let finishAt = check.finishAt else {
+            activityStore.save(check.keep)
+            return
+        }
+        let ending: IdleEnding
+        do {
+            ending = try database.write { db in try Sessions.finishIdle(db, sessionID: going.id, endsAt: finishAt) }
+        } catch {
+            report(error, "Couldn't finish the workout")
+            return
+        }
+        if workout?.id == going.id {
+            workout?.skipRest()
+            close()
+        } else {
+            activityStore.save(nil)
+            reload()
+        }
+        switch ending {
+        case .finished:
+            idleFinish = IdleFinish(dayName: going.dayName, wasDiscarded: false)
+            if settings.backUpAfterWorkouts {
+                backupAfterWorkout = Task { _ = await backUp() }
+            }
+        case .discarded:
+            idleFinish = IdleFinish(dayName: going.dayName, wasDiscarded: true)
+        case .gone:
+            break
+        }
     }
 
     private func workoutChanged() {

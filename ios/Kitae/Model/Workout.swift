@@ -115,6 +115,9 @@ final class Workout: Identifiable, SetEditing {
     var defaultWeightKg: Double
     /// Called after every change, so the Lock Screen and alerts can follow.
     @ObservationIgnored var onChange: (() -> Void)?
+    /// Called after a set is ticked, unticked, changed, added or deleted, so a workout left for
+    /// two hours can be finished at that time (`IdleWorkout.kt`).
+    @ObservationIgnored var onActivity: (() -> Void)?
 
     private let database: KitaeDatabase
     private let restStore: RestTimerStore
@@ -262,7 +265,7 @@ final class Workout: Identifiable, SetEditing {
         } else {
             skipped.remove(exerciseID)
         }
-        save { _ in }
+        save(isActivity: false) { _ in }
     }
 
     /// Deletes a set, keeping it so Undo can put it back (`AppModel.kt`'s `deleteSet` on
@@ -297,13 +300,14 @@ final class Workout: Identifiable, SetEditing {
 
     /// Reads the sets again, after the day's plan was edited.
     func reload() {
-        save { _ in }
+        save(isActivity: false) { _ in }
     }
 
     /// Saves a change, then reads the sets back. Returns false when that failed, after counting
     /// it in `saveProblems` so the screen says "Couldn't save that change" rather than nothing.
+    /// `isActivity` is false for what doesn't change the sets, like skipping an exercise.
     @discardableResult
-    private func save(_ change: (Database) throws -> Void) -> Bool {
+    private func save(isActivity: Bool = true, _ change: (Database) throws -> Void) -> Bool {
         let sessionID = id
         let dayID = dayID
         let skipped = skipped
@@ -322,6 +326,7 @@ final class Workout: Identifiable, SetEditing {
             assertionFailure("Couldn't save the workout: \(error)")
         }
         readLastTimes()
+        if saved, isActivity { onActivity?() }
         onChange?()
         return saved
     }

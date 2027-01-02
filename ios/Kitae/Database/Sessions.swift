@@ -22,6 +22,18 @@ nonisolated struct ActiveSession: Hashable, Sendable {
     var dayName: String?
     var startedAt: Int64?
     var date: Int
+    /// Whether it's over, for a workout read by its id (`Sessions.session`).
+    var isFinished: Bool
+}
+
+/// What finishing a workout left open for two hours did (`Workouts.finishIdle`).
+nonisolated enum IdleEnding: Sendable {
+    /// It was finished, as Finish does without asking.
+    case finished
+    /// Nothing was done in it, so it was discarded, as Finish discards one.
+    case discarded
+    /// It was already finished or deleted, so nothing changed.
+    case gone
 }
 
 /// Workouts and their sets, read and written the way Kitae for Android does (its
@@ -185,6 +197,17 @@ nonisolated enum Sessions {
         case .discard: "Discard"
         }
         try db.core.finishWorkout(workoutId: sessionID, mode: name, addNewSets: addNewSets, now: now)
+    }
+
+    /// Finishes a workout left open for two hours as Finish does without asking, ending it at
+    /// `endsAt`, its last change, rather than now. One with nothing done is discarded.
+    static func finishIdle(_ db: Database, sessionID: Int64, endsAt: Int64) throws -> IdleEnding {
+        let ending = try db.core.finishIdleWorkout(workoutId: sessionID, endsAt: endsAt)
+        switch ending.name {
+        case "Finished": return .finished
+        case "Discarded": return .discarded
+        default: return .gone
+        }
     }
 
     /// Removes a workout and all its sets. The plan stays as it was.

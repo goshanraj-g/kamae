@@ -82,7 +82,13 @@ enum Launch {
                 return .ready(model)
             }
             #endif
-            return .ready(AppModel(database: try .app(), restStore: .standard, settingsStore: .standard, backups: .standard))
+            return .ready(AppModel(
+                database: try .app(),
+                restStore: .standard,
+                activityStore: .standard,
+                settingsStore: .standard,
+                backups: .standard
+            ))
         } catch {
             return .failed(error.localizedDescription)
         }

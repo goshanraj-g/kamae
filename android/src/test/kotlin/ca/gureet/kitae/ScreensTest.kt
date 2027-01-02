@@ -20,6 +20,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import ca.gureet.kitae.app.AppState
 import ca.gureet.kitae.app.DeletedSet
+import ca.gureet.kitae.app.IdleFinish
 import ca.gureet.kitae.app.KamaeRoot
 import ca.gureet.kitae.app.Navigator
 import ca.gureet.kitae.app.Route
@@ -81,6 +82,21 @@ class ScreensTest {
         compose.onNodeWithText("Pull A").performClick()
         compose.onNodeWithText("Start").performClick()
         assertEquals(listOf("pickDay 2", "start Push A"), actions.calls)
+    }
+
+    @Test
+    fun aWorkoutFinishedAfterTwoHours() {
+        show(Samples.today.copy(idleFinish = IdleFinish("Pull A", discarded = false)))
+        capture("today-idle-finish")
+        compose.onNodeWithText("Kamae finished Pull A for you after 2 hours without a set.").assertExists()
+        compose.onNodeWithContentDescription("Dismiss").performClick()
+        assertEquals(listOf("dismissIdleFinish"), actions.calls)
+    }
+
+    @Test
+    fun anEmptyWorkoutDiscardedAfterTwoHours() {
+        show(Samples.today.copy(idleFinish = IdleFinish(dayName = null, discarded = true)))
+        compose.onNodeWithText("Kamae discarded your workout after 2 hours without a set, as nothing was done in it.").assertExists()
     }
 
     @Test

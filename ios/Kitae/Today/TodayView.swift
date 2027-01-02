@@ -77,6 +77,13 @@ struct TodayView: View {
                 }
             }
             .scrollIndicators(.hidden)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                if let idleFinish = model.idleFinish {
+                    IdleFinishLine(text: idleFinish.text) { model.idleFinish = nil }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 8)
+                }
+            }
             .background(Color.paper)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) { planMenu }
@@ -376,5 +383,42 @@ private enum NextWorkout {
         case .day(let day): day.name
         case .empty: "an empty workout"
         }
+    }
+}
+
+/// A workout Kamae finished after two hours without a change (`AppModel.finishIdleWorkout`).
+struct IdleFinish: Hashable {
+    /// Its day's, nil for an empty workout or one whose day was deleted.
+    var dayName: String?
+    /// Nothing was done in it, so it was discarded rather than finished.
+    var wasDiscarded: Bool
+
+    var text: String {
+        let name = dayName ?? "your workout"
+        return wasDiscarded
+            ? "Kamae discarded \(name) after 2 hours without a set, as nothing was done in it."
+            : "Kamae finished \(name) for you after 2 hours without a set."
+    }
+}
+
+/// The line on Today that says Kamae finished a workout, until it's dismissed.
+private struct IdleFinishLine: View {
+    let text: String
+    let dismiss: () -> Void
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(text)
+                .font(.kitaeMono(12, relativeTo: .caption))
+                .foregroundStyle(.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button("Dismiss", systemImage: "xmark", action: dismiss)
+                .labelStyle(.iconOnly)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.inkSoft)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(Color.card, in: RoundedRectangle(cornerRadius: 12))
     }
 }

@@ -339,6 +339,7 @@ class RecordedActions : AppActions {
     override fun skipRest() { calls += "skipRest" }
     override fun saveNote(exerciseId: Long, note: String) { calls += "saveNote $exerciseId $note" }
     override fun closeSummary() { calls += "closeSummary" }
+    override fun dismissIdleFinish() { calls += "dismissIdleFinish" }
     override fun saveWeighIn(date: Long, weightKg: Double?, bodyFatPercent: Double?, replacingId: Long?) {
         calls += "saveWeighIn $date $weightKg $bodyFatPercent $replacingId"
     }

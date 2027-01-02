@@ -115,6 +115,9 @@ interface AppActions : WorkoutActions, EditActions, PastWorkoutActions, Settings
 
     /** The summary after a workout is done with. */
     fun closeSummary()
+
+    /** Today's line about a workout Kamae finished after two hours is done with. */
+    fun dismissIdleFinish()
 }
 
 /** The four tabs, each keeping its own pages. */
@@ -186,6 +189,7 @@ fun KamaeRoot(
                     onChoosePlan = { actions.choosePlan(true) },
                     onEditPlan = { dayId -> state.plan?.let { nav.open(Route.PlanEditor(it.plan.id, dayId)) } },
                     onOpenWorkout = { nav.open(Route.PastWorkout(it)) },
+                    onDismissIdleFinish = actions::dismissIdleFinish,
                 )
                 Tab.History -> {
                     val history = rememberPage(state.revision) { pages.history() }?.value

@@ -8,6 +8,7 @@ import androidx.room3.Embedded
 import androidx.room3.Insert
 import androidx.room3.Query
 import androidx.room3.Transaction
+import ca.gureet.kitae.model.IdleEnding
 
 /**
  * Workouts and their sets, read and written as the iPhone does (`Sessions.swift`), which does
@@ -337,6 +338,23 @@ abstract class Workouts(private val database: KitaeDatabase) {
     @Query("DELETE FROM `sessions` WHERE `id` = :workoutId")
     abstract suspend fun discard(workoutId: Long)
 
+    /**
+     * Finishes a workout left open for two hours (`IdleWorkout.check`) as Finish does when it
+     * doesn't ask: the sets not done stay as skipped, the sets added stay in this workout only, and
+     * it ends at [endsAt], the time of its last change, rather than now. One with nothing done is
+     * discarded, as Finish discards it. One already finished or deleted stays as it is.
+     */
+    @Transaction
+    open suspend fun finishIdle(workoutId: Long, endsAt: Long): IdleEnding {
+        if (!isGoing(workoutId)) return IdleEnding.Gone
+        if (!hasDoneSet(workoutId)) {
+            discard(workoutId)
+            return IdleEnding.Discarded
+        }
+        finish(workoutId, FinishMode.KeepSkipped, addNewSets = false, now = endsAt)
+        return IdleEnding.Finished
+    }
+
     // Editing a finished workout
     //
     // A past workout's page can fix its sets with the same changes as above (update, setDone,
@@ -538,6 +556,9 @@ abstract class Workouts(private val database: KitaeDatabase) {
 
     @Query("SELECT EXISTS (SELECT 1 FROM `sessions` WHERE `id` = :workoutId AND `isFinished` = 0)")
     protected abstract suspend fun isGoing(workoutId: Long): Boolean
+
+    @Query("SELECT EXISTS (SELECT 1 FROM `sets` WHERE `sessionId` = :workoutId AND `isCompleted` = 1)")
+    protected abstract suspend fun hasDoneSet(workoutId: Long): Boolean
 
     @Query("SELECT EXISTS (SELECT 1 FROM `routine_sets` WHERE `id` = :plannedSetId)")
     protected abstract suspend fun plannedSetExists(plannedSetId: Long): Boolean
