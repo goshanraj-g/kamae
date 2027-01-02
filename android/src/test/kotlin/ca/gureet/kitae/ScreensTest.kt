@@ -155,12 +155,13 @@ class ScreensTest {
         capture("workout")
         compose.onNodeWithContentDescription("Pause rest").performClick()
         compose.onNodeWithContentDescription("15 seconds more").performClick()
-        // Leg Raises' sets sit low, under the rest timer, once each set has last time's line.
+        // Leg Raises' sets may sit low, under the rest timer.
         compose.onAllNodesWithContentDescription("Mark set 01 done")[0].performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(listOf("pauseRest", "addRest 15", "toggleDone 106"), actions.calls)
-        // Under each set, in grey, what that set was last time, on any day, and nothing under the name.
-        compose.onAllNodesWithText("10 × 57.5 kg").assertCountEquals(2)
-        compose.onNodeWithText("8 × 57.5 kg").assertExists()
+        // In each set's first cell, what that set was last time, on any day, weight first, and
+        // nothing under the name.
+        compose.onAllNodesWithText("57.5 × 10").assertCountEquals(2)
+        compose.onNodeWithText("57.5 × 8").assertExists()
         compose.onAllNodesWithContentDescription("Last time 10 reps at 57.5 kilograms").assertCountEquals(2)
         compose.onNodeWithContentDescription("Last time 8 reps at 57.5 kilograms").assertExists()
         // Leg Raises use no weight, so only the reps show.
@@ -174,6 +175,22 @@ class ScreensTest {
         compose.onNodeWithText("Replace").assertExists()
         compose.onNodeWithText("Skip").assertExists()
         compose.onAllNodesWithText("Remove from workout").assertCountEquals(0)
+    }
+
+    /** A collapsed exercise shows only its name and how many of its sets are done; Add set adds one. */
+    @Test
+    fun collapsingAnExercise() {
+        show(Samples.inProgress)
+        compose.onNodeWithContentDescription("Hide sets of Incline Bench").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("3 of 3 done").assertExists()
+        compose.onAllNodesWithText("57.5 × 10").assertCountEquals(0)
+        capture("workout-collapsed")
+        compose.onNodeWithContentDescription("Show sets of Incline Bench").performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("57.5 × 10").assertCountEquals(2)
+        compose.onNodeWithContentDescription("Add a set to Incline Bench").performClick()
+        assertEquals(listOf("addSet 1"), actions.calls)
     }
 
     @Test
