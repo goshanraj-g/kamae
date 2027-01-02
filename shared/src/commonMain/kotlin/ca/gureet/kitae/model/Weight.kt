@@ -95,17 +95,18 @@ class WeightFormatter(
     }
 
     /**
-     * One set as the workout shows, under a set, what it was last time: "8 × 80.0 kg", only the
-     * reps ("12") without weight or when the exercise doesn't use any ([usesWeight]), and seconds
-     * for an exercise that's held ("45s", or "45s × 10.0 kg"). An assisted machine's weight is its
-     * help, shown as it's logged. "--" when there's no set to show. The apps say it aloud in their
-     * own words, with [spoken] for the weight.
+     * One set as the workout's last-time column shows what it was last time, weight first as the
+     * fields are: "80 × 8", without the unit, which the column's label gives, and without trailing
+     * zeros, so 82.5 stays 82.5. Only the reps ("12") without weight or when the exercise doesn't
+     * use any ([usesWeight]), and seconds for an exercise that's held ("45s", or "10 × 45s"). An
+     * assisted machine's weight is its help, shown as it's logged. "--" when there's no set to
+     * show. The apps say it aloud in their own words, with [spoken] for the weight.
      */
     fun lastSet(set: SetDraft?, isIsometric: Boolean, usesWeight: Boolean): String {
         if (set == null) return "--"
         val amount = if (isIsometric) "${set.reps}s" else "${set.reps}"
         if (!usesWeight || set.weightKg <= 0) return amount
-        return "$amount × ${string(set.weightKg)} ${unit.symbol}"
+        return "${spoken(set.weightKg)} × $amount"
     }
 
     /** A weight's number in [unit] as it's said aloud: to at most two decimals, without trailing zeros, like 80 or 82.5. */

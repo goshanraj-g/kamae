@@ -515,7 +515,7 @@ struct AppModelTests {
         #expect(shown.prefix(3).allSatisfy { $0?.reps == 8 && $0?.weightKg == 80 })
         #expect(shown[3] == nil)
         let point = WeightFormatter(unit: .kilograms, decimals: .point)
-        #expect(point.lastSet(shown[0], isIsometric: false, usesWeight: true) == "8 × 80.0 kg")
+        #expect(point.lastSet(shown[0], isIsometric: false, usesWeight: true) == "80 × 8")
         #expect(point.lastSet(shown[3], isIsometric: false, usesWeight: true) == "--")
         // Changing this workout's sets leaves last time as it was.
         next.toggleDone(try #require(next.exercises.first?.sets.first?.id))

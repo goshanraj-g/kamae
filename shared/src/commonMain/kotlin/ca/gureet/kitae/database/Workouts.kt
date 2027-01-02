@@ -182,18 +182,39 @@ abstract class Workouts(private val database: KitaeDatabase) {
     }
 
     /**
-     * Adds a set like the exercise's last one in the workout, not done yet, as the + beside an
-     * exercise does, and returns its id. A warm-up is followed by a standard set. With no set to
-     * copy, it's like the day's planned sets or the last time the exercise was done, or 12 reps of
-     * [defaultWeightKg].
+     * Adds a set, not done yet, as an exercise's Add set does, and returns its id. It's of the
+     * type of the exercise's last set in the workout, but a warm-up is followed by a standard set.
+     * Its reps and weight are those of the set of its type at its place the last time the exercise
+     * was done, the set the workout shows beside it ([lastTimePlaces]), so a repeat is one tick.
+     * When last time had no such set, it copies the exercise's last set in the workout, and with no
+     * set to copy, it's like the day's planned sets or the last time the exercise was done, or 12
+     * reps of [defaultWeightKg]. It keeps the rest of the set it copies.
      */
     @Transaction
-    open suspend fun addSetLikeLast(workoutId: Long, exerciseId: Long, dayId: Long?, defaultWeightKg: Double): Long {
-        val last = setsOfExercise(workoutId, exerciseId).lastOrNull()?.let {
-            SetDraft(it.reps, it.weightKg, SetType.fromStored(it.type), it.restSeconds)
-        }
-        val set = last ?: newSetOf(exerciseId, dayId, defaultWeightKg)
-        return addSet(workoutId, exerciseId, if (set.type == SetType.Warmup) set.copy(type = SetType.Standard) else set)
+    open suspend fun addSetLikeLast(workoutId: Long, exerciseId: Long, dayId: Long?, defaultWeightKg: Double): Long =
+        addSetLike(workoutId, exerciseId, dayId, defaultWeightKg, fromLastTime = true)
+
+    /**
+     * A set like [addSetLikeLast] adds. Without [fromLastTime], as in a finished workout being
+     * fixed, it doesn't look at last time, and copies the exercise's last set in the workout.
+     */
+    private suspend fun addSetLike(
+        workoutId: Long,
+        exerciseId: Long,
+        dayId: Long?,
+        defaultWeightKg: Double,
+        fromLastTime: Boolean,
+    ): Long {
+        val sets = setsOfExercise(workoutId, exerciseId)
+        val copied = sets.lastOrNull()?.let { SetDraft(it.reps, it.weightKg, it.setType, it.restSeconds) }
+            ?: newSetOf(exerciseId, dayId, defaultWeightKg)
+        val type = if (copied.type == SetType.Warmup) SetType.Standard else copied.type
+        val like = copied.copy(type = type)
+        if (!fromLastTime) return addSet(workoutId, exerciseId, like)
+        val lastTime = database.exercises().lastTimes(listOf(exerciseId), workoutId)[exerciseId]?.sets.orEmpty()
+        val place = lastTimePlaces(sets.map { it.setType } + type, lastTime.map { it.type }).last()
+        val match = lastTime.getOrNull(place)
+        return addSet(workoutId, exerciseId, match?.let { like.copy(reps = it.reps, weightKg = it.weightKg) } ?: like)
     }
 
     /** A new set of an exercise with nothing to copy: like [lastKnownSet], or 12 reps of [defaultWeightKg]. */
@@ -344,11 +365,12 @@ abstract class Workouts(private val database: KitaeDatabase) {
 
     /**
      * Adds a set to a finished workout like the exercise's last one in it, as [addSetLikeLast]
-     * does, but done, since a set added to a past workout is one that was done. Returns its id.
+     * does without last time, which may be after it, and done, since a set added to a past
+     * workout is one that was done. Returns its id.
      */
     @Transaction
     open suspend fun addDoneSetLikeLast(workoutId: Long, exerciseId: Long, dayId: Long?, defaultWeightKg: Double): Long {
-        val setId = addSetLikeLast(workoutId, exerciseId, dayId, defaultWeightKg)
+        val setId = addSetLike(workoutId, exerciseId, dayId, defaultWeightKg, fromLastTime = false)
         setDone(setId, true)
         return setId
     }

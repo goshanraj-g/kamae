@@ -137,8 +137,9 @@ nonisolated struct WeightFormatter: Sendable {
         return isIsometric ? amount : counted(reps, "rep", "reps")
     }
 
-    /// What a set was last time, as the workout shows it under the set: "8 × 80.0 kg", just
-    /// the reps ("12") without weight, seconds for a hold ("45s"), or "--" when there's none.
+    /// What a set was last time, as the workout shows it in the set's last-time column, weight
+    /// first and without the unit the column's label gives: "80 × 8", just the reps ("12")
+    /// without weight, seconds for a hold ("45s", or "10 × 45s"), or "--" when there's none.
     /// The shared module writes it (`Weight.kt`), as Kitae for Android does.
     func lastSet(_ set: SetDraft?, isIsometric: Bool, usesWeight: Bool) -> String {
         core.lastSet(set: set?.core, isIsometric: isIsometric, usesWeight: usesWeight)

@@ -79,12 +79,13 @@ class WeightTest {
 
     @Test
     fun lastTimeShowsOneSet() {
-        assertEquals("8 × 80.0 kg", point.lastSet(SetDraft(8, 80.0), isIsometric = false, usesWeight = true))
-        assertEquals("8 × 80,0 kg", WeightFormatter(decimals = DecimalStyle.Comma).lastSet(SetDraft(8, 80.0), isIsometric = false, usesWeight = true))
+        assertEquals("80 × 8", point.lastSet(SetDraft(8, 80.0), isIsometric = false, usesWeight = true))
+        assertEquals("18.75 × 10", point.lastSet(SetDraft(10, 18.75), isIsometric = false, usesWeight = true))
+        assertEquals("82,5 × 8", WeightFormatter(decimals = DecimalStyle.Comma).lastSet(SetDraft(8, 82.5), isIsometric = false, usesWeight = true))
         val pounds = WeightFormatter(unit = WeightUnit.Pounds, decimals = DecimalStyle.Point)
-        assertEquals("5 × 225.0 lb", pounds.lastSet(SetDraft(5, 225 * WeightUnit.KILOGRAMS_PER_POUND), isIsometric = false, usesWeight = true))
+        assertEquals("225 × 5", pounds.lastSet(SetDraft(5, 225 * WeightUnit.KILOGRAMS_PER_POUND), isIsometric = false, usesWeight = true))
         // Its type and rest don't show.
-        assertEquals("12 × 40.0 kg", point.lastSet(SetDraft(12, 40.0, SetType.Warmup, restSeconds = 60), isIsometric = false, usesWeight = true))
+        assertEquals("40 × 12", point.lastSet(SetDraft(12, 40.0, SetType.Warmup, restSeconds = 60), isIsometric = false, usesWeight = true))
         assertEquals("--", point.lastSet(null, isIsometric = false, usesWeight = true))
     }
 
@@ -94,7 +95,7 @@ class WeightTest {
         // A weight left from before the exercise stopped using weight doesn't show.
         assertEquals("12", point.lastSet(SetDraft(12, 20.0), isIsometric = false, usesWeight = false))
         assertEquals("45s", point.lastSet(SetDraft(45, 0.0), isIsometric = true, usesWeight = true))
-        assertEquals("45s × 10.0 kg", point.lastSet(SetDraft(45, 10.0), isIsometric = true, usesWeight = true))
+        assertEquals("10 × 45s", point.lastSet(SetDraft(45, 10.0), isIsometric = true, usesWeight = true))
         assertEquals("--", point.lastSet(null, isIsometric = true, usesWeight = false))
     }
 

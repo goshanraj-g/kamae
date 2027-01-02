@@ -92,16 +92,16 @@ struct WeightFormatterTests {
         #expect(abs(kg - 20.411656) < 0.0001)
     }
 
-    @Test func lastTimeUnderASet() {
+    @Test func lastTimeBesideASet() {
         let set = SetDraft(reps: 8, weightKg: 80)
-        #expect(point.lastSet(set, isIsometric: false, usesWeight: true) == "8 × 80.0 kg")
+        #expect(point.lastSet(set, isIsometric: false, usesWeight: true) == "80 × 8")
         #expect(point.spokenLastSet(set, isIsometric: false, usesWeight: true) == "Last time 8 reps at 80 kilograms")
-        #expect(point.lastSet(SetDraft(reps: 8, weightKg: 82.5), isIsometric: false, usesWeight: true) == "8 × 82.5 kg")
+        #expect(point.lastSet(SetDraft(reps: 8, weightKg: 82.5), isIsometric: false, usesWeight: true) == "82.5 × 8")
         #expect(point.spokenLastSet(SetDraft(reps: 1, weightKg: 82.5), isIsometric: false, usesWeight: true)
             == "Last time 1 rep at 82.5 kilograms")
         let pounds = WeightFormatter(unit: .pounds, decimals: .point)
         let inPounds = SetDraft(reps: 5, weightKg: 225 * WeightUnit.kilogramsPerPound)
-        #expect(pounds.lastSet(inPounds, isIsometric: false, usesWeight: true) == "5 × 225.0 lb")
+        #expect(pounds.lastSet(inPounds, isIsometric: false, usesWeight: true) == "225 × 5")
         #expect(pounds.spokenLastSet(inPounds, isIsometric: false, usesWeight: true) == "Last time 5 reps at 225 pounds")
         #expect(point.lastSet(nil, isIsometric: false, usesWeight: true) == "--")
         #expect(point.spokenLastSet(nil, isIsometric: false, usesWeight: true) == "No last time")
@@ -116,7 +116,7 @@ struct WeightFormatterTests {
         let plank = SetDraft(reps: 45, weightKg: 0)
         #expect(point.lastSet(plank, isIsometric: true, usesWeight: true) == "45s")
         #expect(point.spokenLastSet(plank, isIsometric: true, usesWeight: true) == "Last time 45 seconds")
-        #expect(point.lastSet(SetDraft(reps: 45, weightKg: 10), isIsometric: true, usesWeight: true) == "45s × 10.0 kg")
+        #expect(point.lastSet(SetDraft(reps: 45, weightKg: 10), isIsometric: true, usesWeight: true) == "10 × 45s")
     }
 }
 
