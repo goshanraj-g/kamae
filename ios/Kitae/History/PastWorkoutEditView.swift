@@ -104,6 +104,10 @@ struct PastWorkoutEditView: View {
             }
             .padding(.leading, 8)
 
+            if !exercise.sets.isEmpty {
+                SetColumnLabels(isIsometric: exercise.exercise.isIsometric, usesWeight: exercise.exercise.usesWeight,
+                                unit: model.weightFormatter.unit)
+            }
             ForEach(Array(exercise.sets.enumerated()), id: \.element.id) { index, set in
                 SetRow(
                     set: set,

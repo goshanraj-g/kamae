@@ -340,7 +340,7 @@ final class Workout: Identifiable, SetEditing {
             lastTimes.merge(found) { _, new in new }
             lastTimesRead.formUnion(missing)
         } catch {
-            // The line just doesn't show.
+            // Its sets just show "--".
             Self.log.error("Couldn't read the last times: \(error.localizedDescription, privacy: .public)")
         }
     }

@@ -81,4 +81,16 @@ class SetsTest {
         assertEquals(listOf(SetDraft(8, 60.0, SetType.Warmup, 90), SetDraft(8, 60.0, SetType.Standard, 90)), sets)
         assertEquals(List(2) { SetDraft(12, 20.0) }, setsLike(List(2) { SetType.Standard }, emptyList(), SetDraft(12, 20.0)))
     }
+
+    @Test
+    fun eachSetIsPairedWithLastTimesOfItsTypeAndPlace() {
+        val lastTime = listOf(SetType.Warmup, SetType.Standard, SetType.Standard, SetType.Drop)
+        // A warm-up added since, the types in another order, and a standard set more than before.
+        val types = listOf(SetType.Warmup, SetType.Warmup, SetType.Standard, SetType.Drop, SetType.Standard, SetType.Standard)
+        assertEquals(listOf(0, -1, 1, 3, 2, -1), lastTimePlaces(types, lastTime))
+        // A type last time didn't have, and an exercise never done before.
+        assertEquals(listOf(-1, 1), lastTimePlaces(listOf(SetType.Failure, SetType.Standard), lastTime))
+        assertEquals(listOf(-1, -1), lastTimePlaces(List(2) { SetType.Standard }, emptyList()))
+        assertEquals(emptyList(), lastTimePlaces(emptyList(), lastTime))
+    }
 }

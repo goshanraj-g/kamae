@@ -9,10 +9,28 @@ enum SetField: Hashable {
     case weight(WorkoutSet.ID)
 }
 
-/// One set in the workout: its label, reps and weight you can type into, and the done button.
-/// A held exercise counts seconds instead of reps, and one that doesn't use weight has no
-/// weight to type. A done set that's a new best says so, small, over its weight (Kitae for
-/// Android's `SetRow`).
+/// The widths of a set's cells, which `SetRow` and `SetColumnLabels` share so each label sits
+/// over its cells (Kitae for Android's `SetColumns`).
+enum SetColumns {
+    /// The cell that shows the set's type and what it was last time, and opens its options.
+    static let lastTime: CGFloat = 84
+    /// The same cell without last time, as a past workout being fixed shows it.
+    static let options: CGFloat = 40
+    /// Reps, or seconds, beside a weight.
+    static let reps: CGFloat = 72
+    static let done: CGFloat = 44
+    static let spacing: CGFloat = 8
+    static let height: CGFloat = 44
+    /// Around the cells, inside the row's fill once the set is done.
+    static let inset: CGFloat = 4
+}
+
+/// One set in the workout, on one line: a cell with its type's letter, like W, and what it was
+/// last time, like "80 × 8" or "--", which opens its options; its weight, left out for exercises
+/// that don't use any; its reps, or seconds for a hold; and the done button. Its fields start as
+/// last time's values, so a repeat is one tick, and a done set's row fills with olive. A done set
+/// that's a new best says so, small, under its weight. A past workout being fixed shows no last
+/// time, so its cell shows only the letter (Kitae for Android's `SetRow`).
 struct SetRow: View {
     let set: WorkoutSet
     let label: String
@@ -20,6 +38,10 @@ struct SetRow: View {
     let usesWeight: Bool
     /// Done, and one of its exercise's new bests so far (`Workout.bestSetIDs`).
     var isBest = false
+    /// Whether to show `lastTime` in the first cell. A past workout being fixed doesn't.
+    var showsLastTime = false
+    /// What this set was last time (`lastTimeSets`), nil if it wasn't done then.
+    var lastTime: SetDraft? = nil
     let formatter: WeightFormatter
     var focus: FocusState<SetField?>.Binding
     let onReps: (Int) -> Void
@@ -31,38 +53,19 @@ struct SetRow: View {
     @State private var weightText = ""
 
     var body: some View {
-        HStack(spacing: 8) {
-            Button(action: onOptions) {
-                Text(label)
-                    .font(.kitaeMono(26, relativeTo: .title2, bold: true))
-                    .minimumScaleFactor(0.5)
-                    .lineLimit(1)
-                    .foregroundStyle(.inkSoft)
-                    .frame(width: 56, height: 56)
-                    .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Set \(label) options")
-
-            field(isIsometric ? ".seconds" : ".reps", text: $repsText, keyboard: .numberPad, value: .reps(set.id))
-                .frame(width: usesWeight ? 100 : nil)
+        HStack(spacing: SetColumns.spacing) {
+            optionsCell
             if usesWeight {
-                field(".weight", text: $weightText, unit: formatter.unit.symbol, keyboard: .decimalPad, value: .weight(set.id),
-                      badge: isBest && set.isDone ? "new best" : nil)
+                field("Weight in \(formatter.unit.spokenName.lowercased())", text: $weightText, keyboard: .decimalPad,
+                      value: .weight(set.id), badge: isBest && set.isDone ? "new best" : nil)
             }
-
-            Button(action: onToggleDone) {
-                Image(systemName: "checkmark")
-                    .font(.system(size: 17, weight: set.isDone ? .bold : .semibold))
-                    .frame(width: 44, height: 44)
-                    .background(set.isDone ? Color.olive : Color.field, in: .circle)
-                    .foregroundStyle(set.isDone ? Color.onOlive : Color.inkSoft)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(set.isDone ? (isBest ? "Set \(label) done, a new best" : "Set \(label) done") : "Mark set \(label) done")
-            .accessibilityAddTraits(set.isDone ? .isSelected : [])
+            field(isIsometric ? "Seconds" : "Reps", text: $repsText, keyboard: .numberPad, value: .reps(set.id))
+                .frame(width: usesWeight ? SetColumns.reps : nil)
+            doneButton
         }
-        .frame(minHeight: 60)
+        .padding(SetColumns.inset)
+        .background(set.isDone ? Color.oliveSoft : Color.clear, in: .rect(cornerRadius: 16))
+        .animation(.easeOut(duration: 0.15), value: set.isDone)
         .onAppear {
             repsText = "\(set.reps)"
             weightText = formatter.string(kilograms: set.weightKg)
@@ -87,52 +90,122 @@ struct SetRow: View {
         }
     }
 
-    /// A field to type in, under its caption, with `badge` at the caption's end.
-    private func field(_ caption: String, text: Binding<String>, unit: String? = nil, keyboard: UIKeyboardType, value: SetField,
-                       badge: String? = nil) -> some View {
-        let isFocused = focus.wrappedValue == value
-        return VStack(alignment: .leading, spacing: 0) {
+    /// The set's type's letter, when it isn't a standard set, and what it was last time, in a
+    /// muted cell that opens the set's options. VoiceOver reads last time as its value.
+    private var optionsCell: some View {
+        Button(action: onOptions) {
             HStack(spacing: 4) {
-                Text(caption)
-                    .foregroundStyle(set.isDone ? Color.onOliveSoft : Color.inkSoft)
-                if let badge {
-                    Spacer(minLength: 4)
-                    // The set is done, so it sits on olive-soft, like the set's own numbers.
-                    Label(badge, systemImage: "star.fill")
-                        .labelStyle(BadgeLabelStyle())
-                        .fontWeight(.bold)
-                        .foregroundStyle(.onOliveSoft)
-                        .lineLimit(1)
-                        .transition(.opacity)
+                if let letter = set.type.letter {
+                    Text(letter)
+                        .font(.kitaeMono(11, relativeTo: .caption2, bold: true))
+                        .foregroundStyle(set.isDone ? Color.onOliveSoft : Color.olive)
                 }
-            }
-            .font(.kitaeMono(10, relativeTo: .caption2))
-            .animation(.easeOut(duration: 0.2), value: badge)
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                TextField("0", text: text)
-                    .font(.kitaeMono(17, relativeTo: .body))
-                    .keyboardType(keyboard)
-                    .focused(focus, equals: value)
-                    .fixedSize(horizontal: true, vertical: false)
-                if let unit {
-                    Text(unit)
+                if showsLastTime {
+                    Text(formatter.lastSet(lastTime, isIsometric: isIsometric, usesWeight: usesWeight))
                         .font(.kitaeMono(13, relativeTo: .footnote))
                         .foregroundStyle(set.isDone ? Color.onOliveSoft : Color.inkSoft)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                } else if set.type.letter == nil {
+                    // Something to tap for a standard set's options.
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 13, weight: .bold))
+                        .foregroundStyle(set.isDone ? Color.onOliveSoft : Color.inkFaint)
                 }
             }
+            .padding(.horizontal, 4)
+            .frame(width: showsLastTime ? SetColumns.lastTime : SetColumns.options, height: SetColumns.height)
+            .background(set.isDone ? Color.clear : Color.field.opacity(0.5), in: .rect(cornerRadius: 12))
+            .contentShape(.rect)
         }
-        .padding(.horizontal, 14)
-        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-        .background(set.isDone ? Color.oliveSoft : Color.field, in: .rect(cornerRadius: 18))
+        .buttonStyle(.plain)
+        .accessibilityLabel("Set \(label) options")
+        .accessibilityValue(showsLastTime ? formatter.spokenLastSet(lastTime, isIsometric: isIsometric, usesWeight: usesWeight) : "")
+    }
+
+    private var doneButton: some View {
+        Button(action: onToggleDone) {
+            Image(systemName: "checkmark")
+                .font(.system(size: 17, weight: set.isDone ? .bold : .semibold))
+                .frame(width: SetColumns.done, height: SetColumns.done)
+                .background(set.isDone ? Color.olive : Color.field, in: .circle)
+                .foregroundStyle(set.isDone ? Color.onOlive : Color.inkSoft)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(set.isDone ? (isBest ? "Set \(label) done, a new best" : "Set \(label) done") : "Mark set \(label) done")
+        .accessibilityAddTraits(set.isDone ? .isSelected : [])
+    }
+
+    /// A number to type in, centred in its cell, with `badge` small under it. Its column's
+    /// label says what it is, so `name` is only for VoiceOver. On a done set it sits on the
+    /// row's fill.
+    private func field(_ name: String, text: Binding<String>, keyboard: UIKeyboardType, value: SetField,
+                       badge: String? = nil) -> some View {
+        let isFocused = focus.wrappedValue == value
+        return VStack(spacing: 0) {
+            TextField("0", text: text)
+                .font(.kitaeMono(17, relativeTo: .body))
+                .multilineTextAlignment(.center)
+                .keyboardType(keyboard)
+                .focused(focus, equals: value)
+                .accessibilityLabel(name)
+            if let badge {
+                // The set is done, so it sits on olive-soft, like the set's own numbers.
+                Label(badge, systemImage: "star.fill")
+                    .labelStyle(BadgeLabelStyle())
+                    .font(.kitaeMono(9, relativeTo: .caption2))
+                    .fontWeight(.bold)
+                    .foregroundStyle(.onOliveSoft)
+                    .lineLimit(1)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: badge)
+        .padding(.horizontal, 8)
+        .frame(maxWidth: .infinity, minHeight: SetColumns.height)
+        .background(set.isDone ? Color.clear : Color.field, in: .rect(cornerRadius: 12))
         .foregroundStyle(set.isDone ? Color.onOliveSoft : Color.ink)
         .overlay {
             if isFocused {
-                RoundedRectangle(cornerRadius: 18).strokeBorder(.olive, lineWidth: 2)
+                RoundedRectangle(cornerRadius: 12).strokeBorder(.olive, lineWidth: 2)
             }
         }
         .contentShape(.rect)
         .onTapGesture { focus.wrappedValue = value }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// The labels over an exercise's sets, one over each of `SetRow`'s cells: PREV for last time,
+/// the weight's unit, REPS or SEC, and a check over the done buttons. VoiceOver skips them, as
+/// each cell says what it is (Kitae for Android's `SetColumnLabels`).
+struct SetColumnLabels: View {
+    let isIsometric: Bool
+    let usesWeight: Bool
+    let unit: WeightUnit
+    var showsLastTime = false
+
+    var body: some View {
+        HStack(spacing: SetColumns.spacing) {
+            Text(showsLastTime ? "PREV" : "")
+                .frame(width: showsLastTime ? SetColumns.lastTime : SetColumns.options)
+            if usesWeight {
+                Text(unit.symbol.uppercased())
+                    .frame(maxWidth: .infinity)
+            }
+            Text(isIsometric ? "SEC" : "REPS")
+                .frame(width: usesWeight ? SetColumns.reps : nil)
+                .frame(maxWidth: usesWeight ? nil : .infinity)
+            Image(systemName: "checkmark")
+                .font(.system(size: 10, weight: .bold))
+                .frame(width: SetColumns.done)
+        }
+        .font(.kitaeMono(10, relativeTo: .caption2, bold: true))
+        .tracking(0.8)
+        .foregroundStyle(.inkSoft)
+        .lineLimit(1)
+        .padding(.horizontal, SetColumns.inset)
+        .accessibilityHidden(true)
     }
 }
 

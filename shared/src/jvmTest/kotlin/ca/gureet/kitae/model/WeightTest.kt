@@ -78,45 +78,35 @@ class WeightTest {
     }
 
     @Test
-    fun lastTimeGroupsSetsThatAreAllTheSame() {
-        val sets = List(3) { SetDraft(reps = 8, weightKg = 80.0) }
-        assertEquals("3 × 8 · 80.0 kg", point.setsSummary(sets, isIsometric = false))
-        assertEquals("1 × 8 · 80.0 kg", point.setsSummary(sets.take(1), isIsometric = false))
-        // Only the reps and weight count, not the sets' types or rests.
-        val mixedTypes = listOf(SetDraft(8, 80.0), SetDraft(8, 80.0, SetType.Failure, restSeconds = 60))
-        assertEquals("2 × 8 · 80.0 kg", point.setsSummary(mixedTypes, isIsometric = false))
-        assertEquals("", point.setsSummary(emptyList(), isIsometric = false))
-    }
-
-    @Test
-    fun lastTimeListsTheRepsAtOneWeight() {
-        val sets = listOf(SetDraft(8, 80.0), SetDraft(8, 80.0), SetDraft(7, 80.0))
-        assertEquals("80.0 kg × 8, 8, 7", point.setsSummary(sets, isIsometric = false))
-        assertEquals("80,0 kg × 8, 8, 7", WeightFormatter(decimals = DecimalStyle.Comma).setsSummary(sets, isIsometric = false))
+    fun lastTimeShowsOneSet() {
+        assertEquals("80 × 8", point.lastSet(SetDraft(8, 80.0), isIsometric = false, usesWeight = true))
+        assertEquals("18.75 × 10", point.lastSet(SetDraft(10, 18.75), isIsometric = false, usesWeight = true))
+        assertEquals("82,5 × 8", WeightFormatter(decimals = DecimalStyle.Comma).lastSet(SetDraft(8, 82.5), isIsometric = false, usesWeight = true))
         val pounds = WeightFormatter(unit = WeightUnit.Pounds, decimals = DecimalStyle.Point)
-        val inPounds = listOf(SetDraft(5, 225 * WeightUnit.KILOGRAMS_PER_POUND), SetDraft(4, 225 * WeightUnit.KILOGRAMS_PER_POUND))
-        assertEquals("225.0 lb × 5, 4", pounds.setsSummary(inPounds, isIsometric = false))
-    }
-
-    @Test
-    fun lastTimeListsEachSetWhenTheWeightChanges() {
-        val sets = listOf(SetDraft(8, 80.0), SetDraft(8, 75.0))
-        assertEquals("80.0 kg × 8, 75.0 kg × 8", point.setsSummary(sets, isIsometric = false))
-        // A drop to no weight at all shows just the reps.
-        assertEquals("20.0 kg × 10, 12", point.setsSummary(listOf(SetDraft(10, 20.0), SetDraft(12, 0.0)), isIsometric = false))
-        // Weights that are written the same count as the same.
-        assertEquals("2 × 8 · 80.0 kg", point.setsSummary(listOf(SetDraft(8, 80.0), SetDraft(8, 80.001)), isIsometric = false))
+        assertEquals("225 × 5", pounds.lastSet(SetDraft(5, 225 * WeightUnit.KILOGRAMS_PER_POUND), isIsometric = false, usesWeight = true))
+        // Its type and rest don't show.
+        assertEquals("40 × 12", point.lastSet(SetDraft(12, 40.0, SetType.Warmup, restSeconds = 60), isIsometric = false, usesWeight = true))
+        assertEquals("--", point.lastSet(null, isIsometric = false, usesWeight = true))
     }
 
     @Test
     fun lastTimeWithoutWeightOrHeld() {
-        val situps = listOf(SetDraft(12, 0.0), SetDraft(10, 0.0), SetDraft(9, 0.0))
-        assertEquals("12, 10, 9", point.setsSummary(situps, isIsometric = false))
-        assertEquals("3 × 12", point.setsSummary(List(3) { SetDraft(12, 0.0) }, isIsometric = false))
+        assertEquals("12", point.lastSet(SetDraft(12, 0.0), isIsometric = false, usesWeight = true))
         // A weight left from before the exercise stopped using weight doesn't show.
-        assertEquals("12, 10", point.setsSummary(listOf(SetDraft(12, 20.0), SetDraft(10, 20.0)), isIsometric = false, usesWeight = false))
-        assertEquals("3 × 45s", point.setsSummary(List(3) { SetDraft(45, 0.0) }, isIsometric = true))
-        assertEquals("60s, 45s", point.setsSummary(listOf(SetDraft(60, 0.0), SetDraft(45, 0.0)), isIsometric = true))
-        assertEquals("10.0 kg × 45s, 40s", point.setsSummary(listOf(SetDraft(45, 10.0), SetDraft(40, 10.0)), isIsometric = true))
+        assertEquals("12", point.lastSet(SetDraft(12, 20.0), isIsometric = false, usesWeight = false))
+        assertEquals("45s", point.lastSet(SetDraft(45, 0.0), isIsometric = true, usesWeight = true))
+        assertEquals("10 × 45s", point.lastSet(SetDraft(45, 10.0), isIsometric = true, usesWeight = true))
+        assertEquals("--", point.lastSet(null, isIsometric = true, usesWeight = false))
+    }
+
+    @Test
+    fun weightsSaidAloudDropTrailingZeros() {
+        assertEquals("80", point.spoken(kilograms = 80.0))
+        assertEquals("82.5", point.spoken(kilograms = 82.5))
+        assertEquals("18.75", point.spoken(kilograms = 18.75))
+        assertEquals("18,75", WeightFormatter(decimals = DecimalStyle.Comma).spoken(kilograms = 18.75))
+        assertEquals("0", point.spoken(kilograms = 0.0))
+        val pounds = WeightFormatter(unit = WeightUnit.Pounds, decimals = DecimalStyle.Point)
+        assertEquals("225", pounds.spoken(kilograms = 225 * WeightUnit.KILOGRAMS_PER_POUND))
     }
 }

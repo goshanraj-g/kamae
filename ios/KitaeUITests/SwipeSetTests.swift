@@ -5,6 +5,9 @@ import XCTest
 
 /// Swiping sets away with real touches, in an empty workout and in a day's, as the two list their
 /// exercises differently. Both open with the example data of the debug screens.
+///
+/// Across a row, from the left: last time's cell, which opens the set's options, the weight
+/// about halfway, the reps, then the checkmark at about nine tenths.
 final class SwipeSetTests: XCTestCase {
     private static let screens = ["emptyworkout", "workout"]
     @MainActor private var app: XCUIApplication { XCUIApplication() }
@@ -17,7 +20,7 @@ final class SwipeSetTests: XCTestCase {
     func testSwipingFromAFieldDeletesTheSet() {
         for screen in Self.screens {
             let before = open(screen)
-            swipeRow(1, from: 0.6, to: 0.1)
+            swipeRow(1, from: 0.5, to: 0.1)
             XCTAssertEqual(counts(until: { $0.all == before.all - 1 }).all, before.all - 1, screen)
         }
     }
@@ -37,7 +40,8 @@ final class SwipeSetTests: XCTestCase {
         for screen in Self.screens {
             let before = open(screen)
             swipeRow(1, from: 0.9, to: 0.72, velocity: .slow)
-            swipeRow(1, from: 0.3, to: 0.12, velocity: .slow)
+            // From the cell with last time, which opens the set's options when tapped.
+            swipeRow(1, from: 0.2, to: 0.03, velocity: .slow)
             sleep(1)
             let after = counts()
             XCTAssertEqual(after.all, before.all, screen)
@@ -57,7 +61,7 @@ final class SwipeSetTests: XCTestCase {
             sleep(1)
             let scrolled = row(4).frame.midY
             XCTAssertLessThan(scrolled, start - 40, "\(screen): a drag up from a set didn't scroll")
-            swipeRow(4, from: 0.6, to: 0.1)
+            swipeRow(4, from: 0.5, to: 0.1)
             XCTAssertEqual(counts(until: { $0.all == before.all - 1 }).all, before.all - 1,
                            "\(screen): the set was at \(start), then \(scrolled) of \(app.frame.height)")
         }
@@ -74,7 +78,7 @@ final class SwipeSetTests: XCTestCase {
             drag(from: CGPoint(x: 0.5, y: scrolled), to: CGPoint(x: 0.5, y: scrolled + 100))
             sleep(1)
             let back = row(4).frame.midY
-            swipeRow(4, from: 0.6, to: 0.1)
+            swipeRow(4, from: 0.5, to: 0.1)
             XCTAssertEqual(counts(until: { $0.all == before.all - 1 }).all, before.all - 1,
                            "\(screen): the set was at \(start), \(scrolled), then \(back) of \(app.frame.height)")
         }
@@ -86,9 +90,11 @@ final class SwipeSetTests: XCTestCase {
             let before = open(screen)
             XCTAssertTrue(app.buttons["Finish"].exists, screen)
             let y = row(1).frame.midY
-            point(CGPoint(x: 0.3, y: y)).tap()
+            // Halfway across is the weight, or the reps of an exercise without weight.
+            point(CGPoint(x: 0.5, y: y)).tap()
             XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5), screen)
-            swipeRow(1, from: 0.6, to: 0.1)
+            // From the check, since a drag that starts in the field being typed in moves its cursor.
+            swipeRow(1, from: 0.9, to: 0.3)
             XCTAssertEqual(counts(until: { $0.all == before.all - 1 }).all, before.all - 1, screen)
             XCTAssertTrue(app.buttons["Finish"].waitForExistence(timeout: 5), "\(screen): Finish didn't come back")
         }

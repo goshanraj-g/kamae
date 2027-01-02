@@ -75,6 +75,7 @@ import ca.gureet.kitae.ui.workoutDetails
 import ca.gureet.kitae.ui.workoutTitle
 import ca.gureet.kitae.workout.FieldKey
 import ca.gureet.kitae.workout.KeyboardBar
+import ca.gureet.kitae.workout.SetColumnLabels
 import ca.gureet.kitae.workout.SetOptionsSheet
 import ca.gureet.kitae.workout.SetRow
 import ca.gureet.kitae.workout.draft
@@ -447,9 +448,10 @@ private fun EditableExercise(
             }
         }
         val labels = setLabels(exercise.sets.map { SetType.fromStored(it.type) })
+        if (exercise.sets.isNotEmpty()) SetColumnLabels(exercise.exercise, formatter.unit)
         exercise.sets.forEachIndexed { index, set ->
             key(set.id) {
-                Swipeable(onSwiped = { onDelete(set.id) }, shape = RoundedCornerShape(18.dp), background = colors.paper) {
+                Swipeable(onSwiped = { onDelete(set.id) }, shape = RoundedCornerShape(16.dp), background = colors.paper) {
                     SetRow(
                         set,
                         labels[index],

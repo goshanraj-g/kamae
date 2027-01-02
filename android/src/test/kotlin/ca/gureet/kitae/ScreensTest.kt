@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -15,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -153,15 +155,42 @@ class ScreensTest {
         capture("workout")
         compose.onNodeWithContentDescription("Pause rest").performClick()
         compose.onNodeWithContentDescription("15 seconds more").performClick()
-        compose.onAllNodesWithContentDescription("Mark set 01 done")[0].performClick()
+        // Leg Raises' sets may sit low, under the rest timer.
+        compose.onAllNodesWithContentDescription("Mark set 01 done")[0].performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(listOf("pauseRest", "addRest 15", "toggleDone 106"), actions.calls)
-        // What the exercise was last time, on any day, under its name.
-        compose.onNodeWithText("Last · Oct 7 · 57.5 kg × 10, 10, 8").assertExists()
+        // In each set's first cell, what that set was last time, on any day, weight first, and
+        // nothing under the name.
+        compose.onAllNodesWithText("57.5 × 10").assertCountEquals(2)
+        compose.onNodeWithText("57.5 × 8").assertExists()
+        compose.onAllNodesWithContentDescription("Last time 10 reps at 57.5 kilograms").assertCountEquals(2)
+        compose.onNodeWithContentDescription("Last time 8 reps at 57.5 kilograms").assertExists()
+        // Leg Raises use no weight, so only the reps show.
+        compose.onAllNodesWithContentDescription("Last time 12 reps").assertCountEquals(3)
+        // Chest fly is new, so each of its sets shows "--".
+        assertTrue(compose.onAllNodesWithText("--").fetchSemanticsNodes().size >= 3)
+        assertTrue(compose.onAllNodesWithContentDescription("No last time").fetchSemanticsNodes().size >= 3)
+        compose.onAllNodesWithText("Last ·", substring = true).assertCountEquals(0)
         // The day's exercises can be replaced or skipped, but not taken out: that's for the plan.
         compose.onNodeWithContentDescription("More for Incline Bench").performClick()
         compose.onNodeWithText("Replace").assertExists()
         compose.onNodeWithText("Skip").assertExists()
         compose.onAllNodesWithText("Remove from workout").assertCountEquals(0)
+    }
+
+    /** A collapsed exercise shows only its name and how many of its sets are done; Add set adds one. */
+    @Test
+    fun collapsingAnExercise() {
+        show(Samples.inProgress)
+        compose.onNodeWithContentDescription("Hide sets of Incline Bench").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("3 of 3 done").assertExists()
+        compose.onAllNodesWithText("57.5 × 10").assertCountEquals(0)
+        capture("workout-collapsed")
+        compose.onNodeWithContentDescription("Show sets of Incline Bench").performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("57.5 × 10").assertCountEquals(2)
+        compose.onNodeWithContentDescription("Add a set to Incline Bench").performClick()
+        assertEquals(listOf("addSet 1"), actions.calls)
     }
 
     @Test
@@ -191,7 +220,8 @@ class ScreensTest {
         val skipped = Samples.workout.exercises[2]
         show(Samples.inProgress.copy(workout = Samples.workout.copy(skipped = setOf(skipped.exercise.id))))
         capture("workout-skipped")
-        compose.onNodeWithText("Skipped · 3 sets").performClick()
+        // It sits low, by the rest timer, as the sets above it show last time's line.
+        compose.onNodeWithText("Skipped · 3 sets").performSemanticsAction(SemanticsActions.OnClick)
         assertEquals(listOf("setSkipped ${skipped.exercise.id} false"), actions.calls)
     }
 

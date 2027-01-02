@@ -31,14 +31,11 @@ enum class SetType(val stored: String) {
  * The labels of sets of these [types], in order, as the iPhone numbers them: each type counts on
  * its own, so W1 W2 01 02 03 F1.
  */
-fun setLabels(types: List<SetType>): List<String> {
-    val counts = mutableMapOf<SetType, Int>()
-    return types.map { type ->
-        val number = (counts[type] ?: 0) + 1
-        counts[type] = number
+fun setLabels(types: List<SetType>): List<String> =
+    types.zip(placesInType(types)) { type, place ->
+        val number = place + 1
         type.letter?.let { "$it$number" } ?: number.toString().padStart(2, '0')
     }
-}
 
 /** A set's values before it's saved. Weights are always kilograms. */
 data class SetDraft(
@@ -57,13 +54,31 @@ data class SetDraft(
  */
 fun setsLike(types: List<SetType>, lastTime: List<SetDraft>, fallback: SetDraft): List<SetDraft> {
     val working = lastTime.filter { it.type != SetType.Warmup }.ifEmpty { lastTime }
+    return types.zip(placesInType(types)) { type, place ->
+        val same = lastTime.filter { it.type == type }
+        val like = if (same.isNotEmpty()) same[minOf(place, same.lastIndex)] else working.lastOrNull() ?: fallback
+        like.copy(type = type)
+    }
+}
+
+/**
+ * Which of last time's sets each set of these [types] was, as the workout shows under each set:
+ * for each, the index in [lastTime] (the types of last time's sets, in order) of the set of the
+ * same type at the same place among that type's sets, the way [setsLike] pairs them, or -1 when
+ * last time had no such set. So W1 is last time's first warm-up and 02 its second standard set.
+ */
+fun lastTimePlaces(types: List<SetType>, lastTime: List<SetType>): List<Int> {
+    val byType = lastTime.indices.groupBy { lastTime[it] }
+    return types.zip(placesInType(types)) { type, place -> byType[type]?.getOrNull(place) ?: -1 }
+}
+
+/** Each set's place among the sets of its type, counting from 0: W1 and 01 are both 0. */
+private fun placesInType(types: List<SetType>): List<Int> {
     val counts = mutableMapOf<SetType, Int>()
     return types.map { type ->
         val place = counts[type] ?: 0
         counts[type] = place + 1
-        val same = lastTime.filter { it.type == type }
-        val like = if (same.isNotEmpty()) same[minOf(place, same.lastIndex)] else working.lastOrNull() ?: fallback
-        like.copy(type = type)
+        place
     }
 }
 

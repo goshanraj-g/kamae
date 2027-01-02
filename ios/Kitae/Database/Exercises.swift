@@ -284,10 +284,10 @@ nonisolated enum Exercises {
         byInt64(try db.core.lastSessions()).mapValues { ExerciseSession($0) }
     }
 
-    /// What each exercise was the last time it was done, for the line under it during the
-    /// workout `sessionID`: the sets done in the newest finished workout but that one, of any
-    /// day, without warm-ups. Exercises never done before aren't in it. Kitae for Android reads
-    /// it the same way (`Exercises.lastTimes`).
+    /// What each exercise was the last time it was done, to show under each of its sets during
+    /// the workout `sessionID`: the sets done in the newest finished workout but that one, of
+    /// any day, warm-ups with them. Exercises never done before aren't in it. Kitae for Android
+    /// reads it the same way (`Exercises.lastTimes`).
     static func lastTimes(_ db: Database, exerciseIDs: [Int64], sessionID: Int64) throws -> [Int64: ExerciseSession] {
         byInt64(try db.core.lastTimes(exerciseIds: exerciseIDs.map(\.kotlin), workoutId: sessionID)).mapValues { ExerciseSession($0) }
     }

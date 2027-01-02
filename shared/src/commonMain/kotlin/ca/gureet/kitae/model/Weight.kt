@@ -95,28 +95,28 @@ class WeightFormatter(
     }
 
     /**
-     * An exercise's sets as the line under it during a workout shows what it was last time:
-     * "3 × 8 · 80.0 kg" when they're all the same, "80.0 kg × 8, 8, 7" when only the reps change,
-     * and "80.0 kg × 8, 75.0 kg × 8" when the weight does. Without weight, or when the exercise
-     * doesn't use any ([usesWeight]), only the reps show: "3 × 12", or "12, 10, 9". An exercise
-     * that's held counts seconds: "3 × 45s". An assisted machine's weight is its help, shown as
-     * it's logged. The apps put the words around it.
+     * One set as the workout's last-time column shows what it was last time, weight first as the
+     * fields are: "80 × 8", without the unit, which the column's label gives, and without trailing
+     * zeros, so 82.5 stays 82.5. Only the reps ("12") without weight or when the exercise doesn't
+     * use any ([usesWeight]), and seconds for an exercise that's held ("45s", or "10 × 45s"). An
+     * assisted machine's weight is its help, shown as it's logged. "--" when there's no set to
+     * show. The apps say it aloud in their own words, with [spoken] for the weight.
      */
-    fun setsSummary(sets: List<SetDraft>, isIsometric: Boolean, usesWeight: Boolean = true): String {
-        if (sets.isEmpty()) return ""
-        val amounts = sets.map { if (isIsometric) "${it.reps}s" else "${it.reps}" }
-        // Compared as they're written, so weights that show the same count as the same.
-        val weights = sets.map { set -> set.weightKg.takeIf { usesWeight && it > 0 }?.let { "${string(it)} ${unit.symbol}" } }
-        val pairs = amounts.zip(weights)
-        if (pairs.distinct().size == 1) {
-            val count = "${sets.size} × ${amounts.first()}"
-            return weights.first()?.let { "$count · $it" } ?: count
-        }
-        if (weights.distinct().size == 1) {
-            val reps = amounts.joinToString(", ")
-            return weights.first()?.let { "$it × $reps" } ?: reps
-        }
-        return pairs.joinToString(", ") { (amount, weight) -> weight?.let { "$it × $amount" } ?: amount }
+    fun lastSet(set: SetDraft?, isIsometric: Boolean, usesWeight: Boolean): String {
+        if (set == null) return "--"
+        val amount = if (isIsometric) "${set.reps}s" else "${set.reps}"
+        if (!usesWeight || set.weightKg <= 0) return amount
+        return "${spoken(set.weightKg)} × $amount"
+    }
+
+    /** A weight's number in [unit] as it's said aloud: to at most two decimals, without trailing zeros, like 80 or 82.5. */
+    fun spoken(kilograms: Double): String {
+        val hundredths = rounded(maxOf(unit.fromKilograms(kilograms), 0.0) * 100)
+        val whole = hundredths / 100
+        val fraction = hundredths % 100
+        if (fraction == 0L) return "$whole"
+        if (fraction % 10 == 0L) return "$whole$separator${fraction / 10}"
+        return "$whole$separator${if (fraction < 10) "0" else ""}$fraction"
     }
 
     /** A body weight to a tenth, like "78.4 kg". */

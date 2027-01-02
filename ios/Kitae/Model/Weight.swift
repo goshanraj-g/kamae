@@ -137,13 +137,27 @@ nonisolated struct WeightFormatter: Sendable {
         return isIsometric ? amount : counted(reps, "rep", "reps")
     }
 
-    /// An exercise's sets as the line under it during a workout shows what it was last time:
-    /// "3 × 8 · 80.0 kg" when they're all the same, "80.0 kg × 8, 8, 7" when only the reps
-    /// change, "80.0 kg × 8, 75.0 kg × 8" when the weight does, and without weight "3 × 12" or
-    /// "12, 10, 9". Holds count seconds: "3 × 45s". The shared module writes it (`Weight.kt`),
-    /// as Kitae for Android does.
-    func setsSummary(_ sets: [SetDraft], isIsometric: Bool, usesWeight: Bool = true) -> String {
-        core.setsSummary(sets: sets.map(\.core), isIsometric: isIsometric, usesWeight: usesWeight)
+    /// What a set was last time, as the workout shows it in the set's last-time column, weight
+    /// first and without the unit the column's label gives: "80 × 8", just the reps ("12")
+    /// without weight, seconds for a hold ("45s", or "10 × 45s"), or "--" when there's none.
+    /// The shared module writes it (`Weight.kt`), as Kitae for Android does.
+    func lastSet(_ set: SetDraft?, isIsometric: Bool, usesWeight: Bool) -> String {
+        core.lastSet(set: set?.core, isIsometric: isIsometric, usesWeight: usesWeight)
+    }
+
+    /// The same for VoiceOver: "Last time 8 reps at 80 kilograms", "Last time 45 seconds",
+    /// or "No last time".
+    func spokenLastSet(_ set: SetDraft?, isIsometric: Bool, usesWeight: Bool) -> String {
+        guard let set else { return "No last time" }
+        let amount = isIsometric ? counted(set.reps, "second", "seconds") : counted(set.reps, "rep", "reps")
+        guard usesWeight, set.weightKg > 0 else { return "Last time \(amount)" }
+        let number = core.spoken(kilograms: set.weightKg)
+        let one = number == "1"
+        let unitName = switch unit {
+        case .kilograms: one ? "kilogram" : "kilograms"
+        case .pounds: one ? "pound" : "pounds"
+        }
+        return "Last time \(amount) at \(number) \(unitName)"
     }
 
     /// A body weight to a tenth, like "78.4 kg".

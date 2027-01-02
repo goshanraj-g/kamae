@@ -298,8 +298,8 @@ class ExercisesTest : DatabaseFileTest() {
         assertEquals(dayless, bench.id)
         assertEquals(TODAY - 3, bench.date)
         assertNull(bench.dayName)
-        // Without the warm-up, or the set that wasn't done.
-        assertEquals(listOf(SetDraft(8, 82.5), SetDraft(7, 82.5)), bench.sets)
+        // With the warm-up, but not the set that wasn't done.
+        assertEquals(listOf(SetDraft(12, 40.0, SetType.Warmup), SetDraft(8, 82.5), SetDraft(7, 82.5)), bench.sets)
         assertNull(last[neverDone])
         assertEquals(setOf(benchId), last.keys)
 

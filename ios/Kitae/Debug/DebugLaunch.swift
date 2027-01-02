@@ -96,10 +96,11 @@ enum DebugLaunch {
     }
 
     /// Skips the welcome unless it's the screen, and follows the starter plan unless the screen
-    /// is of the first launch. History, Exercises, You, the screens after a workout and adding an
-    /// exercise (for its recent ones) get example workouts, and the workout and exercise screens
-    /// notes on Bench Press and Incline Bench. For the workout screens, starts an example workout
-    /// 23 minutes in, with two exercises done and the rest timer running.
+    /// is of the first launch. History, Exercises, You, the screens after a workout, adding an
+    /// exercise (for its recent ones) and the workout screens (for what each set was last time)
+    /// get example workouts, and the workout and exercise screens notes on Bench Press and
+    /// Incline Bench. For the workout screens, starts an example workout 23 minutes in, with two
+    /// exercises done and the rest timer running.
     static func prepare(_ model: AppModel) {
         guard let screen else { return }
         if screen != "welcome" {
@@ -108,9 +109,12 @@ enum DebugLaunch {
         if !firstLaunchScreens.contains(screen), let plan = model.plans.first {
             model.selectPlan(plan.id)
         }
-        if historyScreens.contains(screen) || exerciseScreens.contains(screen) || youScreens.contains(screen)
-            || doneScreens.contains(screen) || screen == "addexercise" {
+        let showsPast = historyScreens.contains(screen) || exerciseScreens.contains(screen) || youScreens.contains(screen)
+            || doneScreens.contains(screen) || screen == "addexercise"
+        if showsPast {
             addExampleBody(to: model)
+        }
+        if showsPast || workoutScreens.contains(screen) {
             addExampleHistory(to: model, finishedToday: doneScreens.contains(screen))
         }
         if workoutScreens.contains(screen) || exerciseScreens.contains(screen) {

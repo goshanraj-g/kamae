@@ -568,6 +568,30 @@ class WorkoutsTest : DatabaseFileTest() {
     }
 
     @Test
+    fun anAddedSetStartsAsItsSetLastTime() = runBlocking {
+        val bench = pushA.exercises[0].exercise.id
+        val before = workouts.startEmpty(TODAY - 1, NOW)
+        for (draft in listOf(SetDraft(10, 40.0, SetType.Warmup), SetDraft(8, 80.0), SetDraft(6, 85.0))) {
+            workouts.setDone(workouts.addSet(before, bench, draft), true)
+        }
+        workouts.finish(before, FinishMode.Discard, addNewSets = false, now = NOW)
+
+        val id = workouts.startEmpty(TODAY, NOW + 1)
+        workouts.addSet(id, bench, SetDraft(10, 30.0, SetType.Warmup))
+        // After a warm-up comes a standard set, the first standard set of last time.
+        workouts.addSetLikeLast(id, bench, null, defaultWeightKg = 20.0)
+        workouts.addSetLikeLast(id, bench, null, defaultWeightKg = 20.0)
+        suspend fun benchSets() = workouts.exercises(id, null).single().sets
+        assertEquals(listOf(10 to 30.0, 8 to 80.0, 6 to 85.0), benchSets().map { it.reps to it.weightKg })
+        assertEquals(listOf(SetType.Warmup, SetType.Standard, SetType.Standard), benchSets().map { it.setType })
+        // Last time had no third standard set, so the next copies the one above it.
+        workouts.update(benchSets().last().id, SetDraft(6, 87.5))
+        workouts.addSetLikeLast(id, bench, null, defaultWeightKg = 20.0)
+        assertEquals(6 to 87.5, benchSets().last().let { it.reps to it.weightKg })
+        assertTrue(benchSets().drop(1).all { it.isAdded && !it.isDone })
+    }
+
+    @Test
     fun theLastSetDoesntStartARest() = runBlocking {
         val id = workouts.start(pushA.day.id, TODAY, TODAY * 86_400_000)
         val exercises = workouts.exercises(id, pushA.day.id)
