@@ -14,7 +14,7 @@ import os
 /// `workoutedit` for it while a workout is going, from Today and from the workout; `history` and
 /// `workoutdetail` for History, `workoutfix` for fixing a past workout's sets and `workoutfixplan`
 /// for the question about its day's plan, `exercises`, `exercise` and `howto` (Deadlift's page, which has no
-/// workouts) for Exercises, and `you`, `settings` and `body` for You, with five weeks of example
+/// workouts, with How to open) for Exercises, and `you`, `settings` and `body` for You, with five weeks of example
 /// workouts and weigh-ins; `donetoday` for Today after a workout and `workoutdone` for its
 /// summary; `motions` for every exercise animation.
 /// These use a database in memory, so the real one isn't touched, and they don't ask for alerts.

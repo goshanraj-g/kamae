@@ -271,6 +271,41 @@ struct ExerciseTests {
         #expect(records.byReps == [SetDraft(reps: 8, weightKg: 20), SetDraft(reps: 10, weightKg: 25)])
     }
 
+    @MainActor @Test func anExercisePageShowsTheRecordsThatMatterMost() {
+        let bench = Exercise(id: 1, name: "Bench Press", target: "Chest", libraryKey: "barbell-bench-press")
+        let lifts = [
+            ExerciseSession(id: 2, date: 2, sets: [SetDraft(reps: 5, weightKg: 90), SetDraft(reps: 10, weightKg: 70)]),
+            ExerciseSession(id: 1, date: 1, sets: [SetDraft(reps: 8, weightKg: 80)]),
+        ]
+        let lifted = ExercisePage(exercise: bench, history: lifts, today: 2)
+        // The heaviest set and the estimated one-rep max: 90 kg for 5 is 90 × (1 + 5/30), 105 kg.
+        #expect(lifted.headlineRecords == [.heaviest, .estimatedMax])
+        #expect(abs((lifted.bestEstimatedMax ?? 0) - 105) < 0.001)
+        #expect(lifted.showsRepRecords)
+        // Every row is closed until it's tapped.
+        #expect(!lifted.opensFolded(.bestByReps))
+        #expect(!lifted.opensFolded(.howTo))
+        #expect(!lifted.opensFolded(.recent))
+
+        let assisted = Exercise(id: 4, name: "Assisted Pull-ups", target: "Lats", libraryKey: "assisted-pull-ups")
+        #expect(ExercisePage(exercise: assisted, history: lifts, today: 2).headlineRecords == [.leastHelp, .mostReps])
+
+        let holds = [ExerciseSession(id: 1, date: 1, sets: [SetDraft(reps: 60, weightKg: 0)])]
+        let plank = Exercise(id: 5, name: "Plank", target: "Abs", isIsometric: true, usesWeight: false)
+        #expect(ExercisePage(exercise: plank, history: holds, today: 1).headlineRecords == [.longestHold, .workouts])
+        let pushUps = Exercise(id: 6, name: "Push-ups", target: "Chest", usesWeight: false)
+        let reps = ExercisePage(exercise: pushUps, history: holds, today: 1)
+        #expect(reps.headlineRecords == [.mostReps, .workouts])
+        #expect(!reps.showsRepRecords)
+
+        // Never done: no records, and How to opens by itself.
+        let never = ExercisePage(exercise: bench, history: [], today: 2)
+        #expect(never.headlineRecords.isEmpty)
+        #expect(never.bestEstimatedMax == nil)
+        #expect(never.opensFolded(.howTo))
+        #expect(!never.opensFolded(.recent))
+    }
+
     @Test func progressCanFollowTheEstimatedMax() {
         let sessions = [
             ExerciseSession(id: 3, date: 30, sets: [SetDraft(reps: 15, weightKg: 110, type: .warmup), SetDraft(reps: 10, weightKg: 90)]),

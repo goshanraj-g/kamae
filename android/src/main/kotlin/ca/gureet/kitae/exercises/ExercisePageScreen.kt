@@ -18,6 +18,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -27,6 +30,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -35,13 +40,17 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ca.gureet.kitae.R
 import ca.gureet.kitae.app.ExerciseDetails
+import ca.gureet.kitae.app.ExerciseFold
+import ca.gureet.kitae.app.HeadlineRecord
 import ca.gureet.kitae.app.Library
 import ca.gureet.kitae.app.Route
+import ca.gureet.kitae.database.Exercise
 import ca.gureet.kitae.database.ExerciseDraft
 import ca.gureet.kitae.database.ExerciseProgress
 import ca.gureet.kitae.database.ExerciseSession
@@ -49,11 +58,9 @@ import ca.gureet.kitae.model.BodyLog
 import ca.gureet.kitae.model.WeightFormatter
 import ca.gureet.kitae.model.restLabel
 import ca.gureet.kitae.motion.ExerciseMotionCard
-import ca.gureet.kitae.muscles.MuscleMapCard
+import ca.gureet.kitae.muscles.MuscleSummary
 import ca.gureet.kitae.settings.ChoiceBar
 import ca.gureet.kitae.ui.Dates
-import ca.gureet.kitae.ui.components.BarTextButton
-import ca.gureet.kitae.ui.components.Caption
 import ca.gureet.kitae.ui.components.DisplayText
 import ca.gureet.kitae.ui.components.EmptyState
 import ca.gureet.kitae.ui.components.Hairline
@@ -67,14 +74,15 @@ import ca.gureet.kitae.ui.weightFirst
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** How many of the exercise's workouts its page lists. */
-private const val RECENT_COUNT = 10
+/** How many of the exercise's workouts its page lists, at first and after Show more. */
+private const val RECENT_COUNT = 3
+private const val MORE_RECENT_COUNT = 10
 
 /**
- * An exercise's page, as the Kamae canvas draws it (the iPhone's `ExerciseDetailView`): its name
- * and chips, how its heaviest set or estimated one-rep max has gone over a range of time, its
- * best sets and its best at each rep count, how to do it, and the workouts it was in. Edit opens
- * the editor.
+ * An exercise's page (the iPhone's `ExerciseDetailView`): its name, muscle group and the muscles
+ * it works, how its heaviest set or estimated one-rep max has gone over a range of time, and its
+ * two best records, then rows that open to its best at each rep count, how to do it, and the
+ * workouts it was in. The bar's menu has Edit, the note and the reference link.
  */
 @Composable
 fun ExercisePageScreen(
@@ -101,9 +109,21 @@ fun ExercisePageScreen(
     // What the chart follows, and how far back; null opens on the page's own range.
     var metric by rememberSaveable { mutableStateOf(ExerciseProgress.Metric.Best) }
     var range by rememberSaveable { mutableStateOf<ExerciseProgress.Range?>(null) }
+    // The rows opened or closed while the page is open; null is as the page opens them.
+    var bestByRepsOpen by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var howToOpen by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var recentOpen by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    var showsMoreRecent by rememberSaveable { mutableStateOf(false) }
     Column(modifier.fillMaxSize()) {
         PageTopBar(onBack) {
-            if (details != null) BarTextButton(stringResource(R.string.edit), onClick = { isEditing = true })
+            if (details != null) {
+                PageMenu(
+                    details.exercise,
+                    hasNote = note != null,
+                    onEdit = { isEditing = true },
+                    onNote = { isWritingNote = true },
+                )
+            }
         }
         if (details == null) {
             if (loaded) {
@@ -116,45 +136,51 @@ fun ExercisePageScreen(
         val exercise = details.exercise
         val progress = details.progress
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-            Column(Modifier.padding(horizontal = 22.dp)) {
-                DisplayText(
-                    exercise.name,
-                    KitaeType.exerciseTitle.copy(lineHeight = 56.sp),
-                    colors.olive,
-                    Modifier.padding(top = 6.dp).semantics { heading() },
-                    minSize = 30.sp,
-                    maxLines = 3,
+            Header(details, library, defaultRestSeconds, note, onNote = { isWritingNote = true })
+            if (details.history.isEmpty()) {
+                Text(
+                    stringResource(R.string.progress_after_first_workout),
+                    Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp),
+                    color = colors.inkSoft,
+                    fontSize = 16.sp,
+                    lineHeight = 22.sp,
                 )
-                Row(Modifier.padding(top = 14.dp, start = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Chip(muscleName(exercise.muscle).takeIf { exercise.muscle != null } ?: exercise.target)
-                    val rest = exercise.restSeconds ?: defaultRestSeconds
-                    Chip(stringResource(R.string.rest_chip, if (rest > 0) restLabel(rest) else stringResource(R.string.rest_off)))
-                    if (exercise.isIsometric) Chip(stringResource(R.string.held))
+            } else {
+                if (progress.points.size > 1) {
+                    val opening = remember(details, today) { ExerciseProgress.openingRange(details.history, today) }
+                    val shown = range ?: opening
+                    val chart = remember(details, metric, shown, today) { details.chart(metric, shown, today) }
+                    ProgressCard(
+                        chart,
+                        shown,
+                        formatter,
+                        today,
+                        onMetric = { metric = it },
+                        onRange = { range = it },
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp),
+                    )
                 }
-                NoteRow(note, onClick = { isWritingNote = true }, Modifier.padding(top = 8.dp))
+                RecordTiles(details, formatter, bodyLog, Modifier.padding(start = 16.dp, end = 16.dp, top = if (progress.points.size > 1) 12.dp else 20.dp))
             }
-            if (progress.points.size > 1) {
-                val opening = remember(details, today) { ExerciseProgress.openingRange(details.history, today) }
-                val shown = range ?: opening
-                val chart = remember(details, metric, shown, today) { details.chart(metric, shown, today) }
-                ProgressCard(
-                    chart,
-                    shown,
-                    formatter,
-                    today,
-                    onMetric = { metric = it },
-                    onRange = { range = it },
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 24.dp),
-                )
+            Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (details.showsRepRecords) {
+                    val open = bestByRepsOpen ?: details.opensFolded(ExerciseFold.BestByReps)
+                    val isHelp = progress.measure == ExerciseProgress.Measure.Help
+                    FoldRow(stringResource(if (isHelp) R.string.least_help_by_reps else R.string.best_by_reps), open, onToggle = { bestByRepsOpen = !open }) {
+                        RepRecords(details, formatter)
+                    }
+                }
+                val howTo = howToOpen ?: details.opensFolded(ExerciseFold.HowTo)
+                FoldRow(stringResource(R.string.how_to), howTo, onToggle = { howToOpen = !howTo }) {
+                    HowTo(exercise, library, figureAt)
+                }
+                if (details.history.isNotEmpty()) {
+                    val open = recentOpen ?: details.opensFolded(ExerciseFold.Recent)
+                    FoldRow(stringResource(R.string.recent_workouts), open, onToggle = { recentOpen = !open }) {
+                        Recent(details, formatter, today, showsMoreRecent, onShowMore = { showsMoreRecent = true }, onOpen)
+                    }
+                }
             }
-            if (details.history.isNotEmpty()) {
-                RecordTiles(details, formatter, bodyLog, Modifier.padding(start = 16.dp, end = 16.dp, top = if (progress.points.size > 1) 12.dp else 24.dp))
-            }
-            if (details.showsRepRecords) {
-                RepRecords(details, formatter, Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp))
-            }
-            HowTo(details, library, figureAt, Modifier.padding(top = 28.dp))
-            Recent(details, formatter, today, onOpen, Modifier.padding(top = 32.dp))
         }
     }
     if (isWritingNote && details != null) {
@@ -177,11 +203,102 @@ fun ExercisePageScreen(
     }
 }
 
+/** The bar's menu: Edit, writing or changing the note, and See it done for the reference link. */
 @Composable
-private fun Chip(text: String) {
+private fun PageMenu(exercise: Exercise, hasNote: Boolean, onEdit: () -> Unit, onNote: () -> Unit) {
     val colors = kitaeColors
-    Box(Modifier.height(32.dp).background(colors.field, CircleShape).padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = colors.ink, style = KitaeType.smallCaption)
+    val uriHandler = LocalUriHandler.current
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) { KamaeIcon(R.drawable.ic_more, stringResource(R.string.options)) }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.edit), color = colors.ink) },
+                leadingIcon = { KamaeIcon(R.drawable.ic_edit, null, tint = colors.ink) },
+                onClick = {
+                    open = false
+                    onEdit()
+                },
+            )
+            DropdownMenuItem(
+                text = { Text(stringResource(if (hasNote) R.string.change_note else R.string.add_note), color = colors.ink) },
+                leadingIcon = { KamaeIcon(if (hasNote) R.drawable.ic_note else R.drawable.ic_add_note, null, tint = colors.ink) },
+                onClick = {
+                    open = false
+                    onNote()
+                },
+            )
+            exercise.referenceLink?.let { link ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.see_it_done), color = colors.ink) },
+                    leadingIcon = { KamaeIcon(R.drawable.ic_start, null, tint = colors.ink) },
+                    onClick = {
+                        open = false
+                        uriHandler.openUri(link)
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** The name, its muscle group and rest, the muscles it works, and its note when it has one. */
+@Composable
+private fun Header(details: ExerciseDetails, library: Library?, defaultRestSeconds: Int, note: String?, onNote: () -> Unit) {
+    val colors = kitaeColors
+    val exercise = details.exercise
+    Column(Modifier.padding(horizontal = 22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        DisplayText(
+            exercise.name,
+            KitaeType.exerciseTitle.copy(lineHeight = 56.sp),
+            colors.olive,
+            Modifier.padding(top = 6.dp).semantics { heading() },
+            minSize = 30.sp,
+            maxLines = 3,
+        )
+        val rest = exercise.restSeconds ?: defaultRestSeconds
+        val group = listOfNotNull(
+            muscleName(exercise.muscle).takeIf { exercise.muscle != null } ?: exercise.target,
+            stringResource(R.string.rest_chip, if (rest > 0) restLabel(rest) else stringResource(R.string.rest_off)),
+            stringResource(R.string.held).takeIf { exercise.isIsometric },
+        ).joinToString(" · ")
+        Text(group, Modifier.padding(start = 2.dp), color = colors.inkSoft, style = KitaeType.smallCaption)
+        if (library != null) {
+            library.muscles.work(exercise)?.let { work ->
+                MuscleSummary(library.muscles.map, work, Modifier.padding(start = 2.dp))
+            }
+        }
+        if (note != null) NoteRow(note, onClick = onNote)
+    }
+}
+
+/**
+ * A card with [title] that opens to show [content] when it's tapped, and closes again. TalkBack
+ * reads it as a button that's open or closed.
+ */
+@Composable
+private fun FoldRow(title: String, open: Boolean, onToggle: () -> Unit, content: @Composable () -> Unit) {
+    val colors = kitaeColors
+    val state = stringResource(if (open) R.string.fold_open else R.string.fold_closed)
+    val action = stringResource(if (open) R.string.fold_close else R.string.fold_open_action)
+    Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().background(colors.card, RoundedCornerShape(22.dp))) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(22.dp))
+                .clickable(onClickLabel = action, role = Role.Button, onClick = onToggle)
+                .semantics { stateDescription = state }
+                .heightIn(min = 56.dp)
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(title, Modifier.weight(1f), color = colors.ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            KamaeIcon(R.drawable.ic_chevron_down, null, Modifier.rotate(if (open) 180f else 0f), tint = colors.inkFaint, size = 20.dp)
+        }
+        if (open) {
+            Box(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp)) { content() }
+        }
     }
 }
 
@@ -325,18 +442,17 @@ private fun ProgressCard(
     }
 }
 
-/** Best-set tiles: the heaviest set (or least help) and the most reps, or the most reps and the workouts. */
+/** The records that matter most for the exercise, side by side (the iPhone's `recordTiles`). */
 @Composable
 private fun RecordTiles(details: ExerciseDetails, formatter: WeightFormatter, bodyLog: BodyLog, modifier: Modifier = Modifier) {
     val exercise = details.exercise
     val records = details.records
     val isIsometric = exercise.isIsometric
-    val mostTitle = stringResource(if (isIsometric) R.string.tile_longest_hold else R.string.tile_most_reps)
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        when (details.progress.measure) {
-            ExerciseProgress.Measure.Weight, ExerciseProgress.Measure.Help -> {
-                records.best?.let { best ->
-                    val isHelp = details.progress.measure == ExerciseProgress.Measure.Help
+        for (record in details.headlineRecords) {
+            when (record) {
+                HeadlineRecord.Heaviest, HeadlineRecord.LeastHelp -> records.best?.let { best ->
+                    val isHelp = record == HeadlineRecord.LeastHelp
                     // "1.25 × body weight", against the weight of the day it was lifted, once people weigh in.
                     val body = records.bestDate?.let(bodyLog::weightKg)?.takeIf { !isHelp && best.weightKg > 0 && it > 0 }
                     Tile(
@@ -346,37 +462,32 @@ private fun RecordTiles(details: ExerciseDetails, formatter: WeightFormatter, bo
                         note = body?.let { stringResource(R.string.body_weight_ratio, formatter.number(best.weightKg / it)) },
                     )
                 }
-                records.mostReps?.let { most ->
-                    Tile(mostTitle, setSummary(formatter, most.reps, most.weightKg, isIsometric), Modifier.weight(1f))
+                HeadlineRecord.EstimatedMax -> details.bestEstimatedMax?.let { best ->
+                    Tile(
+                        stringResource(R.string.tile_estimated_max),
+                        "${formatter.tenthsOrWhole(formatter.unit.fromKilograms(best))} ${formatter.unit.symbol}",
+                        Modifier.weight(1f),
+                        spokenTitle = stringResource(R.string.spoken_estimated_max),
+                    )
                 }
-            }
-            ExerciseProgress.Measure.Reps, ExerciseProgress.Measure.Seconds -> {
-                records.mostReps?.let { most ->
-                    Tile(mostTitle, setSummary(formatter, most.reps, exercise.weight(most.weightKg), isIsometric), Modifier.weight(1f))
+                HeadlineRecord.MostReps, HeadlineRecord.LongestHold -> records.mostReps?.let { most ->
+                    Tile(
+                        stringResource(if (record == HeadlineRecord.LongestHold) R.string.tile_longest_hold else R.string.tile_most_reps),
+                        setSummary(formatter, most.reps, exercise.weight(most.weightKg), isIsometric),
+                        Modifier.weight(1f),
+                    )
                 }
-                Tile(stringResource(R.string.tile_workouts), "${records.workoutCount}", Modifier.weight(1f))
+                HeadlineRecord.Workouts -> Tile(stringResource(R.string.tile_workouts), "${records.workoutCount}", Modifier.weight(1f))
             }
         }
     }
 }
 
-/**
- * ".best by reps": the heaviest working set at each rep count done, three to a row (the iPhone's
- * `repRecords`).
- */
+/** Best by reps: the heaviest working set at each rep count done, three to a row (the iPhone's `repRecords`). */
 @Composable
-private fun RepRecords(details: ExerciseDetails, formatter: WeightFormatter, modifier: Modifier = Modifier) {
+private fun RepRecords(details: ExerciseDetails, formatter: WeightFormatter) {
     val colors = kitaeColors
-    val isHelp = details.progress.measure == ExerciseProgress.Measure.Help
-    Column(
-        modifier.fillMaxWidth().background(colors.card, RoundedCornerShape(22.dp)).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            stringResource(if (isHelp) R.string.caption_least_help_by_reps else R.string.caption_best_by_reps),
-            color = colors.inkSoft,
-            style = KitaeType.sectionCaption,
-        )
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         for (row in details.records.byReps.chunked(3)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (set in row) {
@@ -398,14 +509,15 @@ private fun RepRecords(details: ExerciseDetails, formatter: WeightFormatter, mod
 }
 
 @Composable
-private fun Tile(title: String, value: String, modifier: Modifier = Modifier, note: String? = null) {
+private fun Tile(title: String, value: String, modifier: Modifier = Modifier, note: String? = null, spokenTitle: String? = null) {
     val colors = kitaeColors
+    val spoken = listOfNotNull(spokenTitle ?: title, value, note).joinToString(", ")
     Column(
         modifier
             .heightIn(min = 96.dp)
             .background(colors.card, RoundedCornerShape(22.dp))
             .padding(start = 14.dp, end = 14.dp, top = 14.dp, bottom = 12.dp)
-            .semantics(mergeDescendants = true) {},
+            .clearAndSetSemantics { contentDescription = spoken },
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(title, color = colors.ink, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
@@ -414,73 +526,58 @@ private fun Tile(title: String, value: String, modifier: Modifier = Modifier, no
     }
 }
 
-/**
- * "How to do it": the animation and the muscle map, 16 from the edges like the cards above, then
- * the steps, numbered, and "See it done" for the reference link.
- */
+/** How to: the animation, then the steps, numbered. */
 @Composable
-private fun HowTo(details: ExerciseDetails, library: Library?, figureAt: Double?, modifier: Modifier = Modifier) {
+private fun HowTo(exercise: Exercise, library: Library?, figureAt: Double?) {
     val colors = kitaeColors
-    val uriHandler = LocalUriHandler.current
-    val exercise = details.exercise
     val steps = exercise.steps
-    val text = Modifier.padding(start = 24.dp, end = 24.dp)
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text(
-            stringResource(R.string.how_to_do_it),
-            Modifier.padding(start = 22.dp, end = 24.dp).semantics { heading() },
-            color = colors.ink,
-            style = KitaeType.sectionTitle.copy(fontSize = 28.sp, lineHeight = 32.sp),
-        )
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         if (library != null) {
             val motion = remember(exercise.libraryKey, library) { library.motions.motion(exercise) }
             if (motion != null) {
                 val figure = remember(motion, library) { motion.muscles(library.muscles) }
-                ExerciseMotionCard(motion, figure, Modifier.padding(horizontal = 16.dp), at = figureAt)
-            }
-            library.muscles.work(exercise)?.let { work ->
-                MuscleMapCard(library.muscles.map, work, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 4.dp))
+                ExerciseMotionCard(motion, figure, at = figureAt)
             }
         }
-        if (steps.isEmpty()) Text(stringResource(R.string.no_instructions), text, color = colors.inkSoft, fontSize = 16.sp)
+        if (steps.isEmpty()) Text(stringResource(R.string.no_instructions), color = colors.inkSoft, fontSize = 16.sp)
         steps.forEachIndexed { index, step ->
             val label = stringResource(R.string.step_label, index + 1, step)
-            Row(text.clearAndSetSemantics { contentDescription = label }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.clearAndSetSemantics { contentDescription = label }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.size(26.dp).background(colors.oliveSoft, CircleShape), contentAlignment = Alignment.Center) {
                     Text("${index + 1}", color = colors.onOliveSoft, style = KitaeType.smallCaption.copy(fontWeight = FontWeight.Bold))
                 }
                 Text(step, Modifier.padding(top = 2.dp), color = colors.ink, fontSize = 16.sp, lineHeight = 22.sp)
             }
         }
-        exercise.referenceLink?.let { link ->
-            Row(
-                Modifier.padding(start = 22.dp).clickable(role = Role.Button) { uriHandler.openUri(link) }.heightIn(min = 44.dp).padding(start = 2.dp, end = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                KamaeIcon(R.drawable.ic_start, null, tint = colors.olive, size = 20.dp)
-                Text(stringResource(R.string.see_it_done), color = colors.olive, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-            }
-        }
     }
 }
 
-/** ".recent workouts": the last ten with their sets, each opening its page. */
+/** Recent workouts: the latest three with their sets, each opening its page, and Show more for up to ten. */
 @Composable
-private fun Recent(details: ExerciseDetails, formatter: WeightFormatter, today: Long, onOpen: (Route) -> Unit, modifier: Modifier = Modifier) {
+private fun Recent(
+    details: ExerciseDetails,
+    formatter: WeightFormatter,
+    today: Long,
+    showsMore: Boolean,
+    onShowMore: () -> Unit,
+    onOpen: (Route) -> Unit,
+) {
     val colors = kitaeColors
-    Column(modifier.fillMaxWidth()) {
-        Caption(stringResource(R.string.caption_recent_workouts), Modifier.padding(start = 24.dp, bottom = 8.dp))
-        if (details.history.isEmpty()) {
-            Text(stringResource(R.string.no_recent_workouts), Modifier.padding(horizontal = 24.dp), color = colors.inkSoft, fontSize = 16.sp)
-            return@Column
+    val sessions = details.history.take(if (showsMore) MORE_RECENT_COUNT else RECENT_COUNT)
+    Column(Modifier.fillMaxWidth()) {
+        sessions.forEachIndexed { index, session ->
+            if (index > 0) Hairline(start = 0.dp)
+            RecentRow(session, details, formatter, today, onClick = { onOpen(Route.PastWorkout(session.id)) })
         }
-        val sessions = details.history.take(RECENT_COUNT)
-        Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().background(colors.card, RoundedCornerShape(24.dp))) {
-            sessions.forEachIndexed { index, session ->
-                if (index > 0) Hairline(start = 16.dp)
-                RecentRow(session, details, formatter, today, onClick = { onOpen(Route.PastWorkout(session.id)) })
-            }
+        if (!showsMore && details.history.size > RECENT_COUNT) {
+            Hairline(start = 0.dp)
+            Text(
+                stringResource(R.string.show_more),
+                Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onShowMore).heightIn(min = 48.dp).padding(vertical = 13.dp),
+                color = colors.olive,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
         }
     }
 }
@@ -491,7 +588,7 @@ private fun RecentRow(session: ExerciseSession, details: ExerciseDetails, format
     val exercise = details.exercise
     val date = Dates.short(session.date, today)
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 60.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = 60.dp).padding(vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

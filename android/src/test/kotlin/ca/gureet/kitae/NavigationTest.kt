@@ -42,7 +42,7 @@ class NavigationTest {
         compose.onNodeWithText("Incline Bench").performClick()
         compose.waitForIdle()
         assertEquals(listOf(Route.Home(Tab.Exercises), Route.ExercisePage(101)), navigator.stack(Tab.Exercises).toList())
-        compose.onNodeWithText("How to do it").assertExists()
+        compose.onNodeWithText("How to").assertExists()
 
         back()
         assertEquals(listOf(Route.Home(Tab.Exercises)), navigator.stack(Tab.Exercises).toList())

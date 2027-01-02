@@ -17,6 +17,7 @@ import ca.gureet.kitae.database.SearchEntry
 import ca.gureet.kitae.database.SetDraft
 import ca.gureet.kitae.database.WorkoutExercise
 import ca.gureet.kitae.database.WorkoutSummary
+import ca.gureet.kitae.database.estimatedMax
 import ca.gureet.kitae.model.BodyProfile
 import ca.gureet.kitae.motion.ExerciseMotions
 import ca.gureet.kitae.muscles.ExerciseMuscles
@@ -59,7 +60,45 @@ data class ExerciseDetails(
     /** Lifts with weight show their best weight at each rep count; holds and reps alone don't. */
     val showsRepRecords: Boolean
         get() = progress.measure.isWeight && !exercise.isIsometric && records.byReps.isNotEmpty()
+
+    /** The highest estimated one-rep max of any working set, in kilograms. */
+    val bestEstimatedMax: Double? = history.flatMap { it.sets }.mapNotNull(::estimatedMax).maxOrNull()
+
+    /**
+     * The two records that matter most for the exercise, in the row under the chart: the heaviest
+     * set and the estimated one-rep max for a lift, the least help and the most reps on an
+     * assisted machine, and the most reps or longest hold and the workouts without weight. None
+     * before the first workout.
+     */
+    val headlineRecords: List<HeadlineRecord>
+        get() {
+            if (history.isEmpty()) return emptyList()
+            val most = if (exercise.isIsometric) HeadlineRecord.LongestHold else HeadlineRecord.MostReps
+            return when (progress.measure) {
+                ExerciseProgress.Measure.Weight -> listOfNotNull(
+                    HeadlineRecord.Heaviest.takeIf { records.best != null },
+                    when {
+                        ExerciseProgress.Metric.EstimatedMax in progress.metrics && bestEstimatedMax != null -> HeadlineRecord.EstimatedMax
+                        records.mostReps != null -> most
+                        else -> null
+                    },
+                )
+                ExerciseProgress.Measure.Help ->
+                    listOfNotNull(HeadlineRecord.LeastHelp.takeIf { records.best != null }, most.takeIf { records.mostReps != null })
+                ExerciseProgress.Measure.Reps, ExerciseProgress.Measure.Seconds ->
+                    listOfNotNull(most.takeIf { records.mostReps != null }, HeadlineRecord.Workouts)
+            }
+        }
+
+    /** Whether [fold] is open before anyone taps it: How to, for an exercise never done. */
+    fun opensFolded(fold: ExerciseFold): Boolean = fold == ExerciseFold.HowTo && history.isEmpty()
 }
+
+/** A record in the row under an exercise's chart. */
+enum class HeadlineRecord { Heaviest, LeastHelp, EstimatedMax, MostReps, LongestHold, Workouts }
+
+/** A row of an exercise's page that's closed until it's tapped. */
+enum class ExerciseFold { BestByReps, HowTo, Recent }
 
 /** Where the pages' data comes from: the database, or samples in the screen tests. */
 interface PageSource {
