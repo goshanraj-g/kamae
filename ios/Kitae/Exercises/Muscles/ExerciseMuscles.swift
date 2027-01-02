@@ -17,6 +17,15 @@ nonisolated struct MuscleWork: Hashable, Sendable {
             .joined(separator: ", ")
     }
 
+    /// The line under an exercise's name: "Works most: Chest · Helps: Front delts, triceps".
+    var line: String {
+        var parts = ["Works most: \(Self.list(primary))"]
+        if !secondary.isEmpty {
+            parts.append("Helps: \(Self.list(secondary))")
+        }
+        return parts.joined(separator: " · ")
+    }
+
     /// What VoiceOver reads for the muscles, like "Works most: Chest. Helped by: Front delts, triceps".
     var spoken: String {
         var parts = ["Works most: \(Self.list(primary))"]

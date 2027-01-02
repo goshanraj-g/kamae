@@ -64,6 +64,9 @@ struct ExerciseMusclesTests {
         let bench = MuscleWork(primary: [.chest], secondary: [.frontDelts, .triceps])
         #expect(bench.spoken == "Works most: Chest. Helped by: Front delts, triceps")
         #expect(MuscleWork(primary: [.abs, .obliques], secondary: []).spoken == "Works most: Abs, obliques")
+        // The line under the exercise's name.
+        #expect(bench.line == "Works most: Chest · Helps: Front delts, triceps")
+        #expect(MuscleWork(primary: [.abs, .obliques], secondary: []).line == "Works most: Abs, obliques")
     }
 
     @Test func peoplesOwnExercisesShowTheirGroup() {

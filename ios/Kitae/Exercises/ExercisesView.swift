@@ -141,7 +141,7 @@ struct ExercisesView: View {
     }
 
     /// `-KitaeScreen exercise`: opens Incline Bench's page. `howto` opens Deadlift's, which has no workouts,
-    /// so How to do it and its animation come first.
+    /// on its How to row, opened to show the animation and steps.
     private func openDebugScreen() async {
         #if DEBUG
         guard let screen = DebugLaunch.screen, ["exercise", "howto"].contains(screen), DebugLaunch.consume(screen),

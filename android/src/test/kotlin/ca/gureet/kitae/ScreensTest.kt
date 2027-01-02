@@ -6,6 +6,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -20,14 +24,17 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import ca.gureet.kitae.app.AppState
 import ca.gureet.kitae.app.DeletedSet
+import ca.gureet.kitae.app.ExerciseDetails
 import ca.gureet.kitae.app.KamaeRoot
 import ca.gureet.kitae.app.Navigator
 import ca.gureet.kitae.app.Route
 import ca.gureet.kitae.app.Tab
 import ca.gureet.kitae.app.TextSize
+import ca.gureet.kitae.exercises.ExercisePageScreen
 import ca.gureet.kitae.model.AppSettings
 import ca.gureet.kitae.model.AppTheme
 import ca.gureet.kitae.model.BodyLog
+import ca.gureet.kitae.model.WeightFormatter
 import ca.gureet.kitae.ui.theme.KamaeTheme
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -461,6 +468,15 @@ class ScreensTest {
     fun exercisePage() {
         show(Samples.today, navigator = on(Tab.Exercises, Route.ExercisePage(101)))
         capture("exercise")
+        // The name, the muscles, the chart and two records, then three rows, all closed.
+        compose.onNodeWithText("Chest · rest 1:30").assertExists()
+        compose.onNodeWithContentDescription("Works most: ", substring = true).assertExists()
+        compose.onNodeWithContentDescription("Heaviest set, ", substring = true).assertExists()
+        compose.onNodeWithContentDescription("Estimated one-rep max, ", substring = true).assertExists()
+        for (row in listOf("Best by reps", "How to", "Recent workouts")) {
+            compose.onNodeWithText(row).assert(fold("Closed"))
+        }
+        compose.onAllNodesWithContentDescription("Step 1: ", substring = true).assertCountEquals(0)
     }
 
     @Test
@@ -480,31 +496,126 @@ class ScreensTest {
         compose.onNodeWithText("1M").performClick()
         compose.waitForIdle()
         capture("exercise-estimated-max")
-        // Incline Bench's best at ten and at twelve reps.
+        // Incline Bench's best at ten and at twelve reps, once Best by reps is open.
+        compose.onAllNodesWithText("10 reps").assertCountEquals(0)
+        compose.onNodeWithText("Best by reps").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Best by reps").assert(fold("Open"))
         compose.onNodeWithText("10 reps").assertExists()
         compose.onNodeWithText("12 reps").assertExists()
+    }
+
+    /** The rows open and close on a tap, and each stays as it was left while the page is open. */
+    @Test
+    fun exercisePageRowsOpenAndClose() {
+        show(Samples.today, navigator = on(Tab.Exercises, Route.ExercisePage(101)))
+        compose.onNodeWithText("How to").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("How to").assert(fold("Open"))
+        compose.onNodeWithContentDescription("Step 1: ", substring = true).assertExists()
+        compose.onNodeWithText("Best by reps").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("How to").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("How to").assert(fold("Closed"))
+        compose.onNodeWithText("Best by reps").assert(fold("Open"))
+        compose.onAllNodesWithContentDescription("Step 1: ", substring = true).assertCountEquals(0)
+    }
+
+    /** Recent workouts lists the latest three, and Show more the rest of the five. */
+    @Test
+    fun recentWorkoutsShowThreeThenMore() {
+        val navigator = on(Tab.Exercises, Route.ExercisePage(101))
+        show(Samples.today, navigator = navigator)
+        compose.onNodeWithText("Recent workouts").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("· Push A", substring = true).assertCountEquals(3)
+        compose.onNodeWithText("Show more").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onAllNodesWithText("· Push A", substring = true).assertCountEquals(5)
+        compose.onAllNodesWithText("Show more").assertCountEquals(0)
+        compose.onAllNodesWithText("· Push A", substring = true)[0].performClick()
+        compose.waitForIdle()
+        assertEquals(Route.PastWorkout(20), navigator.stack(Tab.Exercises).last())
+    }
+
+    /** An exercise never done: its name and muscles, How to open, and a line about its progress. */
+    @Test
+    fun anExerciseNeverDone() {
+        compose.setContent {
+            KamaeTheme {
+                ExercisePageScreen(
+                    ExerciseDetails(Samples.inclineBench.exercise, emptyList()),
+                    loaded = true,
+                    formatter = WeightFormatter(),
+                    defaultRestSeconds = 120,
+                    today = 20_748L,
+                    canDelete = true,
+                    onOpen = {},
+                    onBack = {},
+                    onSave = { _, id -> id },
+                    onDelete = {},
+                    library = Samples.library,
+                    figureAt = FIGURE_AT,
+                )
+            }
+        }
+        compose.waitForIdle()
+        capture("exercise-never-done")
+        compose.onNodeWithText("Its progress shows here after your first workout with it.").assertExists()
+        compose.onNodeWithContentDescription("Works most: ", substring = true).assertExists()
+        compose.onNodeWithText("How to").assert(fold("Open"))
+        compose.onNodeWithContentDescription("Step 1: ", substring = true).assertExists()
+        compose.onAllNodesWithText("Recent workouts").assertCountEquals(0)
+        compose.onAllNodesWithText("Best by reps").assertCountEquals(0)
+        compose.onAllNodesWithText(".heaviest set").assertCountEquals(0)
     }
 
     @Test
     fun howToDoIt() {
         show(Samples.today, navigator = on(Tab.Exercises, Route.ExercisePage(101)))
-        compose.onNodeWithText("See it done").performScrollTo()
-        compose.waitForIdle()
+        openHowTo()
         capture("exercise-how-to")
     }
 
     @Test
     fun howToDoItDark() {
         show(Samples.today, AppTheme.Dark, on(Tab.Exercises, Route.ExercisePage(101)))
-        compose.onNodeWithText("See it done").performScrollTo()
-        compose.waitForIdle()
+        openHowTo()
         capture("exercise-how-to-dark")
+    }
+
+    /** Opens How to and scrolls to its first step. */
+    private fun openHowTo() {
+        compose.onNodeWithText("How to").performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNodeWithContentDescription("Step 1: ", substring = true).performScrollTo()
+        compose.waitForIdle()
+    }
+
+    /** A folded row that TalkBack reads as a button, open or closed. */
+    private fun fold(state: String) =
+        SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, state) and
+            SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
+
+    /** Edit, the note and the reference link are in the bar's menu. */
+    @Test
+    fun exercisePageMenu() {
+        show(Samples.today, navigator = on(Tab.Exercises, Route.ExercisePage(101)))
+        compose.onNodeWithContentDescription("Options").performClick()
+        compose.waitForIdle()
+        capture("exercise-menu")
+        compose.onNodeWithText("Edit").assertExists()
+        compose.onNodeWithText("See it done").assertExists()
+        compose.onNodeWithText("Change the note").assertExists()
     }
 
     @Test
     fun writingANote() {
         show(Samples.today.copy(notes = emptyMap()), navigator = on(Tab.Exercises, Route.ExercisePage(101)))
-        compose.onNodeWithContentDescription("Add a note").performClick()
+        compose.onNodeWithContentDescription("Options").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Add a note").performClick()
         compose.waitForIdle()
         compose.onNodeWithContentDescription("Seat height, grip, anything to remember").performTextReplacement("Pins on 5")
         compose.waitForIdle()
@@ -517,6 +628,8 @@ class ScreensTest {
     @Test
     fun exerciseEditor() {
         show(Samples.today, navigator = on(Tab.Exercises, Route.ExercisePage(101)))
+        compose.onNodeWithContentDescription("Options").performClick()
+        compose.waitForIdle()
         compose.onNodeWithText("Edit").performClick()
         compose.waitForIdle()
         capture("exercise-editor")

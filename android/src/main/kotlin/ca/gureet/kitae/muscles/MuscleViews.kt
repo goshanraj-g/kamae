@@ -85,6 +85,15 @@ fun spokenMuscles(work: MuscleWork): String {
     return most + ". " + stringResource(R.string.helped_by, muscleList(work.secondary))
 }
 
+/** The line under an exercise's name: "Works most: Chest · Helps: Front delts, triceps". */
+@Composable
+@ReadOnlyComposable
+fun musclesLine(work: MuscleWork): String {
+    val most = stringResource(R.string.works_most, muscleList(work.primary))
+    if (work.secondary.isEmpty()) return most
+    return most + " · " + stringResource(R.string.helps, muscleList(work.secondary))
+}
+
 /** A shape list from `ExerciseMuscles.json` as a path: each shape a start point, then cubic Béziers. */
 fun musclePath(shapes: List<List<Double>>): Path = Path().apply {
     for (shape in shapes) {
@@ -151,6 +160,27 @@ private fun MuscleGroupText(caption: String, text: String, color: Color) {
             Text(caption, color = colors.inkSoft, style = KitaeType.fieldCaption.copy(fontSize = 11.sp, lineHeight = 16.sp))
         }
         Text(text, color = colors.ink, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+/**
+ * An exercise's muscles under its name on its page (the iPhone's header): a small map, front and
+ * back, beside [musclesLine].
+ */
+@Composable
+fun MuscleSummary(map: MuscleMap, work: MuscleWork, modifier: Modifier = Modifier) {
+    val colors = kitaeColors
+    val spoken = spokenMuscles(work)
+    Row(
+        modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken },
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(Modifier.height(76.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            MuscleFigure(map, MuscleMap.Side.Front, work)
+            MuscleFigure(map, MuscleMap.Side.Back, work)
+        }
+        Text(musclesLine(work), Modifier.weight(1f), color = colors.ink, fontSize = 14.sp, lineHeight = 20.sp)
     }
 }
 

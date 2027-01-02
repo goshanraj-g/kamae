@@ -108,8 +108,8 @@ jobs:
           fi
           exit "$status"
 
-      # Real touches on the workout's sets, which the unit tests can't make.
-      - name: Test swiping sets
+      # Real touches on the workout's sets and the exercise page's rows, which the unit tests can't make.
+      - name: Test swiping sets and the exercise page
         working-directory: ios
         env:
           UDID: ${{ steps.simulator.outputs.udid }}
@@ -117,7 +117,8 @@ jobs:
           log="$RUNNER_TEMP/uitests.log"
           status=0
           xcodebuild test -project Kitae.xcodeproj -scheme Kitae -destination "id=$UDID" \
-            -derivedDataPath "$RUNNER_TEMP/derived" -only-testing:KitaeUITests/SwipeSetTests -parallel-testing-enabled NO \
+            -derivedDataPath "$RUNNER_TEMP/derived" -only-testing:KitaeUITests/SwipeSetTests \
+            -only-testing:KitaeUITests/ExercisePageTests -parallel-testing-enabled NO \
             -collect-test-diagnostics never > "$log" 2>&1 || status=$?
           grep -E ' error: |^error: |^Test Case .*(passed|failed)|\*\* [A-Z ]+ \*\*' "$log" | head -100 || true
           if [ "$status" != 0 ]; then tail -30 "$log"; fi

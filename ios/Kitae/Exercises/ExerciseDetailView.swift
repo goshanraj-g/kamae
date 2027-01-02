@@ -36,10 +36,52 @@ struct ExercisePage {
     var showsRepRecords: Bool {
         overall.measure.isWeight && !exercise.isIsometric && !records.byReps.isEmpty
     }
+
+    /// A record in the row under the chart.
+    nonisolated enum Record: Hashable, Sendable {
+        case heaviest, leastHelp, estimatedMax, mostReps, longestHold, workouts
+    }
+
+    /// The two records that matter most for the exercise: the heaviest set and the estimated
+    /// one-rep max for a lift, the least help and the most reps on an assisted machine, and the
+    /// most reps or longest hold and the workouts without weight. None before the first workout.
+    var headlineRecords: [Record] {
+        guard !history.isEmpty else { return [] }
+        let most: Record = exercise.isIsometric ? .longestHold : .mostReps
+        switch overall.measure {
+        case .weight:
+            var shown: [Record] = records.best == nil ? [] : [.heaviest]
+            if overall.metrics.contains(.estimatedMax), bestEstimatedMax != nil {
+                shown.append(.estimatedMax)
+            } else if records.mostReps != nil {
+                shown.append(most)
+            }
+            return shown
+        case .help:
+            return (records.best == nil ? [] : [.leastHelp]) + (records.mostReps == nil ? [] : [most])
+        case .reps, .seconds:
+            return (records.mostReps == nil ? [] : [most]) + [.workouts]
+        }
+    }
+
+    /// The highest estimated one-rep max of any working set, in kilograms.
+    var bestEstimatedMax: Double? {
+        history.flatMap(\.sets).compactMap { estimatedMax($0) }.max()
+    }
+
+    /// The rows that open on the page before anyone taps them: How to, for an exercise never done.
+    func opensFolded(_ fold: ExerciseFold) -> Bool {
+        fold == .howTo && history.isEmpty
+    }
 }
 
-/// An exercise's page, as in the design: how it's gone lately, its best sets, how to do it,
-/// and the workouts it was in.
+/// A row of an exercise's page that's closed until it's tapped.
+nonisolated enum ExerciseFold: Hashable, Sendable {
+    case bestByReps, howTo, recent
+}
+
+/// An exercise's page: its name and muscles, how it's gone lately and its best sets, then
+/// rows that open to its best at each rep count, how to do it, and the workouts it was in.
 struct ExerciseDetailView: View {
     let id: Exercise.ID
 
@@ -52,31 +94,36 @@ struct ExerciseDetailView: View {
     /// What the chart follows, and how far back; nil opens on the page's own range.
     @State private var metric: ExerciseProgress.Metric = .best
     @State private var range: ExerciseProgress.Range?
+    /// The rows opened or closed while the page is open; the others are as the page opens them.
+    @State private var folds: [ExerciseFold: Bool] = [:]
+    @State private var showsMoreRecent = false
 
-    /// How many of the exercise's workouts are listed.
-    private static let recentCount = 10
+    /// How many of the exercise's workouts are listed, at first and after Show more.
+    private static let recentCount = 3
+    private static let moreRecentCount = 10
 
     var body: some View {
         ScrollView {
             if let page {
                 VStack(alignment: .leading, spacing: 0) {
-                    header(page.exercise)
-                    if page.overall.points.count > 1 {
-                        progressCard(page)
-                            .padding(.top, 24)
-                    }
-                    if !page.history.isEmpty {
+                    header(page)
+                    if page.history.isEmpty {
+                        Text("Its progress shows here after your first workout with it.")
+                            .font(.callout)
+                            .foregroundStyle(.inkSoft)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, 24)
+                            .padding(.top, 20)
+                    } else {
+                        if page.overall.points.count > 1 {
+                            progressCard(page)
+                                .padding(.top, 20)
+                        }
                         recordTiles(page)
-                            .padding(.top, page.overall.points.count > 1 ? 10 : 24)
+                            .padding(.top, page.overall.points.count > 1 ? 10 : 20)
                     }
-                    if page.showsRepRecords {
-                        repRecords(page)
-                            .padding(.top, 10)
-                    }
-                    howTo(page.exercise)
-                        .padding(.top, 32)
-                    recent(page)
-                        .padding(.top, 32)
+                    foldedRows(page)
+                        .padding(.top, 20)
                 }
                 .padding(.bottom, 24)
             }
@@ -90,9 +137,9 @@ struct ExerciseDetailView: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            if page != nil {
+            if let page {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button("Edit") { isEditing = true }
+                    menu(page)
                 }
             }
         }
@@ -113,8 +160,10 @@ struct ExerciseDetailView: View {
 
     // MARK: Header
 
-    private func header(_ exercise: Exercise) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+    /// The name, its muscle group and rest, the muscles it works, and its note when it has one.
+    private func header(_ page: ExercisePage) -> some View {
+        let exercise = page.exercise
+        return VStack(alignment: .leading, spacing: 10) {
             Text(exercise.name)
                 .font(.kitaeDisplay(54))
                 .foregroundStyle(.olive)
@@ -122,31 +171,64 @@ struct ExerciseDetailView: View {
                 .minimumScaleFactor(0.5)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            HStack(spacing: 8) {
-                chip(exercise.muscle?.name ?? exercise.target)
-                chip("rest \(restSetting(seconds: exercise.restSeconds ?? model.defaultRestSeconds))")
-                if exercise.isIsometric {
-                    chip("held")
-                }
+            Text(groupLine(exercise))
+                .font(.kitaeMono(13, relativeTo: .footnote))
+                .foregroundStyle(.inkSoft)
+            if let work = ExerciseMuscles.work(for: exercise) {
+                muscles(work)
             }
-            note(exercise)
+            if let note = model.exerciseNotes[exercise.id] {
+                noteLine(note)
+            }
         }
         .padding(.horizontal, 24)
         .padding(.top, 8)
     }
 
-    /// The exercise's note, which opens to change it, or a way to write one.
-    private func note(_ exercise: Exercise) -> some View {
-        let note = model.exerciseNotes[exercise.id]
-        return Button {
+    /// "Chest · rest 2:00 · held".
+    private func groupLine(_ exercise: Exercise) -> String {
+        var parts = [exercise.muscle?.name ?? exercise.target,
+                     "rest \(restSetting(seconds: exercise.restSeconds ?? model.defaultRestSeconds))"]
+        if exercise.isIsometric {
+            parts.append("held")
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    /// A small muscle map, front and back, beside "Works most: Chest · Helps: Triceps".
+    private func muscles(_ work: MuscleWork) -> some View {
+        HStack(alignment: .center, spacing: 12) {
+            if let map = ExerciseMuscles.map {
+                HStack(spacing: 2) {
+                    MuscleFigure(map: map, side: .front, work: work)
+                    MuscleFigure(map: map, side: .back, work: work)
+                }
+                .frame(width: 2 * Self.figureHeight * map.width / map.height + 2, height: Self.figureHeight)
+            }
+            Text(work.line)
+                .font(.footnote)
+                .foregroundStyle(.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(work.spoken)
+    }
+
+    /// How tall each side of the small muscle map is.
+    private static let figureHeight = 76.0
+
+    /// The exercise's note, a small line under its name that opens to change it.
+    private func noteLine(_ note: String) -> some View {
+        Button {
             isWritingNote = true
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Image(systemName: note == nil ? "square.and.pencil" : "note.text")
+                Image(systemName: "note.text")
                     .foregroundStyle(.olive)
-                Text(note ?? "Add a note")
-                    .font(note == nil ? .callout.weight(.semibold) : .callout)
-                    .foregroundStyle(note == nil ? Color.olive : Color.ink)
+                Text(note)
+                    .font(.callout)
+                    .foregroundStyle(.ink)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -154,17 +236,94 @@ struct ExerciseDetailView: View {
             .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(note.map { "Note: \($0)" } ?? "Add a note")
-        .accessibilityHint(note == nil ? "For something to remember, like a seat height" : "Changes the note")
+        .accessibilityLabel("Note: \(note)")
+        .accessibilityHint("Changes the note")
     }
 
-    private func chip(_ text: String) -> some View {
-        Text(text)
-            .font(.kitaeMono(13, relativeTo: .footnote))
-            .foregroundStyle(.ink)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 30)
-            .background(.field, in: .capsule)
+    /// Edit, the note, and the reference link, in the bar's menu.
+    private func menu(_ page: ExercisePage) -> some View {
+        let hasNote = model.exerciseNotes[page.exercise.id] != nil
+        return Menu {
+            Button("Edit", systemImage: "pencil") { isEditing = true }
+            Button(hasNote ? "Change the note" : "Add a note", systemImage: hasNote ? "note.text" : "square.and.pencil") {
+                isWritingNote = true
+            }
+            if let url = page.exercise.referenceURL {
+                Link(destination: url) {
+                    Label("See it done", systemImage: "arrow.up.right")
+                }
+            }
+        } label: {
+            Label("More", systemImage: "ellipsis")
+        }
+    }
+
+    // MARK: Folded rows
+
+    /// Best by reps, How to and Recent workouts, each closed until it's tapped.
+    private func foldedRows(_ page: ExercisePage) -> some View {
+        VStack(spacing: 10) {
+            if page.showsRepRecords {
+                fold(.bestByReps, of: page, title: page.overall.measure == .help ? "Least help by reps" : "Best by reps") {
+                    repRecords(page)
+                }
+            }
+            fold(.howTo, of: page, title: "How to") {
+                howTo(page.exercise)
+            }
+            if !page.history.isEmpty {
+                fold(.recent, of: page, title: "Recent workouts") {
+                    recent(page)
+                }
+            }
+        }
+    }
+
+    private func isOpen(_ fold: ExerciseFold, of page: ExercisePage) -> Bool {
+        if let open = folds[fold] { return open }
+        #if DEBUG
+        // `-KitaeScreen howto` opens on How to.
+        if fold == .howTo, DebugLaunch.screen == "howto" { return true }
+        #endif
+        return page.opensFolded(fold)
+    }
+
+    /// A card with `title` that opens to show `content` when it's tapped, and closes again.
+    private func fold<Content: View>(_ fold: ExerciseFold, of page: ExercisePage, title: String,
+                                      @ViewBuilder content: () -> Content) -> some View {
+        let open = isOpen(fold, of: page)
+        return VStack(alignment: .leading, spacing: 0) {
+            Button {
+                withAnimation(.snappy) { folds[fold] = !open }
+            } label: {
+                HStack(spacing: 10) {
+                    Text(title)
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.ink)
+                    Spacer(minLength: 8)
+                    Image(systemName: "chevron.down")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.inkFaint)
+                        .rotationEffect(.degrees(open ? 180 : 0))
+                        .accessibilityHidden(true)
+                }
+                .padding(.horizontal, 16)
+                .frame(minHeight: 56)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(title)
+            .accessibilityValue(open ? "Open" : "Closed")
+            .accessibilityHint(open ? "Closes it" : "Opens it")
+            if open {
+                content()
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 16)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.card, in: .rect(cornerRadius: 22))
+        .padding(.horizontal, 16)
     }
 
     // MARK: Progress
@@ -322,36 +481,46 @@ struct ExerciseDetailView: View {
 
     // MARK: Best sets
 
+    /// The records that matter most for the exercise, side by side.
     private func recordTiles(_ page: ExercisePage) -> some View {
-        let formatter = model.weightFormatter
-        let isIsometric = page.exercise.isIsometric
-        let records = page.records
-        return HStack(spacing: 10) {
-            switch page.overall.measure {
-            case .weight, .help:
-                if let best = records.best {
-                    let isHelp = page.overall.measure == .help
-                    tile(
-                        isHelp ? "Least help" : "Heaviest set",
-                        formatter.weightFirst(reps: best.reps, kilograms: best.weightKg, isIsometric: isIsometric),
-                        note: isHelp ? nil : bodyWeightNote(best.weightKg, on: records.bestDate)
-                    )
-                }
-                if let most = records.mostReps {
-                    tile(isIsometric ? "Longest hold" : "Most reps", formatter.summary(reps: most.reps, kilograms: most.weightKg, isIsometric: isIsometric))
-                }
-            case .reps, .seconds:
-                if let most = records.mostReps {
-                    tile(isIsometric ? "Longest hold" : "Most reps",
-                         formatter.summary(reps: most.reps, kilograms: page.exercise.weight(most.weightKg), isIsometric: isIsometric))
-                }
-                tile("Workouts", "\(records.workoutCount)")
+        HStack(spacing: 10) {
+            ForEach(page.headlineRecords, id: \.self) { record in
+                recordTile(record, of: page)
             }
         }
         .padding(.horizontal, 16)
     }
 
-    private func tile(_ title: String, _ value: String, note: String? = nil) -> some View {
+    @ViewBuilder
+    private func recordTile(_ record: ExercisePage.Record, of page: ExercisePage) -> some View {
+        let formatter = model.weightFormatter
+        let exercise = page.exercise
+        let records = page.records
+        switch record {
+        case .heaviest, .leastHelp:
+            if let best = records.best {
+                tile(
+                    record == .leastHelp ? "Least help" : "Heaviest set",
+                    formatter.weightFirst(reps: best.reps, kilograms: best.weightKg, isIsometric: exercise.isIsometric),
+                    note: record == .leastHelp ? nil : bodyWeightNote(best.weightKg, on: records.bestDate)
+                )
+            }
+        case .estimatedMax:
+            if let best = page.bestEstimatedMax {
+                let value = "\(formatter.tenthsOrWhole(formatter.unit.fromKilograms(best))) \(formatter.unit.symbol)"
+                tile("Estimated 1RM", value, spokenTitle: "Estimated one-rep max")
+            }
+        case .mostReps, .longestHold:
+            if let most = records.mostReps {
+                tile(record == .longestHold ? "Longest hold" : "Most reps",
+                     formatter.summary(reps: most.reps, kilograms: exercise.weight(most.weightKg), isIsometric: exercise.isIsometric))
+            }
+        case .workouts:
+            tile("Workouts", "\(records.workoutCount)")
+        }
+    }
+
+    private func tile(_ title: String, _ value: String, note: String? = nil, spokenTitle: String? = nil) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
                 .font(.footnote)
@@ -373,6 +542,7 @@ struct ExerciseDetailView: View {
         .padding(.horizontal, 16)
         .background(.card, in: .rect(cornerRadius: 22))
         .accessibilityElement(children: .combine)
+        .accessibilityLabel([spokenTitle ?? title, value, note].compactMap { $0 }.joined(separator: ", "))
     }
 
     /// "1.25 × body weight": a weight against the body weight of the day it was lifted, once
@@ -382,54 +552,36 @@ struct ExerciseDetailView: View {
         return "\(model.weightFormatter.number(kilograms / body)) × body weight"
     }
 
-    /// ".best by reps": the heaviest working set at each rep count done, three to a row, as
+    /// Best by reps: the heaviest working set at each rep count done, three to a row, as
     /// Kitae for Android's page has it.
     private func repRecords(_ page: ExercisePage) -> some View {
         let formatter = model.weightFormatter
-        let isHelp = page.overall.measure == .help
-        return VStack(alignment: .leading, spacing: 10) {
-            Caption(isHelp ? ".least help by reps" : ".best by reps", size: 12)
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .leading), count: 3),
-                      alignment: .leading, spacing: 12) {
-                ForEach(page.records.byReps, id: \.reps) { set in
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(counted(set.reps, "rep", "reps"))
-                            .font(.footnote)
-                            .foregroundStyle(.inkSoft)
-                        Text("\(formatter.string(kilograms: set.weightKg)) \(formatter.unit.symbol)")
-                            .font(.kitaeMono(15, relativeTo: .subheadline, bold: true))
-                            .foregroundStyle(.ink)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                    }
-                    .accessibilityElement(children: .combine)
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8, alignment: .leading), count: 3),
+                         alignment: .leading, spacing: 12) {
+            ForEach(page.records.byReps, id: \.reps) { set in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(counted(set.reps, "rep", "reps"))
+                        .font(.footnote)
+                        .foregroundStyle(.inkSoft)
+                    Text("\(formatter.string(kilograms: set.weightKg)) \(formatter.unit.symbol)")
+                        .font(.kitaeMono(15, relativeTo: .subheadline, bold: true))
+                        .foregroundStyle(.ink)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
+                .accessibilityElement(children: .combine)
             }
         }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.card, in: .rect(cornerRadius: 22))
-        .padding(.horizontal, 16)
     }
 
     // MARK: How to do it
 
+    /// Its animation, then its steps, numbered.
     private func howTo(_ exercise: Exercise) -> some View {
         let steps = exercise.steps
         return VStack(alignment: .leading, spacing: 14) {
-            Text("How to do it")
-                .font(.kitaeDisplay(28, relativeTo: .title2))
-                .foregroundStyle(.ink)
-                .accessibilityAddTraits(.isHeader)
             if let motion = ExerciseMotions.motion(for: exercise) {
-                // Lined up with the cards above, 16 points from the edges.
                 ExerciseMotionView(motion: motion)
-                    .padding(.horizontal, -8)
-            }
-            if let work = ExerciseMuscles.work(for: exercise) {
-                MuscleMapView(work: work)
-                    .padding(.horizontal, -8)
-                    .padding(.bottom, 4)
             }
             if steps.isEmpty {
                 Text("No instructions yet. You can write your own with Edit.")
@@ -453,65 +605,52 @@ struct ExerciseDetailView: View {
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("Step \(index + 1): \(step)")
             }
-            if let url = exercise.referenceURL {
-                Link(destination: url) {
-                    Label("See it done", systemImage: "arrow.up.right")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(.olive)
-                }
-                .padding(.top, 4)
-            }
         }
-        .padding(.horizontal, 24)
     }
 
     // MARK: Workouts
 
-    @ViewBuilder
+    /// The latest three workouts with their sets, each opening its page, and Show more for up
+    /// to ten.
     private func recent(_ page: ExercisePage) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Caption(".recent workouts")
-                .padding(.leading, 24)
-            if page.history.isEmpty {
-                Text("Sets you do of this exercise show up here.")
-                    .font(.callout)
-                    .foregroundStyle(.inkSoft)
-                    .padding(.horizontal, 24)
-            } else {
-                let sessions = Array(page.history.prefix(Self.recentCount))
-                VStack(spacing: 0) {
-                    ForEach(Array(sessions.enumerated()), id: \.element.id) { index, session in
-                        NavigationLink(value: AppRoute.workout(session.id)) {
-                            HStack(spacing: 10) {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(sessionTitle(session))
-                                        .font(.body.weight(.semibold))
-                                        .foregroundStyle(.ink)
-                                    Text(sessionSets(session, of: page.exercise))
-                                        .font(.kitaeMono(12, relativeTo: .caption))
-                                        .foregroundStyle(.inkSoft)
-                                        .lineLimit(2)
-                                        .multilineTextAlignment(.leading)
-                                }
-                                Spacer(minLength: 8)
-                                Image(systemName: "chevron.forward")
-                                    .font(.footnote.weight(.semibold))
-                                    .foregroundStyle(.inkFaint)
-                            }
-                            .padding(.horizontal, 16)
-                            .padding(.vertical, 10)
-                            .frame(minHeight: 60)
-                            .contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                        if index < sessions.count - 1 {
-                            Hairline()
-                                .padding(.leading, 16)
-                        }
-                    }
+        let sessions = Array(page.history.prefix(showsMoreRecent ? Self.moreRecentCount : Self.recentCount))
+        return VStack(spacing: 0) {
+            ForEach(Array(sessions.enumerated()), id: \.element.id) { index, session in
+                if index > 0 {
+                    Hairline()
                 }
-                .background(.card, in: .rect(cornerRadius: 24))
-                .padding(.horizontal, 16)
+                NavigationLink(value: AppRoute.workout(session.id)) {
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(sessionTitle(session))
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(.ink)
+                            Text(sessionSets(session, of: page.exercise))
+                                .font(.kitaeMono(12, relativeTo: .caption))
+                                .foregroundStyle(.inkSoft)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.leading)
+                        }
+                        Spacer(minLength: 8)
+                        Image(systemName: "chevron.forward")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(.inkFaint)
+                    }
+                    .padding(.vertical, 10)
+                    .frame(minHeight: 60)
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            }
+            if !showsMoreRecent, page.history.count > Self.recentCount {
+                Hairline()
+                Button("Show more") {
+                    withAnimation(.snappy) { showsMoreRecent = true }
+                }
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.olive)
+                .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                .contentShape(.rect)
             }
         }
     }

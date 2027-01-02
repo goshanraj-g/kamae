@@ -257,8 +257,6 @@
     <string name="caption_most_reps">.most reps</string>
     <string name="caption_longest_hold">.longest hold</string>
     <string name="caption_estimated_max">.estimated 1RM</string>
-    <string name="caption_best_by_reps">.best by reps</string>
-    <string name="caption_least_help_by_reps">.least help by reps</string>
     <string name="measure_heaviest_set">heaviest set</string>
     <string name="measure_least_help">least help</string>
     <string name="measure_most_reps">most reps</string>
@@ -282,12 +280,20 @@
     <string name="tile_most_reps">Most reps</string>
     <string name="tile_longest_hold">Longest hold</string>
     <string name="tile_workouts">Workouts</string>
-    <string name="how_to_do_it">How to do it</string>
     <string name="no_instructions">No instructions yet. You can write your own with Edit.</string>
     <string name="step_label">Step %1$d: %2$s</string>
     <string name="see_it_done">See it done</string>
-    <string name="caption_recent_workouts">.recent workouts</string>
-    <string name="no_recent_workouts">Sets you do of this exercise show up here.</string>
+    <string name="best_by_reps">Best by reps</string>
+    <string name="least_help_by_reps">Least help by reps</string>
+    <string name="how_to">How to</string>
+    <string name="recent_workouts">Recent workouts</string>
+    <string name="show_more">Show more</string>
+    <string name="fold_open">Open</string>
+    <string name="fold_closed">Closed</string>
+    <string name="fold_open_action">open it</string>
+    <string name="fold_close">close it</string>
+    <string name="progress_after_first_workout">Its progress shows here after your first workout with it.</string>
+    <string name="spoken_estimated_max">Estimated one-rep max</string>
 
     <!-- The exercise editor -->
     <string name="edit_exercise">Edit exercise</string>
@@ -457,6 +463,7 @@
     <string name="caption_secondary">.secondary</string>
     <string name="works_most">Works most: %s</string>
     <string name="helped_by">Helped by: %s</string>
+    <string name="helps">Helps: %s</string>
     <string name="muscles">Muscles</string>
     <string name="last_7_days">Last 7 days</string>
     <string name="this_workout">This workout</string>
