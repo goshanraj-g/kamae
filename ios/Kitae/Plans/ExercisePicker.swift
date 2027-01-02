@@ -33,7 +33,7 @@ struct ExercisePicker: View {
         self.added = added
         self.title = title
         self.onPick = onPick
-        _muscle = State(initialValue: muscle)
+        _muscle = State(initialValue: muscle?.shown)
     }
 
     var body: some View {

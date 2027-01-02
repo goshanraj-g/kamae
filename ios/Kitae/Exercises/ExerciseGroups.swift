@@ -3,9 +3,10 @@
 
 import SwiftUI
 
-/// The order of the muscle chips, and of the sections of exercises.
+/// The order of the muscle chips, and of the sections of exercises. The lats have no chip:
+/// they're shown under Back (`MuscleGroup.shown`).
 nonisolated let muscleOrder: [MuscleGroup] = [
-    .chest, .upperBack, .lats, .shoulders, .biceps, .triceps, .forearms,
+    .chest, .upperBack, .shoulders, .biceps, .triceps, .forearms,
     .traps, .lowerBack, .core, .quads, .hamstrings, .glutes, .adductors, .abductors, .calves,
 ]
 
@@ -22,9 +23,9 @@ nonisolated struct ExerciseGroup: Identifiable, Sendable {
 /// A muscle's exercises, or every one, in sections by muscle: what lists of exercises show while
 /// nothing is searched for.
 nonisolated func exerciseGroups(_ exercises: [Exercise], muscle: MuscleGroup?) -> [ExerciseGroup] {
-    let found = exercises.filter { muscle == nil || $0.muscle == muscle }
+    let found = exercises.filter { muscle == nil || $0.muscle?.shown == muscle?.shown }
     var groups = muscleOrder.compactMap { group -> ExerciseGroup? in
-        let items = found.filter { $0.muscle == group }
+        let items = found.filter { $0.muscle?.shown == group }
         return items.isEmpty ? nil : ExerciseGroup(muscle: group, exercises: items)
     }
     let others = found.filter { $0.muscle == nil }
@@ -53,7 +54,7 @@ nonisolated enum ExerciseListing {
             self = .groups(exerciseGroups(exercises, muscle: muscle))
             return
         }
-        let mine = exercises.filter { muscle == nil || $0.muscle == muscle }
+        let mine = exercises.filter { muscle == nil || $0.muscle?.shown == muscle?.shown }
         let found = finder.matches(mine, query: query, recentIDs: recentIDs)
         self = found.isEmpty ? .noMatches(suggestions: finder.suggestions(mine, query: query)) : .matches(found)
     }

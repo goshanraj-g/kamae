@@ -284,6 +284,8 @@ data class DoneSetRow(
 /**
  * The muscle an exercise mainly works. The stored names are Kitae for Android's, and the last four
  * are Kitae's own. A version that doesn't know one of them files the exercise under "Other".
+ * Lats and UpperBack stay apart as stored, but the apps show and pick both as one group, Back:
+ * see [shown].
  */
 enum class MuscleGroup(val stored: String) {
     Biceps("Biceps"),
@@ -303,6 +305,13 @@ enum class MuscleGroup(val stored: String) {
     Adductors("Adductors"),
     Abductors("Abductors"),
     ;
+
+    /**
+     * The group it's shown and picked under: Back, stored "UpperBack", for Lats too. Older
+     * versions and upstream's app still tell them apart, so what's stored doesn't change.
+     */
+    val shown: MuscleGroup
+        get() = if (this == Lats) UpperBack else this
 
     companion object {
         /** A muscle as it's stored, or null for one this version doesn't know. */

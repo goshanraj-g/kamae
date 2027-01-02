@@ -328,10 +328,38 @@ struct ExerciseTests {
         #expect(other.map(\.title) == ["Other"])
     }
 
+    @Test func latsAreShownUnderBack() throws {
+        let all = try database.read { db in try Exercises.all(db) }
+        let lats = all.filter { $0.target == "Lats" }
+        #expect(!lats.isEmpty)
+        // No section of their own: they're in Back's, with the upper back's exercises.
+        #expect(!exerciseGroups(all, muscle: nil).contains(where: { $0.muscle == .lats }))
+        let back = exerciseGroups(all, muscle: .upperBack)
+        #expect(back.map(\.title) == ["Back"])
+        let backIDs = Set(back.flatMap(\.exercises).map(\.id))
+        #expect(backIDs == Set(all.filter { $0.target == "Lats" || $0.target == "UpperBack" }.map(\.id)))
+        #expect(MuscleGroup.lats.name == "Back")
+        #expect(MuscleGroup.lats.shown == .upperBack)
+        #expect(MuscleGroup.traps.shown == .traps)
+        #expect(MuscleGroup.lowerBack.shown == .lowerBack)
+    }
+
+    @Test func pickingBackAgainKeepsLatsAsStored() {
+        var draft = ExerciseDraft(Exercise(id: 1, name: "Straight-arm Pulldown", target: "Lats"))
+        #expect(draft.shownMuscle == .upperBack)
+        draft.shownMuscle = .upperBack
+        #expect(draft.muscle == .lats)
+        draft.shownMuscle = .chest
+        #expect(draft.muscle == .chest)
+        draft.shownMuscle = .upperBack
+        #expect(draft.muscle == .upperBack)
+    }
+
     @Test func everyMuscleHasAChip() {
-        // A muscle without one would leave its exercises out of every list.
-        #expect(Set(muscleOrder) == Set(MuscleGroup.allCases))
-        #expect(muscleOrder.count == MuscleGroup.allCases.count)
+        // A muscle without one would leave its exercises out of every list. The lats have Back's.
+        #expect(Set(muscleOrder) == Set(MuscleGroup.allCases.map(\.shown)))
+        #expect(muscleOrder.count == MuscleGroup.allCases.count - 1)
+        #expect(!muscleOrder.contains(.lats))
         #expect(MuscleGroup.lowerBack.name == "Lower back")
     }
 

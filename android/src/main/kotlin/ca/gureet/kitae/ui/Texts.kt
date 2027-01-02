@@ -53,14 +53,13 @@ object Dates {
         format(day, if (year(day) == year(today)) "EEEEMMMMd" else "EEEEMMMMdy", locale)
 }
 
-/** A muscle's name: "Back" for the upper back, "Other" for one Kamae doesn't know. */
+/** A muscle's name: "Back" for the upper back and the lats, "Other" for one Kamae doesn't know. */
 @Composable
 @ReadOnlyComposable
 fun muscleName(muscle: MuscleGroup?): String = stringResource(
     when (muscle) {
         MuscleGroup.Chest -> R.string.muscle_chest
-        MuscleGroup.UpperBack -> R.string.muscle_upper_back
-        MuscleGroup.Lats -> R.string.muscle_lats
+        MuscleGroup.UpperBack, MuscleGroup.Lats -> R.string.muscle_upper_back
         MuscleGroup.Shoulders -> R.string.muscle_shoulders
         MuscleGroup.Biceps -> R.string.muscle_biceps
         MuscleGroup.Triceps -> R.string.muscle_triceps

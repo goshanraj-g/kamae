@@ -21,12 +21,13 @@ from urllib.parse import urlparse
 ROOT = Path(__file__).resolve().parent.parent
 
 # The muscle groups in the order of the apps' chips (`muscleOrder` in ExerciseGroups.swift and
-# Pages.kt), with the names they show.
+# Pages.kt), with the names they show and the targets stored under each. Back shows the upper
+# back's and the lats' exercises, which stay apart as stored (`MuscleGroup.shown`).
 GROUPS = [
-    ("Chest", "Chest"), ("UpperBack", "Back"), ("Lats", "Lats"), ("Shoulders", "Shoulders"),
-    ("Biceps", "Biceps"), ("Triceps", "Triceps"), ("Forearms", "Forearms"), ("Traps", "Traps"),
-    ("LowerBack", "Lower back"), ("Core", "Core"), ("Quads", "Quads"), ("Hamstrings", "Hamstrings"),
-    ("Glutes", "Glutes"), ("Adductors", "Adductors"), ("Abductors", "Abductors"), ("Calves", "Calves"),
+    ("Chest", ["Chest"]), ("Back", ["UpperBack", "Lats"]), ("Shoulders", ["Shoulders"]),
+    ("Biceps", ["Biceps"]), ("Triceps", ["Triceps"]), ("Forearms", ["Forearms"]), ("Traps", ["Traps"]),
+    ("Lower back", ["LowerBack"]), ("Core", ["Core"]), ("Quads", ["Quads"]), ("Hamstrings", ["Hamstrings"]),
+    ("Glutes", ["Glutes"]), ("Adductors", ["Adductors"]), ("Abductors", ["Abductors"]), ("Calves", ["Calves"]),
 ]
 
 # The muscle map's regions as the apps name them (`Muscle` in ExerciseMotion.swift).
@@ -112,7 +113,7 @@ def main() -> None:
         for entry in json.loads((ROOT / "ios/Kitae/Exercises/Muscles/ExerciseMuscles.json").read_text())["exercises"]
     }
     cited = json.loads((ROOT / "scripts/exercise_sources.json").read_text())
-    known = {stored for stored, _ in GROUPS}
+    known = {target for _, targets in GROUPS for target in targets}
     unknown = sorted({e["target"] for e in seed} - known)
     if unknown:
         raise SystemExit(f"muscle groups missing from GROUPS: {unknown}")
@@ -134,12 +135,12 @@ def main() -> None:
         "automated reads, so the few ExRx links come from search results, not from reading the pages.",
         "",
         "Groups: " + ", ".join(
-            f"[{title}](#{title.lower().replace(' ', '-')})" for stored, title in GROUPS
-            if any(e["target"] == stored for e in seed)
+            f"[{title}](#{title.lower().replace(' ', '-')})" for title, targets in GROUPS
+            if any(e["target"] in targets for e in seed)
         ) + ".",
     ]
-    for stored, title in GROUPS:
-        exercises = sorted((e for e in seed if e["target"] == stored), key=lambda e: e["name"].lower())
+    for title, targets in GROUPS:
+        exercises = sorted((e for e in seed if e["target"] in targets), key=lambda e: e["name"].lower())
         if not exercises:
             continue
         lines += ["", f"## {title}", "", f"{len(exercises)} exercises.", "",
