@@ -26,6 +26,8 @@ struct WorkoutView: View {
     /// The set whose weight was changed last, which the keyboard bar offers to give to the
     /// remaining sets.
     @State private var changedWeight: WorkoutSet.ID?
+    /// The exercises whose cards are folded to their name, kept while Kamae runs.
+    @State private var collapsed: Set<WorkoutExercise.ID> = []
 
     var body: some View {
         NavigationStack {
@@ -125,138 +127,209 @@ struct WorkoutView: View {
 
     // MARK: Exercises and sets
 
+    /// An exercise's card: its header, the labels over its sets, a row for each set, and Add set
+    /// under them. Collapsed, it shows only its name and how many of its sets are done.
     private func exerciseSection(_ exercise: WorkoutExercise) -> some View {
-        let labels = setLabels(for: exercise.sets.map(\.type))
-        // What each set was last time, shown under it.
-        let lastTime = lastTimeSets(for: exercise.sets.map(\.type), in: workout.lastTimes[exercise.id]?.sets ?? [])
-        // A skipped exercise shows only what was done of it.
         let isSkipped = workout.skipped.contains(exercise.id)
-        let shown = Array(exercise.sets.enumerated()).filter { !isSkipped || $0.element.isDone }
+        let isCollapsed = collapsed.contains(exercise.id)
         return VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                VStack(alignment: .leading, spacing: 3) {
-                    // The name opens the exercise's page.
-                    NavigationLink(value: AppRoute.exercise(exercise.id)) {
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text(exercise.exercise.name)
-                                .font(.kitaeDisplay(26, relativeTo: .title2))
-                                .foregroundStyle(.olive)
-                                .multilineTextAlignment(.leading)
-                            Image(systemName: "chevron.forward")
-                                .font(.system(size: 12, weight: .bold))
-                                .foregroundStyle(.inkFaint)
-                        }
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityHint("Shows how to do it and how it's gone")
-                    if let work = ExerciseMuscles.work(for: exercise.exercise) {
-                        MuscleLine(work: work)
-                    }
-                    if let note = model.exerciseNotes[exercise.id] {
-                        Button {
-                            focus = nil
-                            noteFor = exercise.exercise
-                        } label: {
-                            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                                Image(systemName: "note.text")
-                                    .foregroundStyle(.olive)
-                                Text(note)
-                                    .foregroundStyle(.ink)
-                                    .multilineTextAlignment(.leading)
-                                    .lineLimit(3)
-                            }
-                            .font(.footnote)
-                            .contentShape(.rect)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Note: \(note)")
-                        .accessibilityHint("Changes the note")
-                    }
-                    if isSkipped {
-                        skippedLine(exercise)
-                    }
-                }
-                Spacer()
-                // Any exercise can be swapped for another in this workout. The day's can be
-                // skipped, and the ones added during the workout taken out again.
-                Menu {
-                    Button("Replace", systemImage: "arrow.left.arrow.right") {
-                        focus = nil
-                        replacing = exercise
-                    }
-                    if !exercise.isInDay {
-                        Button("Remove from workout", systemImage: "trash", role: .destructive) {
-                            focus = nil
-                            removing = exercise
-                        }
-                    } else if isSkipped {
-                        Button("Don't skip", systemImage: "arrow.uturn.backward") {
-                            workout.setSkipped(exercise.id, false)
-                        }
-                    } else {
-                        Button("Skip", systemImage: "forward.end") {
-                            focus = nil
-                            workout.setSkipped(exercise.id, true)
-                        }
-                    }
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .font(.system(size: 17, weight: .bold))
-                        .foregroundStyle(.inkSoft)
-                        .frame(width: 44, height: 44)
-                        .contentShape(.rect)
-                }
-                .accessibilityLabel("More for \(exercise.exercise.name)")
-                Button {
-                    focus = nil
-                    workout.addSet(to: exercise.id)
-                } label: {
-                    Image(systemName: "plus")
-                        .font(.system(size: 15, weight: .bold))
-                        .frame(width: 36, height: 36)
-                        .background(.oliveSoft, in: .circle)
-                        .foregroundStyle(.onOliveSoft)
-                        .frame(width: 44, height: 44)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel("Add a set to \(exercise.exercise.name)")
-            }
-            .padding(.leading, 8)
-
-            ForEach(shown, id: \.element.id) { index, set in
-                SetRow(
-                    set: set,
-                    label: labels[index],
-                    isIsometric: exercise.exercise.isIsometric,
-                    usesWeight: exercise.exercise.usesWeight,
-                    isBest: workout.bestSetIDs.contains(set.id),
-                    showsLastTime: true,
-                    lastTime: lastTime[index],
-                    formatter: model.weightFormatter,
-                    focus: $focus,
-                    onReps: { reps in workout.update(set.id) { $0.reps = reps } },
-                    onWeight: { kg in
-                        workout.update(set.id) { $0.weightKg = kg }
-                        changedWeight = set.id
-                    },
-                    onToggleDone: {
-                        focus = nil
-                        workout.toggleDone(set.id)
-                    },
-                    onOptions: {
-                        focus = nil
-                        optionsFor = SetOptionsTarget(id: set.id)
-                    }
-                )
-                .swipeToDelete {
-                    focus = nil
-                    workout.deleteSet(set.id)
-                }
+            exerciseHeader(exercise, isSkipped: isSkipped, isCollapsed: isCollapsed)
+            if !isCollapsed {
+                setRows(exercise, isSkipped: isSkipped)
+                addSetButton(exercise)
             }
         }
+        .padding(10)
+        .background(.card, in: .rect(cornerRadius: 24))
+    }
+
+    /// The name, which opens the exercise's page, with its muscles and note under it, or, while
+    /// collapsed, how many of its sets are done; then the chevron that collapses it and its ⋯.
+    private func exerciseHeader(_ exercise: WorkoutExercise, isSkipped: Bool, isCollapsed: Bool) -> some View {
+        HStack(alignment: .top, spacing: 0) {
+            VStack(alignment: .leading, spacing: 3) {
+                NavigationLink(value: AppRoute.exercise(exercise.id)) {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Text(exercise.exercise.name)
+                            .font(.kitaeDisplay(26, relativeTo: .title2))
+                            .foregroundStyle(.olive)
+                            .multilineTextAlignment(.leading)
+                        Image(systemName: "chevron.forward")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(.inkFaint)
+                    }
+                    .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityHint("Shows how to do it and how it's gone")
+                if isCollapsed {
+                    let done = exercise.sets.filter(\.isDone).count
+                    Text("\(done) of \(exercise.sets.count) done")
+                        .font(.kitaeMono(12, relativeTo: .caption))
+                        .foregroundStyle(.inkSoft)
+                } else {
+                    exerciseDetails(exercise, isSkipped: isSkipped)
+                }
+            }
+            .padding(.leading, 4)
+            Spacer(minLength: 8)
+            collapseButton(exercise, isCollapsed: isCollapsed)
+            exerciseMenu(exercise, isSkipped: isSkipped)
+        }
+    }
+
+    /// Under the name: the muscles it works, its note, which opens to change it, and whether it's
+    /// skipped.
+    @ViewBuilder
+    private func exerciseDetails(_ exercise: WorkoutExercise, isSkipped: Bool) -> some View {
+        if let work = ExerciseMuscles.work(for: exercise.exercise) {
+            MuscleLine(work: work)
+        }
+        if let note = model.exerciseNotes[exercise.id] {
+            Button {
+                focus = nil
+                noteFor = exercise.exercise
+            } label: {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Image(systemName: "note.text")
+                        .foregroundStyle(.olive)
+                    Text(note)
+                        .foregroundStyle(.ink)
+                        .multilineTextAlignment(.leading)
+                        .lineLimit(3)
+                }
+                .font(.footnote)
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Note: \(note)")
+            .accessibilityHint("Changes the note")
+        }
+        if isSkipped {
+            skippedLine(exercise)
+        }
+    }
+
+    /// Folds the exercise's sets away, or brings them back. Kept while Kamae runs.
+    private func collapseButton(_ exercise: WorkoutExercise, isCollapsed: Bool) -> some View {
+        Button {
+            focus = nil
+            withAnimation(.snappy) {
+                if isCollapsed {
+                    collapsed.remove(exercise.id)
+                } else {
+                    collapsed.insert(exercise.id)
+                }
+            }
+        } label: {
+            Image(systemName: "chevron.up")
+                .font(.system(size: 15, weight: .bold))
+                .rotationEffect(.degrees(isCollapsed ? 180 : 0))
+                .foregroundStyle(.inkSoft)
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(isCollapsed ? "Show sets of \(exercise.exercise.name)" : "Hide sets of \(exercise.exercise.name)")
+    }
+
+    /// Any exercise can be swapped for another in this workout. The day's can be skipped, and the
+    /// ones added during the workout taken out again.
+    private func exerciseMenu(_ exercise: WorkoutExercise, isSkipped: Bool) -> some View {
+        Menu {
+            Button("Replace", systemImage: "arrow.left.arrow.right") {
+                focus = nil
+                replacing = exercise
+            }
+            if !exercise.isInDay {
+                Button("Remove from workout", systemImage: "trash", role: .destructive) {
+                    focus = nil
+                    removing = exercise
+                }
+            } else if isSkipped {
+                Button("Don't skip", systemImage: "arrow.uturn.backward") {
+                    workout.setSkipped(exercise.id, false)
+                }
+            } else {
+                Button("Skip", systemImage: "forward.end") {
+                    focus = nil
+                    workout.setSkipped(exercise.id, true)
+                }
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 17, weight: .bold))
+                .foregroundStyle(.inkSoft)
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
+        }
+        .accessibilityLabel("More for \(exercise.exercise.name)")
+    }
+
+    /// The labels over the sets, then each set's row, beside what that set was last time.
+    @ViewBuilder
+    private func setRows(_ exercise: WorkoutExercise, isSkipped: Bool) -> some View {
+        let labels = setLabels(for: exercise.sets.map(\.type))
+        let lastTime = lastTimeSets(for: exercise.sets.map(\.type), in: workout.lastTimes[exercise.id]?.sets ?? [])
+        // A skipped exercise shows only what was done of it.
+        let shown = Array(exercise.sets.enumerated()).filter { !isSkipped || $0.element.isDone }
+        if !shown.isEmpty {
+            SetColumnLabels(isIsometric: exercise.exercise.isIsometric, usesWeight: exercise.exercise.usesWeight,
+                            unit: model.weightFormatter.unit, showsLastTime: true)
+        }
+        ForEach(shown, id: \.element.id) { index, set in
+            SetRow(
+                set: set,
+                label: labels[index],
+                isIsometric: exercise.exercise.isIsometric,
+                usesWeight: exercise.exercise.usesWeight,
+                isBest: workout.bestSetIDs.contains(set.id),
+                showsLastTime: true,
+                lastTime: lastTime[index],
+                formatter: model.weightFormatter,
+                focus: $focus,
+                onReps: { reps in workout.update(set.id) { $0.reps = reps } },
+                onWeight: { kg in
+                    workout.update(set.id) { $0.weightKg = kg }
+                    changedWeight = set.id
+                },
+                onToggleDone: {
+                    focus = nil
+                    workout.toggleDone(set.id)
+                },
+                onOptions: {
+                    focus = nil
+                    optionsFor = SetOptionsTarget(id: set.id)
+                }
+            )
+            .swipeToDelete {
+                focus = nil
+                workout.deleteSet(set.id)
+            }
+        }
+    }
+
+    /// Adds a set under the others, starting as that set was last time (`Workout.addSet`).
+    private func addSetButton(_ exercise: WorkoutExercise) -> some View {
+        Button {
+            focus = nil
+            workout.addSet(to: exercise.id)
+        } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "plus")
+                    .fontWeight(.bold)
+                Text("Add set")
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.onOliveSoft)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(.oliveSoft, in: .rect(cornerRadius: 14))
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Add a set to \(exercise.exercise.name)")
+        .padding(.top, 2)
     }
 
     /// Under a skipped exercise's name: how many of its sets are left for Finish to keep as
